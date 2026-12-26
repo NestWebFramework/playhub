@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import Browser, make, seeded
+from conftest import KEY, Browser, make, seeded
+from nest_vouch import notes
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -35,7 +36,8 @@ MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri
           "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-propuneri/", "/forum/voievodate-probleme/", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-propuneri/new",
           "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
-          "/intra/linked", "/intra/name", "/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK", "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
+          "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
+          "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
 LOOK = """() => {
@@ -77,6 +79,10 @@ def served(tmp_path_factory):
     one.post("/mesaje/block", user=Browser(app).player("c", "Cineva").me())
     talk = (f"/mesaje/with/{other.uid}", re.search(r'data-id="(\d+)"', one.get(f"/mesaje/with/{other.uid}").text)[1])
     other.post(f"/mesaje/with/{one.uid}", body="Încă nevăzut.")
+    twin = Browser(app).player("d", "Celălaltnumelungcarenuseterminăaici")
+    twin.c.cookies.clear()
+    with_other = one.post("/intra/join", site="voievodate-alfa").headers["location"].split("state=")[1]
+    one.get(f"/intra/back?t={notes.make(KEY, iss='voievodate-alfa', aud='playhub', sub='d' * 43, state=with_other)}", 303)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -85,7 +91,7 @@ def served(tmp_path_factory):
     thread.start()
     while not server.started:
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", one.c.cookies["nest_session"], topic, talk
+    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, talk
     server.should_exit = True
     server.force_exit = True
     thread.join(10)
@@ -108,10 +114,10 @@ def chromium():
 @pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
 @pytest.mark.parametrize("who", ["visitor", "member"])
 def test_every_page_holds_on_every_width(served, chromium, who, large):
-    address, session, topic, (talk, reported) = served
+    address, cookies, topic, (talk, reported) = served
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     if who == "member":
-        context.add_cookies([{"name": "nest_session", "value": session, "url": address}])
+        context.add_cookies([{"name": k, "value": v, "url": address} for k, v in cookies.items()])
     page, wrong = context.new_page(), []
     for path in VISITOR if who == "visitor" else MEMBER:
         path = (topic if path == "TOPIC" else path).replace("TALK", talk).replace("REPORTED", reported)

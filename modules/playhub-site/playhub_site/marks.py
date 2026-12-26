@@ -30,6 +30,12 @@ def forget(db: Any, user_id: int) -> None:
     choose(db, user_id, ())
 
 
+def join(s: Any, old: int) -> None:
+    """account.join: two accounts made one. What one chose to show beside the name that goes is not shown beside the
+    other, whose own choice stays."""
+    s.execute(delete(Mark).where(Mark.user_id == old))
+
+
 def beside(db: Any, levels: Any, ids: list[int]) -> dict[int, list[dict[str, Any]]]:
     """people.marks: the games each chose and still has, in their order."""
     return {

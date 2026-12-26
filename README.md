@@ -49,6 +49,12 @@ name there is the one here, and it answers to `https://playhub.ro/intra/back`.
 **One name for several games:** who comes in with a second game finds *Am deja un nume aici* on the page of the name: they
 show the name they have by coming in with the first, and after a question both games open the one account.
 
+**Two accounts already made** become one from one's own page, *Mai am un cont aici* (`/intra/join`): signed in as the one that stays, one
+shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
+block of either holds; their private conversations with the same member become one; the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. Every
+module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
+(`tests/test_join.py`).
+
 **The team** signs in at `/cont/login`, linked from nowhere; accounts are made with `nest auth create-user`. Whoever may
 moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
 `game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.

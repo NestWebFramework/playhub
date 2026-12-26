@@ -18,5 +18,7 @@
  "messages::The moderators will see this message, your name and what you write below. They see nothing else of the conversation, except what you tick.": "Numai echipa PlayHub va vedea mesajul acesta, numele tău și ce scrii mai jos. Din restul conversației vede doar ce bifezi.",
  "messages::Send to the moderators": "Trimite echipei",
  "messages::Hidden by a moderator.": "Ascuns de echipa PlayHub.",
- "hub::You will no longer see their messages; they are not told.": "Nu îi mai vezi mesajele din camere și nu îți mai poate scrie în privat. Nu i se spune."
+ "hub::You will no longer see their messages; they are not told.": "Nu îi mai vezi mesajele din camere și nu îți mai poate scrie în privat. Nu i se spune.",
+ "Two accounts of yours can be made one, with what both wrote.": "Două conturi ale tale pot deveni unul singur, cu tot ce ai scris din amândouă.",
+ "vouch::{site} opened the very account you are in. Sign in there with the other one, then try again.": "{site} a deschis chiar contul în care ești. Intră în joc cu celălalt cont, apoi încearcă din nou."
 }

@@ -51,5 +51,8 @@
  "The other boards are seen after you come in.": "Celelalte secțiuni se văd după ce intri.",
  "The other rooms are seen after you come in.": "Celelalte camere se văd după ce intri.",
  "Send to the discussions": "Trimite în discuții",
- "In the rooms and on the forum, and no new private conversations.": "În camere și pe forum, și fără conversații private noi."
+ "In the rooms and on the forum, and no new private conversations.": "În camere și pe forum, și fără conversații private noi.",
+ "With which game do you come into the other one? Be signed in to that game with the account that opens it. We then ask you once more.": "Cu ce joc intri în celălalt? În acel joc trebuie să fii în contul care îl deschide. Apoi te mai întrebăm o dată.",
+ "You are signed in as {name}. With your account in {site} you are {other} here.": "Ești în contul {name}. Cu contul tău din {site}, aici ești {other}.",
+ "You come into {name} with any of the linked games.": "Intri în {name} cu oricare dintre jocurile legate."
 }

@@ -162,9 +162,11 @@ table.forum td:first-child .badge:first-child { margin-left: 0; }
 .one h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.4rem); }
 .one .lead { margin: 10px 0 22px; }
 .one h2 { margin: 28px 0 10px; }
-.have h1, .have .lead { overflow-wrap: anywhere; }
+.have h1, .have p, .have li { overflow-wrap: anywhere; }
+.happens { margin: 16px 0; padding-left: 1.2rem; } .happens li { margin: 6px 0; }
 .ways { list-style: none; margin: 0 0 22px; padding: 0; }
 .ways li > * { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; min-height: 62px; margin-bottom: 10px; padding: 8px 18px; border-radius: 12px; background: var(--c); color: #fff; text-decoration: none; }
+.ways button { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .ways b { font-size: 1.15em; font-weight: 500; }
 .ways .off { background: var(--t); color: #46545f; }
 .mine details { margin-bottom: 8px; padding: 0 16px; border-radius: var(--radius); background: var(--surface); }
