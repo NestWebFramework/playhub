@@ -2,12 +2,13 @@
 {% import "playhub-team/_bits.html" as b with context %}
 {% block title %}{{ _("A report") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
-<div class="team is-{{ r.zone or 'playhub' }}">{% set at = playhub.short(r.where) %}<p class="muted team-place">{% if not r.zone %}{{ _("The common zone") }}, {% elif team.game(r.zone) not in at %}{{ team.game(r.zone) }}, {% endif %}{% if r.kind == "room" %}{{ _("the room {name}", name=r.where) }}{% else %}{{ _("the board {name}", name=at) }}{% endif %}</p>
+<div class="team is-{{ r.zone or 'playhub' }}">{% set at = playhub.short(r.where) %}<p class="muted team-place">{% if not r.zone %}{{ _("The common zone") }}, {% elif helpers.game(r.zone) not in at %}{{ helpers.game(r.zone) }}, {% endif %}{% if r.kind == "room" %}{{ _("the room {name}", name=r.where) }}{% else %}{{ _("the board {name}", name=at) }}{% endif %}</p>
 <h1 dir="auto">{{ r.reasons[0] | truncate(80) if r.reasons else _("A reported message") }}</h1>
 {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
 <div class="team-two"><div class="team-stack">
-  {% for m in lines %}<article class="said-one{% if m.bad %} bad{% endif %}"><p><b dir="auto">{{ m.name }}</b> <span class="muted">{{ b.when(m.at) }}{% if m.bad %} · {{ _("the reported message") }}{% endif %}{% if m.hidden %} · {{ _("hidden") }}{% endif %}</span></p>
+  {% for m in lines %}<article class="said-one{% if m.bad %} bad{% endif %}"><p>{% if icons.get(m.id) %}{{ b.face(m.id, m.name) }} {% endif %}<b dir="auto">{{ m.name }}</b> <span class="muted">{{ b.when(m.at) }}{% if m.bad %} · {{ _("the reported message") }}{% endif %}{% if m.hidden %} · {{ _("hidden") }}{% endif %}</span></p>
     <p class="text" dir="auto">{{ m.text }}</p></article>{% endfor %}
+  {% if r.kind == "forum" %}<p><a href="/forum/p/{{ r.id }}">{{ _("See it in its place") }}</a></p>{% endif %}
   {% if r.reasons or r.passed %}<div class="card">{% for w in r.reasons %}<p><b>{{ _("A member wrote:") }}</b> <span dir="auto">{{ w }}</span></p>{% endfor %}
     {% if r.passed %}<p><b>{{ _("Passed up to you.") }}</b> <span dir="auto">{{ r.passed.why }}</span></p>{% endif %}</div>{% endif %}
 </div>
@@ -15,8 +16,8 @@
   {% set what = said.get("what") or "hide" %}
   <fieldset><legend>{{ _("What do we do?") }}</legend>
     <label class="pick"><input type="radio" name="what" value="nothing"{% if what == "nothing" %} checked{% endif %}><span>{{ _("Nothing, it is all right") }}</span></label>
-    <label class="pick"><input type="radio" name="what" value="hide"{% if what == "hide" %} checked{% endif %}><span>{{ _("I hide the message") }}</span></label>
-    {% if hours %}<label class="pick"><input type="radio" name="what" value="stop"{% if what == "stop" %} checked{% endif %}><span>{{ _("I hide it and keep them from writing") }}<small>{% if everywhere %}{{ _("Everywhere on PlayHub") }}{% elif r.zone %}{{ _("In the zone {game} alone", game=team.game(r.zone)) }}{% else %}{{ _("In the common zone alone") }}{% endif %}</small></span></label>{% endif %}</fieldset>
+    <label class="pick"><input type="radio" name="what" value="hide"{% if what == "hide" %} checked{% endif %}><span>{{ _("I hide the proposal") if r.whole else _("I hide the message") }}</span></label>
+    {% if hours %}<label class="pick"><input type="radio" name="what" value="stop"{% if what == "stop" %} checked{% endif %}><span>{{ _("I hide it and keep them from writing") }}<small>{% if everywhere %}{{ _("Everywhere on PlayHub") }}{% elif r.zone %}{{ _("In the zone {game} alone", game=helpers.game(r.zone)) }}{% else %}{{ _("In the common zone alone") }}{% endif %}</small></span></label>{% endif %}</fieldset>
   {% if hours %}<p class="for-stop"><label for="hours">{{ _("For how long") }}</label>
     <select id="hours" name="hours">{% for h in hours %}<option value="{{ h }}"{% if h == said.get("hours") %} selected{% endif %}>{{ b.lasts(h) }}</option>{% endfor %}</select></p>{% endif %}
   <p><label for="why">{{ _("Why") }}</label>

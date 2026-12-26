@@ -6,7 +6,7 @@ import re
 
 import pytest
 from conftest import PANEL_PASSWORD as SECRET
-from conftest import Browser, make, seeded
+from conftest import Browser, make, propose, seeded, topic_of
 from nest_auth.permissions import held_by
 from nest_chat import service as chat
 from sqlalchemy import text
@@ -255,6 +255,7 @@ PAGES = {
     "": {"owner", "keeper", "game", "moderator", "common"},
     "opriti": {"owner", "keeper", "game", "moderator", "common"},
     "istoric": {"owner", "keeper", "game", "moderator", "common", "editor"},
+    "propuneri": {"owner", "keeper", "game"},
     "noutati": {"owner", "keeper", "game", "editor"},
     "noutati/nou": {"owner", "keeper", "game", "editor"},
     "echipa": {"owner"},
@@ -276,6 +277,7 @@ def test_each_finds_only_their_pages(team):
             assert b.post(f"{PANEL}/{path}", nume=name_of(b), role="ingrijitor", ingrijitor="peste-tot").status_code == 404, (key, path)
         menu = words(re.search(r'(?s)<nav class="admin-nav".*?</nav>', b.get("/admin/").text)[0])
         assert "Numai tu" not in menu and "Setări" not in menu and "Echipa" not in menu, (key, menu)
+        assert ("Mesaje private" in menu) is ("Semne" in menu) is (key == "keeper") and ("Propuneri" in menu) is (key in PAGES["propuneri"]), (key, menu)
         assert ("Sesizări" in menu) is (key != "editor") and ("Noutăți" in menu) is (key in PAGES["noutati"]), (key, menu)
 
 
@@ -307,6 +309,8 @@ def test_no_other_page_of_the_panel_opens_to_a_helper(app, team):
         # the keeper of all PlayHub is a moderator by role: the chat's own page leads to the team's; what it takes is judged alike.
         # Both keepers read the letters about their part (test_access.py says which)
         letters = {"/admin/contact/"} if key in ("keeper", "game") else set()
+        # the private messages somebody reported and the members' icons: PlayHub's keeper, nobody of a game's team
+        letters |= {"/admin/messages/", "/admin/avatars/"} if key == "keeper" else set()
         chat = {"/admin/chat/", "/admin/chat/mute/999999", "/admin/chat/unmute/999999"} if key == "keeper" else set()
         assert {x[2] for x in opened} <= letters | chat, key
 
@@ -352,7 +356,9 @@ def test_reports_wait_for_those_of_the_place_with_the_messages_around(app, team,
     assert name_of(m) not in mine
     say(dan, "taverna", "buna seara")
     assert dan.post("/discutii/voievodate", body="iar eu").status_code in (400, 403)
-    assert dan.post("/forum/voievodate-propuneri/new", title="Iar", body="eu").status_code in (400, 403)
+    for write, said in (("/forum/voievodate-ghiduri/new", {"title": "Iar", "body": "eu"}),
+                        ("/jocuri/voievodate/propuneri/new", {"title": "Iar", "body": "eu", "anyway": "1"})):
+        assert dan.post(write, **said).status_code in (400, 403)
     assert judge(team["common"], "forum", post, what="nothing").status_code == 303 and common not in seen(team["owner"])
 
 
@@ -437,6 +443,62 @@ def test_a_report_passed_up_waits_for_those_above(app, team, new):
     assert f"room/{here}" not in seen(team["owner"])
 
 
+def test_an_idea_somebody_reported_is_judged_with_the_others(app, team, new):
+    """In the game's zone; hidden, the whole idea goes, and comes back from its own page. Nobody goes around one passed up."""
+    dan, watcher = new(), new()
+    page, other = propose(dan, "Un pod la Orhei", "vorbe rele"), propose(dan, "Alt pod", "alte vorbe")
+    first, second = (_first_post(dan, f"/t/{topic_of(dan, x)}") for x in (page, other))
+    for number in (first, second):
+        assert watcher.post(f"/forum/p/{number}/report", reason="urât").status_code == 303
+    for key, wanted in {"owner": True, "keeper": True, "game": True, "moderator": True, "common": False}.items():
+        assert (f"forum/{first}" in seen(team[key])) is wanted, key
+    m = team["moderator"]
+    said = words(m.get(f"{PANEL}/sesizari/forum/{first}").text)
+    assert "Propuneri" in said and "vorbe rele" in said and "Ascund propunerea" in said and "Vezi la locul lui" in said
+    assert judge(m, "forum", first, what="hide", why="regula 2").status_code == 303
+    assert f"forum/{first}" not in seen(team["owner"]) and "Un pod la Orhei" not in watcher.get("/jocuri/voievodate/propuneri/").text
+    watcher.get(page, 404)
+    assert "Un mesaj al tău a fost ascuns" in words(dan.get("/eu").text) and "regula 2" in dan.get("/eu").text
+    assert m.post(f"/forum/t/{topic_of(dan, page)}/moderate", action="show").status_code == 303 and "vorbe rele" in watcher.get(page).text
+    # passed up: neither by the idea's own page, nor by the forum's roads
+    judge(m, "forum", second, up="1", why="nu știu")
+    topic = topic_of(dan, other)
+    assert m.post(f"/forum/t/{topic}/moderate", action="hide", why="x").status_code == 403
+    assert m.post(f"/forum/p/{second}/hide", hidden="1", why="x").status_code == 403
+    assert m.post(f"/forum/reports/{second}/keep", why="x").status_code == 403
+    assert "alte vorbe" in watcher.get(other).text and judge(team["game"], "forum", second, what="nothing").status_code == 303
+
+
+def test_a_private_message_somebody_reported(app, team, new):
+    """PlayHub's keeper and the owner, never a game's team; and what is about one of the two waits for the owner."""
+    dan, ana = new(), new()
+
+    def shown(by, to, body):
+        assert by.post(f"/mesaje/with/{to.id}", body=body).status_code == 303
+        page = to.get(f"/mesaje/with/{by.id}").text
+        number = max(int(n) for n in re.findall(rf"/mesaje/with/{by.id}/report/(\d+)", page))
+        assert to.post(f"/mesaje/with/{by.id}/report/{number}", reason="semnal").status_code == 200
+
+    ana.post("/mesaje/settings", who="anyone")
+    shown(dan, ana, "vorba din privat"), shown(team["keeper"], ana, "vorba ingrijitorului")
+    for key in ("game", "moderator", "common", "editor"):
+        assert "Mesaj privat" not in words(team[key].get("/admin/").text) and "privat semnalat" not in words(team[key].c.get(f"{PANEL}/").text)
+        for r in (team[key].c.get("/admin/messages/"), team[key].post("/admin/messages/1", do="hide")):
+            assert r.status_code in (403, 404)
+    assert "Un mesaj privat semnalat" in words(team["keeper"].get(f"{PANEL}/").text)
+    assert "2 mesaje private semnalate" in words(team["owner"].get(f"{PANEL}/").text)
+    page = team["keeper"].get("/admin/messages/").text
+    assert "vorba din privat" in page and "vorba ingrijitorului" not in page and "O lună" not in page and "30 de zile" in words(page)
+    numbers = [int(n) for n in re.findall(r'action="/admin/messages/(\d+)"', team["owner"].get("/admin/messages/").text)]
+    hers = next(int(n) for n in re.findall(r'action="/admin/messages/(\d+)"', page))
+    assert len(numbers) == 2 and team["keeper"].post(f"/admin/messages/{next(n for n in numbers if n != hers)}", do="keep").status_code == 404
+    assert team["keeper"].post(f"/admin/messages/{hers}", do="hide", why="regula 1").status_code == 303
+    assert "Un mesaj privat al tău a fost ascuns" in words(dan.get("/eu").text)
+    said = _deeds(team["owner"], "?ce=ascunse")
+    assert "a ascuns un mesaj privat semnalat" in said and "din privat" not in said
+    assert "mesaj privat" not in _deeds(team["game"])
+
+
 # --- the history, the news, the mark ---------------------------------------------------------------------
 
 
@@ -499,9 +561,33 @@ def test_the_mark_beside_the_name_where_they_are_of_the_team(app, team, new):
     shown = lambda room, said: next(x for x in re.findall(r'(?s)<li[^>]*class="hub-line.*?</li>', reader.get(f"/discutii/{room}").text) if said in x)  # noqa: E731
     mark = '<span class="hub-team">echipă'
     assert mark in shown("voievodate", "aici sunt echipa") and mark not in shown("taverna", "aici sunt un om")
-    for board, wanted in {"voievodate-propuneri": True, "despre-playhub": False}.items():
+    for board, wanted in {"voievodate-ghiduri": True, "despre-playhub": False}.items():
         t = m.post(f"/forum/{board}/new", title=f"In {board}", body="un gand").headers["location"]
         assert ("forum-staff" in reader.get(t).text) is wanted, board
+
+
+def test_a_proposal_moved_is_in_the_history_in_words(app, team, new):
+    page = propose(new(), "O moară pe Prut", "vorbe")
+    assert team["moderator"].post(page + "step", step="seen").status_code == 404 and team["editor"].post(page + "step", step="seen").status_code == 404
+    assert team["game"].post(page + "step", step="seen").status_code == 303
+    said = _deeds(team["game"], "?ce=propuneri")
+    assert "a mutat o propunere : O moară pe Prut" in said and "Văzută" in said, said
+    assert "O moară" in _deeds(team["owner"], "?unde=voievodate") and "O moară" not in _deeds(team["moderator"])
+    board = words(team["game"].get(f"{PANEL}/propuneri").text)
+    assert "Voievodate" in board and "Principate" not in board and "Principate" in words(team["owner"].get(f"{PANEL}/propuneri").text)
+
+
+def test_one_whose_name_looks_like_another_is_not_called_by_mistake(app, owner, new):
+    """Two such names can only be from before auth refused them."""
+    b, other = new("Sorinel"), new("Altul")
+    with b.db.session() as s, s.begin():
+        s.execute(text("UPDATE auth_user SET name = 'Sórinel' WHERE id = :i"), {"i": other.id})
+    page = owner.get(f"{PANEL}/echipa/numeste?nume=Sorinel").text
+    assert "Mai este un nume care seamănă" in page and 'name="sure"' in page and 'name="sure"' not in owner.get(f"{PANEL}/echipa/numeste?nume={name_of(new())}").text
+    r = owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel", role="moderator", where="comun")
+    assert r.status_code == 400 and "Spune că te-ai uitat" in r.text
+    assert owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel", role="moderator", where="comun", sure="1").status_code == 303
+    assert "member-icon" in owner.get(f"{PANEL}/echipa").text and "Ești chemat" in b.get("/eu").text and "Ești chemat" not in other.get("/eu").text
 
 
 # --- the rights as they were drawn ------------------------------------------------------------------------
@@ -519,9 +605,14 @@ def test_the_table_says_what_was_approved_and_what_is_so(app, team):
         "Închide un cont PlayHub": ["da", "nu", "nu", "nu", "nu"],
         "Scrie noutăți și ghiduri": [every, every, game, "nu", where],
         "Pune sondaje": [every, every, game, "nu", where],
+        "Propuneri: pasul următor": [every, every, game, "nu", "nu"],
+        "Propuneri: documentele nepublicate": [every, every, game, "nu", "nu"],
+        "Probleme: răspuns și pas": [every, every, game, "nu", "nu"],
         "Citește scrisorile din Scrie-ne": [every, every, game, "nu", "nu"],
         "Citește acolo și: Datele mele, Vreau să ajut": ["da", "nu", "nu", "nu", "nu"],
-        "Citește mesajele private": ["nu"] * 5,
+        "Mesaj privat semnalat": ["da", "da", "nu", "nu", "nu"],
+        "Alte mesaje private": ["nu"] * 5,
+        "Dă unui membru alt semn": ["da", "da", "nu", "nu", "nu"],
         "Vede istoricul": ["tot", "tot, fără roluri", game, "ce a făcut el", "ce a făcut el"],
         "Dă și ia roluri": ["da", "nu", "nu", "nu", "nu"],
         "Schimbă setările": ["da", "nu", "nu", "nu", "nu"],

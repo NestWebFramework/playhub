@@ -162,6 +162,24 @@ def test_the_proposals_and_the_problems_go_on(two, pair):
     assert "Pățesc și eu" in words(v.get(ours[2]).text)
 
 
+def test_an_invitation_into_the_team_waits_for_the_account_that_stays(two, pair):
+    v, c = pair
+    people = two.state.nest.module_state["playhub-team"]["people"]
+    people.call(c.me(), {("moderator", "game:principate")}, 0, 7)
+    assert back(v).status_code == 303 and sure(v).status_code == 303
+    assert people.invitation(v.me()).held == "moderator@game:principate" and "Ești chemat în echipă" in v.get("/eu").text
+
+
+def test_a_letter_signed_goes_on_with_the_account(two, pair):
+    from nest_contact import service as letters
+
+    v, c = pair
+    letters.add(v.db, name="Corbul", email="", topic="playhub", about="", body="o scrisoare", address="", allowed_topics=["playhub"], max_length=500,
+                max_links=3, per_hour=9, user_id=c.me())  # fmt: skip
+    assert back(v).status_code == 303 and sure(v).status_code == 303
+    assert [m.name for m in letters.written_by(v.db, v.me())] == ["Vulturul"]
+
+
 @pytest.mark.parametrize("which", [0, 1])
 def test_a_games_team_is_not_joined(pair, which):
     v = pair[0]

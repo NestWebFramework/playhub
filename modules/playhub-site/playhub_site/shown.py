@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from nest_auth import current_user, icons_of, known_as, place_access, place_memo, place_shown
 from nest_content import service as content
 from nest_content import translated
-from nest_forum import community, moderation
+from nest_forum import community, judging
 from nest_forum import service as forum
 from nest_forum.models import Board
 from nest_forum.places import closed
@@ -57,8 +57,8 @@ class Shown:
         return pairs.unread(self._db, self._user.id) if self._user else 0
 
     def mute_hours(self) -> list[int]:
-        """For how long a moderator may keep one from writing, as the forum offers it."""
-        return moderation.hour_choices(self._nest.module_state["forum"].get("mute_hours", ""))
+        """For how long the one who asks may keep somebody from writing everywhere, as the forum offers it."""
+        return judging.choices(self._request, self._user) if self._user else []
 
     # --- the games ---------------------------------------------------------------------------
 

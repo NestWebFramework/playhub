@@ -29,6 +29,8 @@ deps:
   db: ">=0.2,<1"
   forum: ">=0.13,<1"
   hub: ">=0.2,<1"
+  messages: ">=0.10,<1"
+  proposals: ">=0.1,<1"
   playhub-site: ">=0.1,<1"
 
 db:
@@ -36,7 +38,7 @@ db:
   metadata: "playhub_team.models:Base"
 
 # What each role holds of these, and of the other modules', is in the matrix; the application gives the rest (auth: grants,
-# revokes). For proposals and issues, theirs come with the modules that build them.
+# revokes).
 permissions:
   team.panel: {label: "Enter the team's panel", level: read, roles: [moderator, editor]}
   team.news: {label: "Write news and guides, in Romanian and in English", level: write, roles: [editor]}

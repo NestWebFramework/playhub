@@ -1,0 +1,11 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Proposals") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1>{{ _("Proposals") }}</h1>
+{% for r in rows %}<article class="who no-face is-{{ r.game }}"><div><b>{{ helpers.game(r.game) }}</b>
+  <p class="muted">{% if r.new %}{{ ngettext("One proposal waits for its first step", "{n} proposals wait for their first step", r.new) }}{% else %}{{ _("None waits for its first step") }}{% endif %}{% if r.drafts %} · {{ ngettext("one document not published yet", "{n} documents not published yet", r.drafts) }}{% endif %}</p>
+  {% for m in playhub.pages(r.game) if m.href.endswith("/probleme/") %}<p><a href="{{ m.href }}">{{ _("The game's problems") }}</a></p>{% endfor %}</div>
+  <a class="button" href="/jocuri/{{ r.game }}/propuneri/">{{ _("Open") }}</a></article>{% endfor %}
+<p class="muted">{{ _("A proposal is moved to its next step on its own page.") }} {{ _("A problem is given its step in the game, by the game's team; here it comes by itself.") }}</p></div>
+{% endblock %}

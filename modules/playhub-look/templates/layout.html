@@ -5,7 +5,7 @@
 {#- the game's zone the page is in, by what the page was given (game, room, board, entry, shelf), never by its address -#}
 {% set zone = playhub.zone(game|default(none), room|default(none), board|default(none), trail|default(none), entry|default(none), shelf|default(none)) if playhub is defined and not in_admin else none %}
 {#- the panel wears the colour of the one game a helper looks after, and PlayHub's own for everybody else -#}
-{% set ours = team.mine() | map(attribute="zone") | unique | list if in_admin and team is defined else [] %}
+{% set ours = helpers.mine() | map(attribute="zone") | unique | list if in_admin and helpers is defined else [] %}
 {% set tone = ours[0] if ours|length == 1 and ours[0] not in ("", "comun") else "playhub" %}
 <html lang="{% block lang %}{{ locale }}{% endblock %}">
 <head>

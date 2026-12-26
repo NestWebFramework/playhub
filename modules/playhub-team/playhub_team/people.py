@@ -8,9 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from nest_auth import held_by, told
+from nest_auth import ONE, find_named, held_by, move_rows, name_taken, told
 from nest_auth.models import Grant, User, utcnow
-from nest_auth.sessions import tidy_name
 from nest_vouch import service as vouch
 from sqlalchemy import delete, select
 
@@ -126,22 +125,25 @@ class People:
             s.execute(delete(Invite).where(Invite.user_id == user_id))
         self.changed()
 
+    def join(self, s: Any, old: int, new: int) -> Any:
+        """account.join, in its session: an invitation that waited for the account that goes waits for the one that stays, unless
+        that has its own. (One with a role is not joined; whoever had one before may be named by what they did then.)"""
+        move_rows(s, Invite.user_id, old, new, ONE)
+        move_rows(s, Invite.by, old, new)
+        move_rows(s, Raised.by, old, new)
+        return self.changed
+
     # --- finding one ------------------------------------------------------------------------------
 
     def named(self, name: str) -> User | None:
-        """The member of exactly this name (large and small letters alike), as names are told apart here; nobody else is ever
+        """The member of exactly this name (large and small letters alike), as auth tells names apart; nobody else is ever
         listed or hinted at. Not the owner's accounts."""
-        wanted = tidy_name(name).casefold()
-        if not wanted:
-            return None
-        with self._db.session() as s:
-            q = select(User.id, User.name).where(User.active.is_(True), User.staff.is_(False), User.name != "")
-            found = [uid for uid, called in s.execute(q) if tidy_name(called).casefold() == wanted]
-            u = s.get(User, found[0]) if len(found) == 1 else None
-            if u is None or "admin" in (u.roles or "").split(","):
-                return None
-            s.expunge(u)
-            return u
+        found = find_named(self._db, name)
+        return self.member(found.id) if found is not None else None
+
+    def alike(self, found: User) -> bool:
+        """Whether another's name reads like theirs, or did until lately: both are from before auth refused such names."""
+        return name_taken(self._db, found.name, but=found.id)
 
     def member(self, user_id: int) -> User | None:
         """One who may have a role from here."""

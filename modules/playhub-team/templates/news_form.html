@@ -7,8 +7,8 @@
 {% if said is none %}<p class="notice">{{ _("This text has pictures or headings in it: the owner changes it, under Pages and texts.") }}</p>
 {% else %}
 <form class="team-stack team-narrow" method="post">{{ csrf_field }}
-  {% if zones|length > 1 %}<fieldset class="places"><legend>{{ _("Where") }}</legend>{% for z in zones %}<label class="pick is-{{ z or 'playhub' }}"><input type="radio" name="zone" value="{{ z }}"{% if z == zone %} checked{% endif %}><span>{{ team.game(z) or app.title }}</span></label>{% endfor %}</fieldset>
-  {% else %}<input type="hidden" name="zone" value="{{ zones[0] }}"><p><b>{{ team.game(zones[0]) or app.title }}</b></p>{% endif %}
+  {% if zones|length > 1 %}<fieldset class="places"><legend>{{ _("Where") }}</legend>{% for z in zones %}<label class="pick is-{{ z or 'playhub' }}"><input type="radio" name="zone" value="{{ z }}"{% if z == zone %} checked{% endif %}><span>{{ helpers.game(z) or app.title }}</span></label>{% endfor %}</fieldset>
+  {% else %}<input type="hidden" name="zone" value="{{ zones[0] }}"><p><b>{{ helpers.game(zones[0]) or app.title }}</b></p>{% endif %}
   {% macro fields(end, lang, must) %}
   <p><label for="title{{ end }}">{{ _("Title") }}</label><input id="title{{ end }}" name="title{{ end }}" lang="{{ lang }}" maxlength="{{ most.title }}" value="{{ said.get('title' ~ end, '') }}"{% if must %} required{% endif %}></p>
   <p><label for="excerpt{{ end }}">{{ _("In short") }}</label><input id="excerpt{{ end }}" name="excerpt{{ end }}" lang="{{ lang }}" maxlength="{{ most.short }}" value="{{ said.get('excerpt' ~ end, '') }}" aria-describedby="short{{ end }}"><small id="short{{ end }}" class="muted">{{ _("The line under the title, in the lists.") }}</small></p>

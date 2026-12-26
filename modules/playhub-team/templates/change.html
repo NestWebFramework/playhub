@@ -2,7 +2,7 @@
 {% import "playhub-team/_bits.html" as b with context %}
 {% block title %}{{ found.name }} · {{ _("The team") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
-<div class="team"><h1 dir="auto">{{ found.name }}</h1><p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
+<div class="team"><h1 class="with-face">{{ b.face(found.id, found.name) }} <span dir="auto">{{ found.name }}</span></h1><p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
 {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
 <form class="team-stack team-narrow" method="post">{{ csrf_field }}
   {% for g in grid %}<fieldset class="places"><legend>{{ _(g.role.name) }}</legend>{% for p in g.places %}

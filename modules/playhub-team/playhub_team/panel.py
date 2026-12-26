@@ -10,11 +10,12 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from nest_auth import CurrentUser, act, entrust, require_user, told
+from nest_auth import CurrentUser, act, entrust, icons_of, require_user, told
 from nest_auth.audit import ActRefused
 from nest_auth.sessions import AccountError, close_all_sessions
 from nest_content.service import ContentError
 from nest_db import Database
+from nest_proposals import service as proposals
 from starlette.concurrency import run_in_threadpool
 
 from nest import admin_url, bound, render, toast, translator
@@ -51,9 +52,11 @@ def _to(request: Request, path: str = "", **asked: Any) -> RedirectResponse:
     return RedirectResponse(admin_url(request, "playhub-team", path) + (f"?{query}" if query else ""), status_code=303)
 
 
-def _page(request: Request, template: str, status: int = 200, **values: Any) -> Any:
+def _page(request: Request, template: str, status: int = 200, faces: Any = (), **values: Any) -> Any:
+    """``faces``: the accounts whose icons stand beside their names on the page."""
     base = admin_url(request, "playhub-team").rstrip("/")
-    return render(request, f"playhub-team/{template}.html", status_code=status, base=base, team=_state(request)["shown"](request), **values)
+    return render(request, f"playhub-team/{template}.html", status_code=status, base=base, helpers=_state(request)["shown"](request),
+                  icons=icons_of(request, [x for x in faces if x]), **values)  # fmt: skip
 
 
 def _said(request: Request, e: Any) -> str:
@@ -82,13 +85,13 @@ def first_page(request: Request, user: Any) -> str:
 def reports_page(request: Request, user: CurrentUser = Depends(require_user)):
     if not reports.judges(user):
         return _to(request, first_page(request, user))
-    return _page(request, "reports", rows=reports.waiting(request, user))
+    return _page(request, "reports", rows=reports.waiting(request, user), private=reports.private(request, user))
 
 
 def _one(request: Request, user: Any, r: Any, status: int = 200, error: str = "", said: Any = None) -> Any:
-    place = roles.scope_of(r.zone)
+    place, lines = roles.scope_of(r.zone), reports.around(request, r)
     return _page(
-        request, "report", status, r=r, lines=reports.around(request, r), error=error, said=said or {},
+        request, "report", status, faces=[x["id"] for x in lines], r=r, lines=lines, error=error, said=said or {},
         hours=reports.hours(request, user, r.scope) if r.author and r.author != user.id else [], everywhere=r.scope == "",
         above=roles.rank(user, place) < roles.OWNS and roles.above(roles.rank(user, place), place),
     )  # fmt: skip
@@ -141,7 +144,8 @@ def _decide(request: Request, user: Any, kind: str, item: int, form: Any) -> Any
 def stopped_page(request: Request, user: CurrentUser = Depends(require_user)):
     if not reports.judges(user):
         raise HTTPException(404)
-    return _page(request, "stopped", rows=reports.stopped(request, user))
+    rows = reports.stopped(request, user)
+    return _page(request, "stopped", faces=[r["id"] for r in rows], rows=rows)
 
 
 @admin.post("/opriti/{user_id:int}")
@@ -155,6 +159,23 @@ async def let_write(request: Request, user_id: int, user: CurrentUser = Depends(
     except ActRefused as e:
         toast(request, _said(request, e), level="error")
     return _to(request, "opriti")
+
+
+# --- the proposals and the problems ----------------------------------------------------------------------
+
+
+@admin.get("/propuneri")
+def proposals_page(request: Request, user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
+    """The games whose proposals one moves along: how many wait for their first step, the documents not published yet, and the way to
+    each board, where the steps are given."""
+    shelves, rows = module_state(request, "proposals")["shelves"], []
+    for game in _games(request):
+        if game in shelves and user.can_in(roles.scope_of(game), "proposals.manage"):
+            new = proposals.listing(db, shelves[game], everybody=False, step="proposed", per_page=1)[1]
+            rows.append({"game": game, "new": new, "drafts": len(proposals.drafts(db, shelves[game]))})
+    if not rows:
+        raise HTTPException(404)
+    return _page(request, "proposals", rows=rows)
 
 
 # --- the history -----------------------------------------------------------------------------------------
@@ -180,7 +201,9 @@ def team_page(request: Request, user: CurrentUser = Depends(owner)):
     people = _state(request)["people"]
     called = [{"id": i.user_id, "at": i.created_at, "until": i.expires_at, "chips": chips(request, roles.parse(i.held)),
                "name": u.name if (u := people.member(i.user_id)) else "?"} for i in people.called()]  # fmt: skip
-    return _page(request, "team", called=called, people=[{"p": p, "chips": chips(request, p.held)} for p in people.all()])
+    there = people.all()
+    return _page(request, "team", faces=[*(p.id for p in there), *(c["id"] for c in called)], called=called,
+                 people=[{"p": p, "chips": chips(request, p.held)} for p in there])  # fmt: skip
 
 
 def _asked(form: Any, games: list[str]) -> set[roles.Held]:
@@ -194,7 +217,7 @@ def _call_page(request: Request, name: str, status: int = 200, error: str = "", 
     found = people.named(name) if name.strip() else None
     plays = request.app.state.nest.lookup("people.marks", [found.id]) if found else None  # only what they show others too
     return _page(
-        request, "call", status, name=name, found=found, error=error, roles=ROLES, games=games, days=_state(request)["days"](),
+        request, "call", status, faces=[found.id] if found else (), name=name, found=found, alike=people.alike(found) if found else False, error=error, roles=ROLES, games=games, days=_state(request)["days"](),
         plays=[m["text"] for m in (plays or {}).get(found.id, ())] if found else [], chips=chips(request, people.held(found.id)) if found else [],
         waits=people.invitation(found.id) if found else None, chosen=str(form.get("role") or "") if form else "moderator",
         where=[str(x) for x in form.getlist("where")] if form else [],
@@ -219,6 +242,8 @@ def _call(request: Request, user: Any, form: Any) -> Any:
         return _call_page(request, name, 400, form=form)
     if form.get("cine") not in (None, str(found.id)):  # the name went to another since the page was opened
         return _call_page(request, name, 400, _("This name is another member's now. Look who it is before you call them."), form)
+    if people.alike(found) and form.get("sure") != "1":
+        return _call_page(request, name, 400, _("Another member's name looks like this one. Say that you looked who it is."), form)
     held = _asked(form, games)
     if not held:
         return _call_page(request, name, 400, _("Choose the role, and where."), form)
@@ -265,7 +290,7 @@ def _change_page(request: Request, found: Any, status: int = 200, error: str = "
     held = people.held(found.id)
     grid = [{"role": r, "places": [{"place": p or "peste-tot", "on": roles.held(r, [p] if p else [], games) <= held} for p in roles.places_of(r, games)]}
             for r in ROLES]  # fmt: skip
-    return _page(request, "change", status, found=found, grid=grid, error=error, chips=chips(request, held), waits=people.invitation(found.id))
+    return _page(request, "change", status, faces=[found.id], found=found, grid=grid, error=error, chips=chips(request, held), waits=people.invitation(found.id))
 
 
 @admin.get("/echipa/{user_id:int}")

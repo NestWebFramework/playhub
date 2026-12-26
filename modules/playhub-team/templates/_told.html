@@ -1,4 +1,4 @@
 {#- On one's own page: what the team decided about them, and why. -#}
-{% set told = team.told() if team is defined else [] %}{% if told %}{% import "playhub-team/_bits.html" as b with context %}
+{% set told = helpers.told() if helpers is defined else [] %}{% if told %}{% import "playhub-team/_bits.html" as b with context %}
 <h2>{{ _("What the team decided") }}</h2>
-<ul class="decided">{% for d in told %}<li><b>{% if d.hidden %}{{ _("A message of yours was hidden") }}{% else %}{{ _("You were kept from writing") }}{% endif %}{% if d.zone %}, {{ team.game(d.zone) }}{% endif %}</b> <span class="muted">{{ b.when(d.at) }}</span>{% if d.why %}<br><span dir="auto">{{ _("The reason:") }} {{ d.why }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+<ul class="decided">{% for d in told %}<li><b>{% if d.private %}{{ _("A private message of yours was hidden") }}{% elif d.hidden %}{{ _("A message of yours was hidden") }}{% else %}{{ _("You were kept from writing") }}{% endif %}{% if d.zone %}, {{ helpers.game(d.zone) }}{% endif %}</b> <span class="muted">{{ b.when(d.at) }}</span>{% if d.why %}<br><span dir="auto">{{ _("The reason:") }} {{ d.why }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}

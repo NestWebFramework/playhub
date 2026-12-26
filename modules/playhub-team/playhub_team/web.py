@@ -31,7 +31,7 @@ def invitation(request: Request, user: CurrentUser = Depends(require_user)):
         raise HTTPException(404)
     held = roles.parse(waits.held)
     page = render(
-        request, "playhub-team/invitation.html", invite=waits, chips=chips(request, held), team=_state(request)["shown"](request),
+        request, "playhub-team/invitation.html", invite=waits, chips=chips(request, held), helpers=_state(request)["shown"](request),
         roles=[r for r in roles.ROLES if any(roles.role_of(h) is r for h in held)],
     )  # fmt: skip
     page.headers["Cache-Control"] = "no-store"

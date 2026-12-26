@@ -29,14 +29,20 @@ ROWS = (
     ("Closes a PlayHub account", "auth.accounts"),
     ("Writes news and guides", "team.news"),
     ("Puts up polls", "team.news"),
+    ("Proposals: the next step", "proposals.manage"),
+    ("Proposals: the documents not published yet", "proposals.drafts"),
+    ("Problems: answer and step", "forum.status"),
     ("Reads the letters sent to us", "contact.manage"),
     ("Reads there also:", "contact.private"),  # and the subjects that are so (contact's private_topics)
-    ("Reads private messages", None),
+    ("A private message somebody reported", "messages.judge"),
+    ("Other private messages", None),
+    ("Gives a member another icon", "avatars.change"),
     ("Reads the history", "team.history"),
     ("Gives and takes away roles", "team.roles"),
     ("Changes the settings", "panel.settings"),
 )
-WHOLE = ("auth.accounts", "contact.private", "team.roles", "panel.settings")  # held for all of PlayHub or not at all
+# held for all of PlayHub or not at all: a role held in a game or in the common zone does not open them
+WHOLE = ("auth.accounts", "contact.private", "messages.judge", "avatars.change", "team.roles", "panel.settings")
 
 
 def setup(host: ModuleHost) -> None:
@@ -70,7 +76,7 @@ def setup(host: ModuleHost) -> None:
                 elif not holds(r.role, permission):
                     cells.append("no")
                 elif single:
-                    cells.append("yes")
+                    cells.append("yes" if r.where == "everywhere" else "no")
                 elif permission == "forum.mute" and most_days and not holds(r.role, "auth.stop_longer"):
                     cells.append("days")
                 else:
@@ -87,6 +93,7 @@ def setup(host: ModuleHost) -> None:
     host.answer("place.team", lambda place: people.beside(scope_of(levels().zone(str(place)))))
     host.answer("place.changed", people.changed)
     host.answer("account.forget", lambda user_id: people.forget(int(user_id)))
+    host.answer("account.join", lambda ask: people.join(ask["s"], ask["old"], ask["new"]))
     host.answer("audit.acts", lambda _key=None: history.ACTS)
     host.answer("audit.names", numbered("playhub-team", {"content.entry": "News {n}"}))
 
@@ -114,6 +121,8 @@ def setup(host: ModuleHost) -> None:
             links.append({"href": f"{base}/opriti", "label": _("People kept from writing")})
         if writes:
             links.append({"href": f"{base}/noutati", "label": _("News")})
+        if user.can_anywhere("proposals.manage"):
+            links.append({"href": f"{base}/propuneri", "label": _("Proposals")})
         reach = subjects.reach(host.host_of("contact").state["settings"], user)
         links.append({"href": f"{base}/istoric", "label": _("History") if history.whole(user) else _("What I did")})
         said: dict[str, Any] = {"title": _("The team"), "role": "", "first": True, "links": links}
@@ -129,7 +138,7 @@ def setup(host: ModuleHost) -> None:
 
     @host.context
     def _team(request: Any) -> dict[str, Any]:
-        return {"team": Shown(request, host, people, holds)}
+        return {"helpers": Shown(request, host, people, holds)}
 
     host.template_filter("clock", lambda at: at.replace(tzinfo=UTC).astimezone(HERE).strftime("%H:%M") if at else "")
 
@@ -138,7 +147,7 @@ def setup(host: ModuleHost) -> None:
 
 
 class Shown:
-    """What the templates ask of the team (``team``), on the site's pages and on its own."""
+    """What the templates ask of the team (``helpers``), on the site's pages and on its own."""
 
     def __init__(self, request: Any, host: ModuleHost, people: People, holds: Callable[[str, str], bool]) -> None:
         self._request, self._host, self._people, self._holds = request, host, people, holds

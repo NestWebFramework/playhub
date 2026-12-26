@@ -17,12 +17,11 @@ from nest_auth import act, check_anothers, known_as, may_judge, place_access, pl
 from nest_auth.audit import ActRefused
 from nest_chat import judge_message, lift_mute, mute_author
 from nest_chat import service as chat
-from nest_forum import community, finding, judging, moderation
+from nest_forum import community, finding, judging, moderation, talk
 from nest_forum import service as forum
 from nest_forum.places import name_of
-from nest_hub.lines import face
 
-from nest import translator
+from nest import admin_url, translator
 
 from . import people, roles
 from .roles import COMMON, scope_of, zone_of
@@ -45,6 +44,11 @@ class Report:
     first: datetime
     reasons: list[str] = field(default_factory=list)
     passed: Any = None  # people.Raised
+
+    @property
+    def whole(self) -> bool:
+        """Whether it is what a proposal opens with: hidden, the proposal goes with it."""
+        return getattr(self.said, "part", "") == talk.OPENING
 
 
 def _nest(request: Any) -> tuple[Any, Any]:
@@ -106,6 +110,15 @@ def waiting(request: Any, user: Any) -> list[Report]:
     return out
 
 
+def private(request: Any, user: Any) -> dict[str, Any] | None:
+    """The private messages somebody reported, judged on the messages' own page: where, and how many wait there. None for whoever does
+    not judge them (they are no game's: a role held in one does not open them)."""
+    if user is None or not user.can("messages.judge"):
+        return None
+    told = request.app.state.nest.gather("admin.waiting", request)
+    return {"href": admin_url(request, "messages") + "/", "count": sum((x or {}).get("messages") or 0 for x in told)}
+
+
 def one(request: Any, user: Any, kind: str, item: int) -> Report:
     """One of them; 404 for any other, whatever the reason."""
     found = next((r for r in waiting(request, user) if (r.kind, r.id) == (kind, item)), None)
@@ -145,7 +158,7 @@ def around(request: Any, r: Report) -> list[dict[str, Any]]:
         rows = [(p.id, p.author_id, "", finding.plain(p.body), p.created_at, p.hidden) for p in [*before, r.said, *after]]
     called = known_as(nest, db, [uid for _i, uid, *_ in rows if uid])
     return [
-        {"name": (called[uid].name if uid in called else name) or "?", "text": text, "at": at, "hidden": hidden, "bad": number == r.id}
+        {"id": uid, "name": (called[uid].name if uid in called else name) or "?", "text": text, "at": at, "hidden": hidden, "bad": number == r.id}
         for number, uid, name, text, at, hidden in rows
     ]
 
@@ -166,6 +179,10 @@ def decide(request: Any, user: Any, r: Report, what: str, for_hours: int, why: s
             judging.stop_member(request, db, user, r.author, for_hours, why, scope=r.scope, written=r.said.created_at)
     if r.kind == ROOM:
         judge_message(request, db, r.said, hide, user, reason=why, scope=r.scope)
+    elif hide and r.whole:  # (its page shows it again: the same act, undone)
+        with act(request, user, "forum.topic_hide", f"forum.topic:{r.said.topic_id}", account=r.author, judges=True, reason=why, scope=r.scope):
+            talk.hide(request.app.state.nest, r.said.topic_id)
+            moderation.resolve(db, r.id)
     else:
         judging.judge_post(request, db, r.said, user, True if hide else None, {"why": why}, scope=r.scope)
     people.settled(db, r.kind, [r.id])
@@ -221,7 +238,6 @@ def stopped(request: Any, user: Any) -> list[dict[str, Any]]:
     for r in sorted(kept.values(), key=lambda r: r["until"]):
         r["name"] = called[r["id"]].name if r["id"] in called else "?"
         r["given"] = called[r["by"]].name if r["by"] in called else ""
-        r["letter"] = face(r["name"], "")["letter"]
         r["zone"], r["common"] = zone_of(r["scope"]), r["scope"] == COMMON
         r["may"] = _may_let(nest, db, request, user, r["id"], r["scope"])
         out.append(r)

@@ -1,11 +1,14 @@
 {#- The team's pieces: a role as a chip in its zone's colour, a zone's tag, a moment, what a role may and may not do. -#}
 {% import "playhub/rows.html" as x with context %}
-{% macro zone(slug) %}{% if slug == "comun" %}{{ _("The common zone") }}{% else %}{{ team.game(slug) or slug }}{% endif %}{% endmacro %}
+{% from "auth/icon.html" import icon %}
+{#- a member's icon, beside the name that says who it is; their letter where there is none (icons: the page's) -#}
+{% macro face(id, name) %}<span class="face" aria-hidden="true">{% if icons.get(id) %}{{ icon(icons[id]) }}{% else %}{{ playhub.letter(name) }}{% endif %}</span>{% endmacro %}
+{% macro zone(slug) %}{% if slug == "comun" %}{{ _("The common zone") }}{% else %}{{ helpers.game(slug) or slug }}{% endif %}{% endmacro %}
 {% macro chip(c) %}<span class="chip is-{{ c.zone if c.zone and c.zone != 'comun' else 'playhub' }}">{{ _(c.name) }}{% if c.zone %}, {{ zone(c.zone) }}{% endif %}</span>{% endmacro %}
 {% macro tag(slug) %}<span class="tag is-{{ slug or 'playhub' }}">{{ zone(slug or "comun") }}</span>{% endmacro %}
 {% macro day(at) %}{{ x.day(at) }}{% endmacro %}
 {#- "until 2 January", and a word alone for today -#}
 {% macro till(at) %}{% set d = at | day %}{% if d.near %}{{ _(d.near) }}{% else %}{{ _("till:{day}", day=x.day(at)|trim) }}{% endif %}{% endmacro %}
 {% macro when(at) %}{{ x.day(at) }}, {{ at | clock }}{% endmacro %}
-{% macro can(role, whom="") %}<ul class="can">{% for w in team.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in team.cannot(role) %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
+{% macro can(role, whom="") %}<ul class="can">{% for w in helpers.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in helpers.cannot(role) %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
 {% macro lasts(h) %}{% if h == 24 %}{{ _("One day") }}{% elif h == 72 %}{{ _("Three days") }}{% elif h == 168 %}{{ _("One week") }}{% elif h == 720 %}{{ _("One month") }}{% else %}{{ ngettext("{n} hour", "{n} hours", h) }}{% endif %}{% endmacro %}

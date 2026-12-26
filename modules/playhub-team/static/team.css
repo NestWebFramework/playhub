@@ -31,6 +31,8 @@
 .who b { font-weight: 500; font-size: 1.05em; }
 .who a:not(.button) { display: inline-flex; align-items: center; min-height: var(--tap); margin: -10px 0; }
 .who form { margin: 0; }
+.face > .member-icon { display: block; width: 100%; height: 100%; border-radius: inherit; } .with-face { display: flex; gap: 12px; align-items: center; }
+.said-one .face { display: inline-grid; width: 26px; height: 26px; vertical-align: -7px; }
 .face { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: #5d707b; color: #fff; font-weight: 700; }
 .ask-first[open] { grid-column: 1 / -1; }
 .ask-first summary.button { display: inline-flex; list-style: none; width: fit-content; }

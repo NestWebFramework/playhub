@@ -8,7 +8,7 @@ import re
 from datetime import timedelta
 from typing import Any
 
-from nest_auth import audit_page
+from nest_auth import accounts_behind, audit_page
 from nest_auth.models import AuditEntry, utcnow
 from nest_auth.sessions import users_by_ids
 from sqlalchemy import and_, false, not_, or_, select
@@ -18,11 +18,12 @@ from nest import translator
 from .roles import COMMON, in_order, parse, role_of, zone_of
 
 E = AuditEntry
-HIDES = ("chat.hide", "forum.post_hide", "forum.topic_hide")
+HIDES = ("chat.hide", "forum.post_hide", "forum.topic_hide", "messages.hide", "playhub-issues.hide")
 STOPS = ("chat.mute", "forum.member_mute")
 KINDS = {  # what one may look for: (words, the acts)
     "roluri": ("Roles", or_(E.action.like("auth.%"), and_(E.action.like("team.%"), E.action.not_in(("team.pass_up", "team.news"))))),
     "ascunse": ("Hidden messages", E.action.in_(HIDES)),
+    "propuneri": ("Proposals and problems", or_(E.action.like("proposals.%"), E.action.like("playhub-issues.%"), E.action == "forum.topic_status")),
     "opriri": ("Stops", E.action.in_((*STOPS, "chat.unmute", "forum.member_unmute"))),
 }
 ROLES = KINDS["roluri"][1]
@@ -61,7 +62,16 @@ DEEDS = {  # what those who judge do, said of them; the modules' own names for i
     "forum.topic_hide": "Hid a topic", "forum.topic_show": "Showed a topic again", "forum.member_mute": "Kept from writing",
     "forum.member_unmute": "Let write again", "auth.panel_way": "Set a way into the panel",
     "contact.status": "Moved a letter", "contact.delete": "Deleted a letter",
+    "messages.hide": "Hid a private message somebody reported", "messages.keep": "Left a private message somebody reported as it was",
+    "forum.topic_status": "Said how far a topic has come", "avatars.change": "Gave another icon",
+    "proposals.step": "Moved a proposal", "proposals.document": "Put in a document, not published yet", "proposals.change": "Changed a document",
+    "proposals.version": "Put in a new version of a document", "proposals.publish": "Published a document",
+    "proposals.delete": "Deleted a document not published", "proposals.sort": "Changed a proposal's tags and links",
+    "proposals.join": "Joined a proposal to another", "proposals.part": "Set a proposal on its own again",
+    "proposals.poll": "Opened a poll under a proposal", "proposals.tags": "Changed the tags",
+    "playhub-issues.hide": "Hid a problem", "playhub-issues.show": "Showed a problem again",
 }  # fmt: skip
+THINGS = ("proposals.", "playhub-issues.")  # what is told by its own title, not by whose it was
 
 
 def seen_by(user: Any) -> list[Any]:
@@ -98,7 +108,9 @@ def page(request: Any, db: Any, user: Any, asked: Any) -> dict[str, Any]:
         if line["code"] in DEEDS:
             line["what"] = say(DEEDS[line["code"]])
         told = line["code"] in DEEDS or line["code"] in ("team.news", "team.pass_up")
-        if told and not line["target"].startswith(("account:", "contact.")):  # whose it was, not its number
+        if line["code"].startswith(THINGS):
+            line["whom"] = line["whom"][:1]
+        elif told and not line["target"].startswith(("account:", "contact.")):  # whose it was, not its number
             line["whom"] = [w for w in line["whom"] if not w["code"]][1:]
         if line["code"] in (*HIDES, "chat.keep", "forum.post_keep", "forum.post_show", "forum.topic_show") or line["words"] or line["erased"]:
             line["before"] = line["after"] = ""  # what somebody wrote is not told again here
@@ -117,13 +129,15 @@ def doers(db: Any, user: Any) -> list[tuple[int, str]]:
 
 
 def about(db: Any, user_id: int) -> list[dict[str, Any]]:
-    """What the team decided about a member in the last month, with the reasons: their messages hidden, and their stops."""
+    """What the team decided about a member in the last month, with the reasons: their messages hidden, and their stops. What was
+    decided about another account of theirs, since made one with this, too."""
     with db.session() as s:
-        undone = select(E.of_id).where(E.account == user_id, E.of_id.is_not(None), E.outcome.in_(("refused", "failed")))
+        whose = accounts_behind(s, user_id)
+        undone = select(E.of_id).where(E.account.in_(whose), E.of_id.is_not(None), E.outcome.in_(("refused", "failed")))
         rows = s.execute(select(E.action, E.scope, E.reason, E.at).where(
-            E.account == user_id, E.action.in_((*HIDES, *STOPS)), E.of_id.is_(None), E.user_id != user_id,
+            E.account.in_(whose), E.action.in_((*HIDES, *STOPS)), E.of_id.is_(None), E.user_id != user_id,
             E.at > utcnow() - timedelta(days=KNOWN_FOR), E.id.not_in(undone)).order_by(E.at.desc(), E.id.desc()).limit(30)).all()  # fmt: skip
-    return [{"hidden": a in HIDES, "zone": zone_of(sc), "scope": sc, "why": why, "at": at} for a, sc, why, at in rows]
+    return [{"hidden": a in HIDES, "private": a == "messages.hide", "zone": zone_of(sc), "scope": sc, "why": why, "at": at} for a, sc, why, at in rows]
 
 
 def words(request: Any) -> Any:

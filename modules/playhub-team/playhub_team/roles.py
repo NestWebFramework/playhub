@@ -31,17 +31,18 @@ class Role:
     cannot: tuple[tuple[str, str], ...]
 
 
-PRIVATE = ("Does not read private messages", "")  # no page shows them, so no permission opens them
+PRIVATE = ("Does not read private messages", "")  # no page shows them, but for one somebody reported (messages.judge)
 ROLES = (
     Role("ingrijitor", "keeper", "PlayHub keeper", "Looks after all of PlayHub, together with you.", "everywhere",
          (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
           ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
-          ("Writes news and polls", "team.news")),
+          ("Writes news and polls", "team.news"), ("Moves the proposals to the next step", "proposals.manage"),
+          ("Decides about the private messages somebody reported", "messages.judge")),
          (("Gives no roles and changes no settings", "team.roles panel.settings"), PRIVATE)),
     Role("ingrijitor-joc", "keeper", "Game keeper", "Answers for the zone of a game.", "games",
          (("Answers the reports of the game's zone", "chat.moderate"), ("Hides messages in the game's zone", "chat.moderate"),
           ("Keeps somebody from writing, there alone", "forum.mute"), ("Reads the letters about the game", "contact.manage"),
-          ("Writes the game's news", "team.news")),
+          ("Writes the game's news", "team.news"), ("Moves the game's proposals to the next step", "proposals.manage")),
          (("Does not see another game's team zone", ""), ("Gives no roles", "team.roles"), PRIVATE)),
     Role("moderator", "moderator", "Moderator", "Keeps the peace where they are asked to.", "zones",
          (("Answers the reports from there", "chat.moderate"), ("Hides messages", "chat.moderate"),

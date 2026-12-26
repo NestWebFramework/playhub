@@ -3,7 +3,7 @@
 {% block title %}{{ _("People kept from writing") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
 <div class="team"><h1>{{ _("People kept from writing") }}</h1>
-{% for r in rows %}<article class="who"><span class="face" aria-hidden="true">{{ r.letter }}</span>
+{% for r in rows %}<article class="who">{{ b.face(r.id, r.name) }}
   <div><b dir="auto">{{ r.name }}</b> {% if r.scope %}{{ b.tag(r.zone) }}{% else %}<span class="tag is-playhub">{{ _("Everywhere") }}</span>{% endif %}
     <p class="muted">{{ _("Until {when}", when=b.till(r.until)|trim ~ ", " ~ (r.until | clock)) }}{% if r.given %} · {{ _("by {name}", name=r.given) }}{% endif %}</p>
     {% if r.why %}<p dir="auto">{{ r.why }}</p>{% endif %}</div>

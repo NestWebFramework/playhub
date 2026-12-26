@@ -60,5 +60,8 @@
  "contact::Message": "Scrisoare",
  "contact::Visitors' messages from the contact form. Opening one marks it read; they are deleted after the time the module's settings say (personal data).": "Ce ni s-a scris prin Scrie-ne. O scrisoare deschisă trece la Citite. Se șterg singure după un timp.",
  "contact@admin.title": "Scrisori",
- "admin::Overview": "Acasă"
+ "admin::Overview": "Acasă",
+ "menu@Private messages": "Mesaje private",
+ "menu@Proposals": "Propuneri",
+ "menu@Icons": "Semne"
 }

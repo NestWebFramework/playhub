@@ -30,8 +30,12 @@ application:
     - links:
         - {title: Reports, pages: [playhub-team/], permission: chat.moderate, phone: 1}
         - {title: Kept from writing, pages: [playhub-team/opriti], permission: chat.moderate, phone: 2}
+        # what one of two members showed of their conversation: no game's, so PlayHub's keeper's and the owner's
+        - {title: Private messages, pages: [{path: messages/, title: Private messages}], permission: messages.judge, for: [keeper, admin]}
+        - {title: Proposals, pages: [playhub-team/propuneri], permission: proposals.manage}
         - {title: News, pages: [playhub-team/noutati], permission: team.news, phone: 3}
         - {title: Letters, pages: [{path: contact/, title: Letters}], permission: contact.manage}
+        - {title: Icons, pages: [{path: avatars/, title: Icons}], permission: avatars.change, for: [keeper, admin]}
         - {title: History, pages: [{path: playhub-team/istoric, title: History}, {path: auth/audit, title: The whole log, permission: audit.view}], permission: team.panel}
     - group: owner
       links:
@@ -197,8 +201,10 @@ modules:
       # words: the module playhub-team (its page "Ce poate fiecare" reads the rights from here). A keeper has the editor's
       # rights one by one, not the role: Nest opens the search engines' and the translations' pages to that role.
       implies: "keeper: moderator"
-      grants: "keeper: auth.stop_longer hub.announce team.news team.history contact.manage"
-      revokes: "moderator: forum.boards hub.announce; editor: content.edit hub.team"
+      # A moderator judges what was written and moves nothing along: a proposal's step and a topic's status are the keepers', and so are the
+      # documents not published yet. The private messages somebody reported and the members' icons are no game's: PlayHub's keeper's.
+      grants: "keeper: auth.stop_longer hub.announce team.news team.history contact.manage proposals.manage proposals.drafts forum.status messages.judge avatars.change"
+      revokes: "moderator: forum.boards hub.announce proposals.drafts forum.status messages.judge avatars.change; editor: content.edit hub.team"
       admin_only_permissions: "auth.accounts auth.matrix audit.view panel.settings content.edit forum.boards contact.private team.roles"
       # a moderator hides nothing of somebody above, judges nothing about themselves, and stops nobody for more than a week,
       # counted from the first of the stops that follow one another
