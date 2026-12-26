@@ -189,6 +189,7 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper
     assert shown == words(writer.get("/nu-exista", 404).text) and "Panoul echipei" not in shown
     head = re.search(r'(?s)<header.*?</header>', b.get("/admin/").text)[0]  # and those who have one find the way back
     assert "Panoul echipei" in head and "Înapoi pe PlayHub" in head
+    assert f'href="{WAY}"' in b.get("/eu").text and WAY not in writer.get("/eu").text  # and to the step itself
 
 
 def test_taken_away_at_once_changed_and_left(app, owner, new, helper):

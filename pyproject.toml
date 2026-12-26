@@ -1,6 +1,6 @@
 [project]
 name = "playhub"
-version = "0.1.0"
+version = "0.1.1"
 description = "PlayHub, the players' meeting place of Voievodate, Principate and Republici, an application on Nest."
 requires-python = ">=3.12"
 license = "MIT"

@@ -63,6 +63,7 @@ def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
     """Linked once, with the panel open: from then on the game leads into this account, its rights asleep until the panel's step."""
     o = Browser(world.app).team(email="una@example.ro", name="Miraur")
     page = o.get("/eu").text
+    assert 'href="/cont/panel"' in page and 'href="/cont/account"' in page  # the panel's own step is found from here
     assert "/intra/linked" in page and "Leagă-ți contul dintr-un joc" in page and "Șterge contul meu" not in page
     state = parse_qs(urlsplit(o.get("/intra/start/voievodate-alfa", 303).headers["location"]).query)["state"][0]
     note = notes.make(KEY, iss="voievodate-alfa", aud="playhub", sub="M" * 43, state=state)
