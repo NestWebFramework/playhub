@@ -193,6 +193,25 @@ def test_a_link_on_a_games_page_stays_in_the_game(two, who, game):
         for href in (*links(html), *re.findall(r'href="([^"]+)"', menu)):
             allowed = href.startswith(("https://", "/intra/")) or game in href or href.startswith("/forum/t/") or href[0] in "?#"
             assert allowed and not any(o in href for o in others), (page, href)
+    # and in its room, board and topic (a visitor has none of them)
+    for page in () if who == "visitor" else (f"/discutii/{game}", f"/forum/{game}-propuneri/", two["topics"][f"{game}-propuneri"]):
+        if who == "principate" and page == "/discutii/voievodate":
+            continue
+        for href in links(two[who].get(page).text):
+            assert not any(o in href for o in others), (page, href)
+
+
+def test_a_game_in_the_works_leads_to_its_proposals(two):
+    way = 'class="button" href="/forum/principate-propuneri/">Propuneri</a>'
+    assert way in two["voievodate"].get("/jocuri/principate/").text and way not in two["visitor"].get("/jocuri/principate/").text
+    assert 'class="button" href="/forum/voievodate-propuneri/"' not in two["voievodate"].get("/jocuri/voievodate/").text
+
+
+def test_where_only_members_have_written_a_visitor_is_not_told_that_nobody_has(tmp_path):
+    app = seeded(make(tmp_path))
+    Browser(app).player("a", "Vulturul").post("/discutii/taverna", body="Bună!")
+    page = Browser(app).get("/").text
+    assert "Nu a scris încă nimeni nimic" not in page and "Restul se vede după ce intri" in page
 
 
 def test_a_games_menu_and_colour_are_on_every_page_of_its_zone(two):

@@ -13,7 +13,8 @@
     <p class="years">{{ g.years }} · {{ y.state(g) }}</p>
     {% for p in g.text %}<p>{{ p }}</p>{% endfor %}
     {% if g.world or g.guide is defined %}<p class="acts">{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}
-      {% if g.guide is defined %}<a class="button secondary" href="{{ g.guide }}">{{ _("The game's guide") }}</a>{% endif %}</p>{% endif %}
+      {% if g.guide is defined %}<a class="button secondary" href="{{ g.guide }}">{{ _("The game's guide") }}</a>{% endif %}</p>
+    {% else %}{% for m in playhub.zone(game).menu if m.href.endswith("-propuneri/") %}<p class="acts"><a class="button" href="{{ m.href }}">{{ m.label }}</a></p>{% endfor %}{% endif %}
   </div>
 </article>
 <div>

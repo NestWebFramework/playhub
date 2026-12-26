@@ -100,16 +100,22 @@ label.forum-poll-option input { position: absolute; left: 14px; top: 12px; width
 .forum-poll-bar::-webkit-progress-value { background: var(--c, var(--accent)); }
 .forum-poll-bar::-moz-progress-bar { background: var(--c, var(--accent)); }
 main > h2 { margin: 30px 0 10px; }
-main form.forum-follow, main form.forum-markboard { display: inline-block; margin: 10px 6px 14px 0; }
+main form.forum-follow, main form.forum-markboard { display: inline-block; margin: 0 14px 0 0; }
 form:has(> [name="part"]) label:has(> [name="email_daily"]) { display: none; } /* nobody has an address here */
 .post > details > summary.forum-act { border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .forum-act { min-height: 44px; max-width: 100%; padding: 0 12px; white-space: normal; border-color: var(--edge); border-radius: 8px; color: var(--text); font-weight: 400; }
+/* beside what is written, and over a list: words, not a row of boxes */
+.post > :not(.forum-thanks) .forum-act, .post > .forum-act, .forum-follow .forum-act, .forum-markboard .forum-act { padding: 0 2px; border-color: transparent; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .table-wrap:has(> table.forum) { overflow: visible; border: 0; }
 table.forum, table.forum tbody { display: block; background: none; }
 table.forum thead { display: none; }
 table.forum tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; margin-bottom: 8px; padding: 13px 16px; border: 0; border-left: 8px solid var(--c, var(--accent)); border-radius: var(--radius); background: var(--surface); }
 table.forum td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
-table.forum td:first-child { grid-row: 1 / span 4; }
+@media (min-width: 700px) { /* what is counted on one line, the last word under it */
+  table.forum tr { grid-template-columns: minmax(0, 1fr) repeat(3, auto); }
+  table.forum td:first-child { grid-row: 1 / span 2; }
+  table.forum td:last-child:not(:first-child) { grid-area: 2 / 2 / auto / -1; }
+}
 table.forum td:first-child a:not(.badge) { color: inherit; text-decoration: none; }
 table.forum td strong { font-weight: 500; }
 table.forum tr.unread strong { font-weight: 700; }
@@ -126,6 +132,9 @@ table.forum td[data-label] + td[data-label]::before { content: attr(data-label) 
   table.forum td[data-label] + td[data-label]:last-child::before { content: attr(data-label) ": "; }
   .forum-bar .forum-search { flex-basis: 100%; }
 }
+.forum-found { list-style: none; padding: 0; }
+.forum-found > li { margin-bottom: 8px; padding: 13px 16px; border-left: 8px solid var(--c, var(--accent)); border-radius: var(--radius); background: var(--surface); }
+.forum-found p { margin: 4px 0 0; }
 ol.posts { margin: 14px 0; }
 .post { margin-bottom: 8px; padding: 14px 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
 .post { display: flex; flex-direction: column; } /* what one may report stands last, under the text */
