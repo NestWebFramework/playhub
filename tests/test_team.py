@@ -748,6 +748,8 @@ def test_news_are_written_in_ones_own_zone_in_both_languages(app, team):
     assert "Târg de iarnă" in editor.get("/jocuri/voievodate/noutati/").text
     assert "Winter fair" in editor.get("/en/jocuri/voievodate/noutati/").text
     number = int(re.search(r"/noutati/(\d+)", editor.get(f"{PANEL}/noutati").text)[1])
+    ticked = lambda page: re.findall(r'name="zone" value="([^"]*)" checked', team["keeper"].get(f"{PANEL}/{page}").text)  # noqa: E731
+    assert (len(ticked("noutati/nou")), ticked(f"noutati/{number}")) == (1, ["voievodate"])  # else saving would move it
     page = editor.get(f"{PANEL}/noutati/{number}").text
     assert "Primul &lt;b&gt;rând&lt;/b&gt;\nși al doilea.\n\nAlt paragraf." in page and "In English." in page
     path = re.search(r'href="(/noutati/targ[^"]+)"', editor.get(f"{PANEL}/noutati").text)[1]

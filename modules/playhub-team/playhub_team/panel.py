@@ -375,7 +375,7 @@ def news_page(request: Request, user: CurrentUser = Depends(require_user)):
 def _news_form(request: Request, mine: list[str], e: Any, said: Any, status: int = 200, error: str = "") -> Any:
     zone = said.get("zone") if said and "zone" in said else _writer(request).zone(e) if e is not None else mine[0]
     values = said if said is not None else {} if e is None else _writer(request).form(e)
-    return _page(request, "news_form", status, e=e, said=values, zone=zone, zones=mine, error=error,
+    return _page(request, "news_form", status, e=e, said=values, part=zone, zones=mine, error=error,  # ("zone" is the frame's own word)
                  most={"title": news.TITLE, "short": news.SHORT, "body": news.BODY})  # fmt: skip
 
 
