@@ -2,5 +2,6 @@
  "No other site is linked to this account.": "No game is linked to this account.",
  "Where you sign in from": "Linked games",
  "Link another": "Link another game",
- "This is the only way into your account: link another site first.": "This is the only way into your account: link another game first."
+ "This is the only way into your account: link another site first.": "This is the only way into your account: link another game first.",
+ "hub::Write in {room}…": "Write here…"
 }

@@ -1,0 +1,3 @@
+{#- Under the rooms' list: the games whose players' rooms one does not see; for a visitor, the way in. -#}
+{% import "playhub/rows.html" as x with context %}
+{% if user %}{{ x.lacks(playhub.lacks()) }}{% else %}<p class="lead lacks">{{ _("The other rooms are seen after you come in.") }} <a href="/intra/?next={{ base }}/">{{ _("Come in") }}</a></p>{% endif %}

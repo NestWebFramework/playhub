@@ -4,6 +4,9 @@
 #   picture  whether static/pictures/ of the look has one; else a plain field in its colour
 #   world    the world one may play in: its name, where Play leads, its public status (asked by the server, once a minute)
 #   guide    where its guide is; its addresses in the rooms show as cards (guide.json)
+#   playable whether one can play it: then it has all its places (below), and those of its players are theirs alone
+#   accounts the worlds whose accounts are its players' (the names in module.yml, vouch_from)
+#   portal   the game's own site: its releases are read there (module.yml, releases), one address for all its worlds
 games:
   - slug: voievodate
     title: Voievodate
@@ -19,8 +22,9 @@ games:
     picture: true
     world: {name: Alfa, play: "https://alfa.voievodate.ro/joc/", status: "https://alfa.voievodate.ro/joc/status.json"}
     guide: "https://alfa.voievodate.ro/ghid/"
-    site: "https://voievodate.ro/"
-    room: voievodate
+    playable: true
+    accounts: [voievodate-alfa]
+    portal: "https://voievodate.ro"
   - slug: principate
     title: Principate
     years: 1600–1918
@@ -33,7 +37,9 @@ games:
         - "The second game of the story: after 1600, through reforms, railways and wars, to the Great Union."
         - "It is in the works and cannot be played yet. What you would like to find in it, you can say under Proposals."
     picture: true
-    room: principate-si-republici
+    playable: false
+    accounts: [principate]
+    portal: "https://principate.ro"
   - slug: republici
     title: Republici
     years: 1918–1990
@@ -46,10 +52,35 @@ games:
         - "The third game of the story: the cities, factories and parties of the last century, from 1918 to 1990."
         - "It is in the works and cannot be played yet. What you would like to find in it, you can say under Proposals."
     picture: false
-    room: principate-si-republici
+    playable: false
+    accounts: [republici]
 
-# The forum's boards, made at the first start (then the forum's own, in the admin panel).
-boards:
-  - {slug: propuneri, title: Propuneri, about: "Ce ai vrea să fie în jocuri sau pe PlayHub."}
-  - {slug: ghiduri-si-povesti, title: Ghiduri și povești, about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
-  - {slug: caut-jucatori, title: Caut jucători, about: "Vecini, tovarăși de drum, oameni pentru un sat."}
+# Every place where something is written: who reads it (its level) and, for a board, its texts. Asked by one function,
+# whatever road one comes by (playhub_site/levels.py). {game}: once for each game; {title}: its name.
+#
+#   level  public         anyone, without an account
+#          members        whoever has come in, from any game
+#          game:{game}    those with an account of that game linked (until it is playable: members)
+#          team:{game}    that game's own keepers and moderators
+#          team           the team of all PlayHub; also every place not written here
+#   write  team           only the team writes
+#   when   playable       only for the games one can play
+#   menu   the word for it in its game's menu
+#   title, about, support (votes), statuses, notice: a board's, put in place once; then the team's, in the admin panel
+#
+# The rooms' names are in module.yml (hub:), the boards' groups too (forum:). A level may be made stricter at any time;
+# looser only while nothing is written there (else the stricter one stays, and the log says so).
+places:
+  - {at: "hub:anunturi", level: public, write: team}
+  - {at: "hub:taverna", level: members}
+  - {at: "hub:cancelaria", level: team}
+  - {at: "forum:firul-povestii", level: members, title: Firul poveștii, about: "Cum se leagă cele trei jocuri și ce trece dintr-unul în altul."}
+  - {at: "forum:istoria-noastra", level: public, title: Istoria noastră, about: "Istoria adevărată din spatele jocurilor."}
+  - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Ce nu merge și ce ar putea fi mai bun pe acest site.", support: true}
+
+  - {at: "hub:{game}", level: "game:{game}", menu: {ro: Discuții, en: Discussions}}
+  - {at: "forum:{game}-propuneri", level: members, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place.", support: true}
+  - {at: "forum:{game}-probleme", level: "game:{game}", when: playable, menu: {ro: Probleme, en: Problems}, title: "Probleme · {title}", about: "Ce nu merge în joc.", statuses: "văzut,rezolvat", notice: "Spune unde erai în joc și ce ai apăsat. O greșeală de care se poate profita ne-o scrii din joc, nu aici."}
+  - {at: "forum:{game}-ghiduri", level: public, when: playable, menu: {ro: Ghiduri și povești, en: Guides and stories}, title: "Ghiduri și povești · {title}", about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
+  - {at: "forum:{game}-caut-jucatori", level: "game:{game}", when: playable, menu: {ro: Caut jucători, en: Looking for players}, title: "Caut jucători · {title}", about: "Vecini, tovarăși de drum, oameni pentru un sat."}
+  - {at: "hub:cancelaria-{game}", level: "team:{game}", menu: {ro: Cancelaria, en: The chancery}}

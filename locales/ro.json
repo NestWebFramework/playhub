@@ -6,5 +6,8 @@
  "No other site is linked to this account.": "Niciun joc nu e legat de acest cont.",
  "Where you sign in from": "Jocuri legate",
  "Link another": "Leagă încă un joc",
- "This is the only way into your account: link another site first.": "E singurul mod în care poți intra în cont. Leagă mai întâi alt joc."
+ "This is the only way into your account: link another site first.": "E singurul mod în care poți intra în cont. Leagă mai întâi alt joc.",
+ "forum::moderator": "echipă",
+ "hub::team": "echipă",
+ "hub::Write in {room}…": "Scrie aici…"
 }

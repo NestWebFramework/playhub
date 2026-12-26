@@ -1,0 +1,2 @@
+{#- Under a poll: sent to its room, to be talked about. -#}
+{% set to = playhub.share(board, trail|default(none), topic) if not poll.closed else "" %}{% if to %}<p><a class="button secondary" href="{{ to }}">{{ _("Send to the discussions") }}</a></p>{% endif %}

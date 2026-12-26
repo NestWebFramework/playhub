@@ -15,15 +15,9 @@
  "That is all. You can delete whenever you like everything you wrote, and the link to the game.": "Atât. Poți șterge oricând tot ce ai scris, precum și legătura cu jocul.",
  "The name others see. It may be another than your character's.": "Numele pe care îl văd ceilalți. Poate fi altul decât al personajului tău.",
  "With the account you already have in the game. You make no new one and type no password here.": "Cu contul pe care îl ai deja în joc. Nu faci alt cont și nu scrii nicio parolă aici.",
- "Not playing yet? You can read the announcements and the forum without an account.": "Nu joci încă? Anunțurile și forumul le poți citi și fără cont.",
+ "Not playing yet? You can read the announcements, the news and the guides without an account.": "Nu joci încă? Anunțurile, noutățile și ghidurile le poți citi și fără cont.",
  "On which board?": "În ce secțiune?",
- "Nobody has written here yet. The first topic may be yours.": "Nu a scris încă nimeni aici. Primul subiect poate fi al tău.",
  "Found something wrong in the game? Write to us from the game itself: we then see where it happened too.": "Ai găsit o greșeală în joc? Scrie o jalbă chiar din joc: așa vedem și unde s-a întâmplat.",
- "{n} reply": [
-  "{n} răspuns",
-  "{n} răspunsuri",
-  "{n} de răspunsuri"
- ],
  "today": "azi",
  "yesterday": "ieri",
  "Jan": "ian.",
@@ -37,5 +31,21 @@
  "Sep": "sept.",
  "Oct": "oct.",
  "Nov": "nov.",
- "Dec": "dec."
+ "Dec": "dec.",
+ "News": "Noutăți",
+ "Your opinion": "Părerea ta",
+ "{game} also has places for its players alone.": "{game} are și locuri numai pentru jucătorii lui.",
+ "Link the game": "Leagă jocul",
+ "Some pages are seen only after you come in.": "Unele pagini se văd numai după ce intri.",
+ "All the boards": "Toate secțiunile",
+ "Latest topics": "Ultimele subiecte",
+ "new": "nou",
+ "{n} topic": [
+  "{n} subiect",
+  "{n} subiecte",
+  "{n} de subiecte"
+ ],
+ "The other boards are seen after you come in.": "Celelalte secțiuni se văd după ce intri.",
+ "The other rooms are seen after you come in.": "Celelalte camere se văd după ce intri.",
+ "Send to the discussions": "Trimite în discuții"
 }

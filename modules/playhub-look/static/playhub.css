@@ -19,10 +19,11 @@
   --blocks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16'%3E%3Cpath fill='%23fff' d='M0 6h8v10H0zM10 2h6v14h-6zM18 9h12v7H18zM32 0h5v16h-5zM39 5h7v11h-7z'/%3E%3C/svg%3E");
 }
 /* what is a game's own wears its colour; white on it keeps 4.5:1 */
-.is-voievodate, .hub-c-voievodate { --c: #1f5fbf; --t: #e6effb; --pattern: var(--stitch); }
-.is-principate, .hub-c-principate { --c: #12804f; --t: #e2f4ea; --pattern: var(--track); }
-.is-republici, .hub-c-republici { --c: #b4530a; --t: #fdeedd; --pattern: var(--blocks); }
-.is-playhub, .hub-c-playhub, .hub-c-slate { --c: #14202b; --t: #e7edf1; --pattern: none; }
+.is-voievodate, .hub-c-voievodate, .forum-c-voievodate { --c: #1f5fbf; --t: #e6effb; --pattern: var(--stitch); }
+.is-principate, .hub-c-principate, .forum-c-principate { --c: #12804f; --t: #e2f4ea; --pattern: var(--track); }
+.is-republici, .hub-c-republici, .forum-c-republici { --c: #b4530a; --t: #fdeedd; --pattern: var(--blocks); }
+.is-playhub, .hub-c-playhub, .hub-c-slate, .forum-c-playhub { --c: #14202b; --t: #e7edf1; --pattern: none; }
+[class*="hub-c-"], [class*="forum-c-"] { --hub-c: var(--c); --forum-c: var(--c); } /* (the modules' names for it) */
 
 body { min-height: 100dvh; font: clamp(1rem, .35vw + .91rem, 1.125rem)/1.5 var(--font); }
 h1, h2, h3 { font-family: var(--narrow); font-weight: 700; line-height: 1.12; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
@@ -49,6 +50,28 @@ p, li, b, small { overflow-wrap: anywhere; }
 .band { display: grid; grid-template-columns: repeat(3, 1fr); height: var(--band); }
 .band i, .strip { background: var(--pattern) left center / auto var(--band) repeat-x var(--c); }
 .strip { height: var(--band); }
+/* a game's zone: its band alone, and its own menu in its colour, on every one of its pages */
+.in-zone .band { grid-template-columns: 1fr; }
+.zone { position: relative; z-index: 4; display: flex; align-items: center; gap: 4px var(--gap); min-height: var(--tap); padding-inline: max(var(--side), env(safe-area-inset-left)) max(var(--side), env(safe-area-inset-right)); background: var(--c); color: #fff; }
+.zone a, .zone a[aria-current], .zone summary { color: #fff; }
+.zone a, .zone summary { display: flex; align-items: center; min-height: var(--tap); text-decoration: none; }
+.zone :focus-visible { outline-color: #fff; outline-offset: -4px; }
+.zone-name { font: 700 1.3rem/1 var(--narrow); }
+.zone ul { list-style: none; margin: 0; padding: 0; }
+.zone-row { display: flex; flex-wrap: wrap; gap: 0 2px; }
+.zone-row a { padding: 0 12px; font-weight: 500; box-shadow: inset 0 0 0 transparent; }
+.zone-row a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.zone a[aria-current] { box-shadow: inset 0 -4px #fff; }
+.zone-all { display: none; margin-left: auto; min-width: 0; }
+.zone-all summary { justify-content: flex-end; gap: 8px; list-style: none; cursor: pointer; font-weight: 500; }
+.zone-all summary::-webkit-details-marker { display: none; }
+.zone-all summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -5px 4px 0 2px; border: solid; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.zone-all[open] summary::after { margin-top: 5px; transform: rotate(225deg); }
+.zone-all ul { display: block; position: absolute; inset: 100% 0 auto; padding: 4px var(--side) 10px; background: var(--c); box-shadow: 0 10px 20px rgb(20 32 43 / .3); max-height: calc(100dvh - var(--bar) - var(--band) - var(--tap) - var(--bottom)); overflow-y: auto; }
+.zone-all li + li { border-top: 1px solid rgb(255 255 255 / .28); }
+.zone-all a[aria-current] { box-shadow: none; font-weight: 700; }
+.zone-all a[aria-current]::before { content: "✓"; margin-right: 8px; }
+.in-zone main :is(button, .button):not(.secondary, .danger, .link, .forum-act) { background: var(--c); border-color: var(--c); }
 main { width: 100%; max-width: 1320px; margin-inline: auto; padding: clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-right)) clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-left)); }
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.5rem; width: 100%; max-width: 1320px; margin-inline: auto; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); }
 .site-footer p { margin: 0; }
@@ -67,6 +90,7 @@ label { font-weight: 500; }
 label.check { display: flex; align-items: center; min-height: var(--tap); }
 label.check input { width: 1.35rem; height: 1.35rem; }
 .badge { margin-left: 6px; }
+table.forum td:first-child .badge:first-child { margin-left: 0; }
 .badge.new { background: var(--accent); color: #fff; }
 .lead { max-width: 60ch; margin: 8px 0 0; color: var(--muted); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 0; }
@@ -78,17 +102,13 @@ label.check input { width: 1.35rem; height: 1.35rem; }
 .leaf small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: .92em; }
 .leaf .end { color: var(--muted); font-size: .92em; text-align: right; }
 .leaf .end i { display: block; font-style: normal; }
-.tabs { display: flex; gap: 8px; margin: 16px 0 14px; padding: 3px; margin-inline: -3px; overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: flex; align-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius); background: var(--quiet); font-weight: 500; white-space: nowrap; }
-.tabs a, .tabs a:hover { color: var(--text); }
-.tabs a[aria-current] { background: var(--accent); color: #fff; }
 
 /* the games */
 .games { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); margin: clamp(18px, 2.6vw, 32px) 0 clamp(26px, 4vw, 48px); }
 .game { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--c); color: #fff; }
 .pic { aspect-ratio: 2; overflow: hidden; background: var(--c); }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.is-republici .pic { background: var(--pattern) left bottom / auto 74% repeat-x #e08a35; }
+.is-republici > .pic { background: var(--pattern) left bottom / auto 74% repeat-x #e08a35; }
 .game .in { display: flex; flex-direction: column; flex: 1; gap: 6px; padding: 12px 20px 20px; }
 .game h2 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); }
 .game h2 a { color: inherit; text-decoration: none; }
@@ -108,6 +128,33 @@ label.check input { width: 1.35rem; height: 1.35rem; }
 .about .button:not(.secondary) { background: var(--c); border-color: var(--c); }
 .list { margin-top: 18px; }
 
+.two.wide { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.two.wide section { margin-bottom: 28px; }
+@media (min-width: 1000px) { .two.wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.lacks { margin-block: 10px; }
+.lacks a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 500; }
+
+/* the news: a release, its pictures (their place is kept before they come) */
+.shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--quiet); }
+.leaf.pictured { grid-template-columns: minmax(0, 1fr) auto; }
+.leaf.pictured .shot { grid-column: 1 / -1; margin: 3px 0 10px; }
+.told { max-width: 860px; margin: 18px 0; padding: 18px clamp(16px, 3vw, 28px); border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--surface); scroll-margin-top: 1rem; }
+.told:target { box-shadow: 0 0 0 3px var(--c); }
+.told .when { margin: 0 0 2px; color: var(--c); font-weight: 500; }
+.told h2 a { color: inherit; }
+.told .said { max-width: 68ch; margin: 10px 0 0; white-space: pre-line; }
+.shots { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; margin: 16px 0 0; padding: 0; }
+.shots.alone { grid-template-columns: minmax(0, 1fr); }
+.shots a { display: block; border-radius: 6px; }
+.shots span { display: block; margin-top: 5px; color: var(--muted); font-size: .92em; }
+.pager { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+
+/* the poll under way */
+.ask { max-width: 860px; margin: 0 0 28px; padding: 16px clamp(16px, 3vw, 24px); border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--surface); }
+.ask .asked { margin: 6px 0 8px; font-weight: 500; }
+.ask .asked a { display: inline-flex; align-items: center; min-height: var(--tap); color: inherit; }
+.ask button { margin-top: 8px; }
+
 /* a page of one thing: coming in, the name, one's own page */
 .one { max-width: 480px; margin-inline: auto; }
 .one h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.4rem); }
@@ -122,6 +169,11 @@ label.check input { width: 1.35rem; height: 1.35rem; }
 .mine summary::before { content: "›"; width: 1rem; }
 .mine details[open] summary::before { transform: rotate(90deg); }
 
+.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+label.check { gap: 10px; }
+
+/* a game's menu behind one button, where a row of it would not stand */
+@media (max-width: 899px) { .zone-row { display: none; } .zone-all { display: block; } }
 /* a phone: the menu at the bottom, under the thumb */
 @media (min-width: 700px) {
   .games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -135,11 +187,9 @@ label.check input { width: 1.35rem; height: 1.35rem; }
   .menu a { justify-content: center; height: 58px; white-space: nowrap; padding: 0 2px; border-radius: 0; font-size: 15px; font-weight: 400; overflow: hidden; }
   .menu a[aria-current] { background: none; font-weight: 700; box-shadow: inset 0 4px var(--accent); }
   .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-  .tabs { flex-wrap: wrap; } /* none is hidden beyond the edge */
-  .tabs a { padding: 0 13px; }
   .game .pic { aspect-ratio: 16 / 7; }
   .is-principate.game .pic, .is-republici.game .pic { display: none; }
-  .leaf { grid-template-columns: minmax(0, 1fr); }
+  .leaf, .leaf.pictured { grid-template-columns: minmax(0, 1fr); }
   .leaf .end { text-align: left; }
   .leaf .end i { display: inline; }
   .leaf .end i + i::before { content: " · "; }
@@ -153,4 +203,4 @@ label.check input { width: 1.35rem; height: 1.35rem; }
 }
 /* the on-screen keyboard is open (playhub.js): the menu gives its place to what is written */
 .typing { --bottom: 0px; }
-@media (max-width: 699px) { .typing .menu { display: none; } }
+@media (max-width: 699px) { .typing .menu, .typing .zone { display: none; } }

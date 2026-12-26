@@ -50,3 +50,29 @@ def test_the_readme_states_its_version():
     version = load_manifest(APPLICATION).version
     readme = (Path(APPLICATION) / "README.md").read_text(encoding="utf-8")
     assert f"**Version {version}**" in readme
+
+
+def test_games_yml_and_module_yml_tell_of_the_same_places():
+    """A game's places are said in games.yml; Nest reads the rooms, the boards' groups, the games' accounts and their sites in
+    module.yml: the two agree."""
+    import yaml
+
+    said = yaml.safe_load((APPLICATION / "module.yml").read_text(encoding="utf-8"))
+    whole = yaml.safe_load((APPLICATION / "games.yml").read_text(encoding="utf-8"))
+    games, levels = {g["slug"]: g for g in whole["games"]}, {}
+    for p in whole["places"]:
+        for slug in games if "{game}" in p["at"] else [""]:
+            levels[p["at"].replace("{game}", slug)] = (p["level"].partition(":")[0], p.get("write"))
+    rooms = {f"hub:{r['slug']}": r for s in said["hub"]["spaces"] for r in s["rooms"]}
+    assert set(rooms) == {at for at in levels if at.startswith("hub:")}
+    for at, r in rooms.items():
+        level, write = levels[at]
+        assert r.get("read", "members") == ("everyone" if level == "public" else "staff" if level == "team" else "members"), at
+        assert (r.get("write") == "staff") is (write == "team" or level == "team"), at
+    assert [g["key"] for g in said["forum"]["groups"]] == ["playhub", *games]
+    config = {m["name"]: m.get("config") or {} for m in said["modules"]}
+    from_ = {line.split("|")[0].strip() for line in config["vouch"]["vouch_from"].splitlines() if line.strip()}
+    assert {a for g in games.values() for a in g["accounts"]} == from_
+    sources = [tuple(x.strip() for x in line.split("|")) for line in config["releases"]["sources"].splitlines() if line.strip()]
+    assert sources == [(g["portal"], g["title"]) for g in games.values() if g.get("portal")]
+    assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)

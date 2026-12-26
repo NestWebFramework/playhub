@@ -1,0 +1,203 @@
+"""Who reads, writes and looks after each place: the one table (games.yml, ``places``) and the one function that
+answers for it, whatever road one comes by (Nest's rooms and forum ask it: ``place.access``).
+
+    public         anyone, without an account
+    members        whoever has come in, from any game
+    game:<game>    those with an account of that game linked (its team too)
+    team:<game>    the game's own keepers and moderators
+    team           the team of all PlayHub
+
+A place not in the table is the team's; a level not known stops the start. A game nobody can play yet has no
+players: its players' places stand at ``members`` until it opens, and say so. A place's level is noted once it is
+used, and is never made looser over what is written there: the stricter one stays (``Levels.settle``)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import threading
+from pathlib import Path
+from typing import Any
+
+from nest_chat import service as chat
+from nest_forum import moderation
+from nest_forum import service as forum
+from nest_vouch import identities
+
+from nest.host import HostError
+
+log = logging.getLogger("playhub")
+Text = dict[str, str]
+
+PUBLIC: Text = {"ro": "Public", "en": "Public"}
+MEMBERS: Text = {"ro": "Membri", "en": "Members"}
+TEAM: Text = {"ro": "Echipa PlayHub", "en": "The PlayHub team"}
+ANYONE: Text = {"ro": "Poate citi oricine, și fără cont.", "en": "Anyone can read it, without an account too."}
+
+
+def spread(rows: Any, games: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The table's rows, those written with {game} once for each game (``when: playable``: for those one can play)."""
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and r.get("at") and r.get("level") for r in rows):
+        raise HostError("games.yml: each place has at: and level:")
+    out: list[dict[str, Any]] = []
+    for g in [None, *games]:
+        for r in rows:
+            if ("{game}" in r["at"]) != (g is not None):
+                continue
+            if g is None:
+                out.append({**r, "game": ""})
+            elif r.get("when") != "playable" or g.get("playable"):
+                out.append({**r, **{k: r[k].replace("{game}", g["slug"]) for k in ("at", "level")}, "game": g["slug"]})
+    return out
+
+
+def holds(wide: str, narrow: str) -> bool:
+    """Whether everyone who reads a place of the level ``narrow`` reads one of the level ``wide`` too."""
+    if wide == narrow or wide == "public" or narrow == "team":
+        return True
+    if wide == "members":
+        return narrow != "public"
+    return wide.startswith("game:") and narrow == wide.replace("game:", "team:")
+
+
+class Levels:
+    def __init__(self, places: list[dict[str, Any]], games: list[dict[str, Any]], db: Any, note: Path) -> None:
+        self.games = {g["slug"]: g for g in games}
+        self.of_issuer = {iss: g["slug"] for g in games for iss in g.get("accounts") or ()}
+        known = {"public", "members", "team", *(f"{kind}:{slug}" for slug in self.games for kind in ("game", "team"))}
+        self.places: dict[str, dict[str, Any]] = {}
+        for p in places:
+            if p["level"] not in known:
+                raise HostError(f"games.yml: {p['at']}: there is no level '{p['level']}'")
+            if p["at"] in self.places:
+                raise HostError(f"games.yml: {p['at']} is written twice")
+            self.places[p["at"]] = p
+        self._db, self._note, self._lock = db, note, threading.Lock()
+        self._levels: dict[str, str] | None = None
+
+    # --- the level of a place ---------------------------------------------------------------
+
+    def level(self, place: str) -> str:
+        """The level in force: the table's, or the stricter one the place keeps from before."""
+        if self._levels is None:
+            with self._lock:
+                if self._levels is None:
+                    self._levels = self.settle()
+        return self._levels.get(place, "team")
+
+    def _asked(self, place: str) -> str:
+        """The table's level today: the players' places of a game nobody plays yet are the members'."""
+        level = self.places.get(place, {"level": "team"})["level"]
+        kind, _, slug = level.partition(":")
+        return "members" if kind == "game" and not self.games[slug].get("playable") else level
+
+    def settle(self) -> dict[str, str]:
+        """Every place's level, noted; one with something written keeps the stricter one it had."""
+        was = json.loads(self._note.read_text(encoding="utf-8")) if self._note.is_file() else {}
+        now = {}
+        for at in {*self.places, *was}:
+            new, old = self._asked(at), was.get(at)
+            if old and not holds(old, new) and self._written(at):
+                log.error("%s stays at '%s': it cannot be opened to '%s' over what is already written there", at, old, new)
+                new = old
+            now[at] = new
+        if now != was:
+            made = self._note.with_name(f"{self._note.name}.{os.getpid()}.{threading.get_ident()}")
+            made.write_text(json.dumps(now, indent=1, sort_keys=True), encoding="utf-8")
+            made.replace(self._note)
+        return now
+
+    def _written(self, at: str) -> bool:
+        kind, _, slug = at.partition(":")
+        if kind == "hub":
+            return bool(chat.history(self._db, f"hub.{slug}", limit=1))
+        b = forum.board(self._db, slug)
+        return b is not None and forum.reach(self._db, b.id)["topics"] > 0
+
+    def zone(self, place: str) -> str:
+        """The game a place is of; "" for the common ones."""
+        return self.places.get(place, {}).get("game", "")
+
+    # --- the one function -------------------------------------------------------------------
+
+    def played(self, user_id: int) -> list[str]:
+        """The games with an account linked to this one, in their order."""
+        found = {self.of_issuer.get(i.iss) for i in identities(self._db, user_id)}
+        return [slug for slug in self.games if slug in found]
+
+    def reads(self, user: Any, place: str, memo: dict[Any, Any]) -> bool:
+        kind, _, slug = self.level(place).partition(":")
+        if kind == "public":
+            return True
+        if user is None:
+            return False
+        if kind == "members" or user.can("hub.team"):
+            return True
+        if slug and user.can_in(f"game:{slug}", "hub.team"):
+            return True
+        if kind != "game":
+            return False
+        key = ("playhub.played", user.id)
+        if key not in memo:
+            memo[key] = self.played(user.id)
+        return slug in memo[key]
+
+    def access(self, ask: dict[str, Any]) -> dict[str, Any] | None:
+        """place.access: all one may do in a place, and what the page says of it."""
+        user, place, memo = ask["user"], ask["place"], ask["memo"]
+        if not self.reads(user, place, memo):
+            return None
+        level, zone = self.level(place), self.zone(place)
+        right = "forum.moderate" if place.startswith("forum:") else "chat.moderate"
+        everywhere = user is not None and user.can(right)
+        judge = everywhere or bool(zone and user is not None and user.can_in(f"game:{zone}", right))
+        team_writes = self.places.get(place, {}).get("write") == "team"
+        kind = level.partition(":")[0]
+        return {
+            "read": True,
+            "write": user is not None and (not team_writes or user.can("hub.announce")),
+            "judge": judge,
+            "scope": "" if everywhere or not zone else f"game:{zone}",
+            "held": self.held(user.id, zone, memo) if user is not None else None,
+            "kind": kind,
+            "open": kind == "public",
+            "label": self.label(level),
+            "note": ANYONE if kind == "public" else "",
+            "notice": self.soon(place),
+        }
+
+    def label(self, level: str) -> Text:
+        kind, _, slug = level.partition(":")
+        if not slug:
+            return {"public": PUBLIC, "members": MEMBERS}.get(kind, TEAM)
+        title = self.games[slug]["title"]
+        if kind == "game":
+            return {"ro": f"Jucători {title}", "en": f"{title} players"}
+        return {"ro": f"Echipa {title}", "en": f"The {title} team"}
+
+    def soon(self, place: str) -> Text | str:
+        """What a room of a game not opened yet says beforehand."""
+        kind, _, slug = self.places.get(place, {}).get("level", "").partition(":")
+        if kind != "game" or self.level(place) != "members":
+            return ""
+        title = self.games[slug]["title"]
+        return {
+            "ro": f"Când se deschide {title}, aici vor citi doar jucătorii lui, și ce s-a scris până atunci.",
+            "en": f"When {title} opens, only its players will read here, what was written before too.",
+        }
+
+    def held(self, user_id: int, zone: str, memo: dict[Any, Any]) -> Any:
+        """Until when a moderator keeps one from writing in a game's zone ("": in the common places), whether the word
+        was given in the rooms or in the forum."""
+        key = ("playhub.held", user_id, zone)
+        if key not in memo:
+            ends = [f(self._db, user_id) for f in (chat.muted_until, moderation.muted_until)]
+            if zone:
+                ends += [f(self._db, user_id, scope=f"game:{zone}") for f in (chat.muted_until, moderation.muted_until)]
+            memo[key] = max((x for x in ends if x is not None), default=None)
+        return memo[key]
+
+    def wider(self, ask: dict[str, Any]) -> bool:
+        """place.wider: whether some who may not read "from" read "to"."""
+        return not holds(self.level(ask["from"]), self.level(ask["to"]))

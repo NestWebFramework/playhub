@@ -1,10 +1,9 @@
-{#- The boards as tabs, then what the forum has besides: what is new, the search, one's notices. -#}
-<nav class="tabs" aria-label="{{ _('Boards') }}">
-  <a href="{{ base }}/"{% if request.url.path == base ~ '/' %} aria-current="page"{% endif %}>{{ _("All") }}</a>
-  {% for b in playhub.boards() %}<a href="{{ base }}/{{ b.slug }}/"{% if board is defined and board.slug == b.slug %} aria-current="page"{% endif %}>{{ b.title }}</a>{% endfor %}
-</nav>
-{% if topic is not defined and bar is defined and bar %}
+{#- What the forum has besides its boards: what is new, one's notices, the search. Not in a game's zone, whose own menu
+    is there (playhub/zone.html). -#}
+{% if topic is not defined and bar is defined and bar and not playhub.zone(none, none, board|default(none), trail|default(none)) %}
 <div class="forum-bar">
+  {% if request.url.path != base ~ "/" %}<a href="{{ base }}/">{{ _("All the boards") }}</a>{% endif %}
+  <a href="{{ base }}/recent">{{ _("Latest topics") }}</a>
   {% if user %}<a href="{{ base }}/recent?show=new">{{ _("New posts") }}{% if new_count %} <span class="badge new">{{ new_count }}</span>{% endif %}</a>
   <a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a>
   <a href="{{ base }}/settings">{{ _("Settings") }}</a>{% endif %}

@@ -14,10 +14,12 @@ from nest_vouch import notes, service
 from paths import APPLICATION
 from sqlalchemy import text
 
-PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/principate/", "/jocuri/republici/", "/noutati/", "/noutati/s-a-deschis-playhub/",
-         "/noutati/voievodate-0-232-11/", "/regulile-casei/", "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/",
-         "/forum/propuneri/", "/forum/ghiduri-si-povesti/", "/forum/caut-jucatori/", "/intra/", "/cont/login"]  # fmt: skip
-MEMBERS = ["/discutii/taverna", "/discutii/ajutor", "/discutii/voievodate", "/discutii/principate-si-republici", "/eu"]
+PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/principate/", "/jocuri/principate/noutati/",
+         "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
+         "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
+         "/intra/", "/cont/login"]  # fmt: skip
+MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/forum/voievodate-propuneri/",
+           "/forum/voievodate-probleme/"]  # fmt: skip
 
 
 def words(html):
@@ -58,9 +60,13 @@ def test_a_visitor_reads_and_is_sent_to_the_games_to_come_in(site):
     assert 'href="/intra/"' in home and "/cont/login" not in home
     rooms = site.get("/discutii/").text
     assert "Anunțuri" in rooms and "/discutii/taverna" not in rooms
-    for page in MEMBERS:
-        assert site.get(page, 303).headers["location"].startswith("/intra/?next=")
-    assert site.get("/forum/propuneri/new", 303).headers["location"].startswith("/intra/?next=")
+    for page in MEMBERS:  # what a visitor may not see is as a page that never was, but for the way in
+        gone = site.get(page, 404).text
+        assert f'href="/intra/?next={page}"' in gone
+        assert words(gone) == words(site.get("/discutii/nu-exista" if "discutii" in page else "/forum/nu-exista/", 404).text)
+    for board in ("voievodate-probleme", "nu-exista"):  # asked to come in before anything is said of it
+        assert site.get(f"/forum/{board}/new", 303).headers["location"].startswith("/intra/?next=")
+    assert site.get("/eu", 303).headers["location"].startswith("/intra/?next=")
     assert site.get("/admin/", 303).headers["location"].startswith("/cont/login")  # the team's own door
     ways = site.get("/intra/?next=/eu").text
     assert (
@@ -114,29 +120,19 @@ def test_the_ways_back_stay_on_the_site(app):
         assert "rau.example" not in Browser(app).player("d", "Cocorul", next=bad).landed
 
 
-def test_a_topic_has_its_games_colour(app):
-    one = Browser(app).player("e", "Sturzul")
-    r = one.post("/forum/propuneri/new", title="Principate: o gară", body="Cu orar.")
-    assert r.status_code == 303
-    page = Browser(app).get("/forum/").text
-    assert re.search(r'class="leaf is-principate"[^>]*><span><b dir="auto">Principate: o gară', page) and "Sturzul" in page
-    assert Browser(app).get(r.headers["location"]).status_code == 200
-    assert "email_daily" in one.get("/forum/settings").text  # hidden by the site's style: nobody has an address
-
-
 def test_everything_i_wrote_deleted(app):
     one, two = Browser(app).player("f", "Graurul"), Browser(app).player("g", "Pițigoiul")
-    one.post("/discutii/ajutor", body="cuvinte de sters")
-    alone = one.post("/forum/propuneri/new", title="Subiect singur", body="singur").headers["location"]
-    shared = one.post("/forum/propuneri/new", title="Subiect cu oaspeți", body="al meu").headers["location"]
+    one.post("/discutii/taverna", body="cuvinte de sters")
+    alone = one.post("/forum/voievodate-propuneri/new", title="Subiect singur", body="singur").headers["location"]
+    shared = one.post("/forum/voievodate-propuneri/new", title="Subiect cu oaspeți", body="al meu").headers["location"]
     assert two.post(
         shared.split("/t/")[0] + "/t/" + shared.split("/t/")[1].split("/")[0] + "/reply", body="al meu, al doilea"
     ).status_code in (200, 303)
     # not without the tick, not without the form's own token
-    assert one.post("/eu/scrise").status_code == 400 and "cuvinte de sters" in one.get("/discutii/ajutor").text
+    assert one.post("/eu/scrise").status_code == 400 and "cuvinte de sters" in one.get("/discutii/taverna").text
     assert one.c.post("/eu/scrise", data={"sure": "da"}).status_code == 403
     assert one.post("/eu/scrise", sure="da").status_code == 303
-    assert "cuvinte de sters" not in two.get("/discutii/ajutor").text
+    assert "cuvinte de sters" not in two.get("/discutii/taverna").text
     one.get(alone, 404)
     left = two.get(shared, two.c.get(shared).status_code)
     if left.status_code in (301, 303):
@@ -169,7 +165,8 @@ def test_one_kept_from_writing_does_not_begin_afresh(app):
     chat.mute(one.db, one.me(), 24)
     page = one.get("/eu").text
     assert "te-a oprit din scris" in page and 'action="/eu/cont"' not in page
-    assert "Pe forum poți scrie în continuare." in page  # held in the rooms alone
+    # the word was given in the rooms: it holds on the forum too
+    assert one.post("/forum/voievodate-propuneri/new", title="Tot scriu", body="aici").status_code in (400, 403)
     assert one.post("/eu/cont", sure="da").status_code == 409 and "Corbul" in one.get("/eu").text
     assert one.post("/eu/scrise", sure="da").status_code == 303
 

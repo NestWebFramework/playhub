@@ -49,6 +49,7 @@ deps:
     translations: ">=0.2,<1"
     media: ">=0.1,<1"
     notifications: ">=0.1,<1"
+    releases: ">=0.1,<1"
     base: ">=0.2,<1"
     db: ">=0.2,<1"
     db-sqlite: ">=0.1,<1"
@@ -89,6 +90,14 @@ modules:
   - name: content         # the news, the house rules, the privacy page: edited in the admin panel
     core: true
     route: /
+  # the games' releases, read from each game's own site by themselves (its /releases.json), with their pictures; what
+  # follows | is the game's title in games.yml. Republici: a line like these once it has a site
+  - name: releases
+    config:
+      publish: false
+      sources: |
+        https://voievodate.ro | Voievodate
+        https://principate.ro | Principate
   - name: translations    # their English, beside the Romanian
   - name: media
     core: true
@@ -135,18 +144,35 @@ content_types:
     path: "/{slug}/"
     hierarchical: true  # pages: no news of them
 
-# The rooms, in their order. A slug is the room's address and its messages' key: never changed.
+# The rooms, in their order. A slug is the room's address and its messages' key: never changed. Who reads and writes
+# each is said in games.yml (places); `read` and `write` here only match it (tests/test_contract.py).
 hub:
   spaces:
     - title: PlayHub
       rooms:
         - {slug: anunturi, title: {ro: Anunțuri, en: Announcements}, about: {ro: "Vești de la echipă.", en: "Word from the team."}, colour: playhub, write: staff, read: everyone}
         - {slug: taverna, title: {ro: Taverna, en: The tavern}, about: {ro: "Vorbă despre orice, cu bun-simț.", en: "Talk about anything, with good sense."}, colour: playhub}
-        - {slug: ajutor, title: {ro: Ajutor, en: Help}, about: {ro: "Întreabă orice despre jocuri sau despre PlayHub.", en: "Ask anything about the games or PlayHub."}, colour: playhub}
-    - title: {ro: Jocuri, en: Games}
+        - {slug: cancelaria, title: {ro: Cancelaria, en: The chancery}, about: {ro: "Numai pentru echipa PlayHub.", en: "For the PlayHub team alone."}, colour: playhub, read: staff, write: staff}
+    - title: Voievodate
       rooms:
-        - {slug: voievodate, title: Voievodate, about: {ro: "Despre viața din lumile jocului.", en: "About life in the game's worlds."}, colour: voievodate}
-        - {slug: principate-si-republici, title: {ro: Principate și Republici, en: Principate and Republici}, about: {ro: "Cele două jocuri în lucru: păreri și întrebări.", en: "The two games in the works: thoughts and questions."}, colour: principate}
+        - {slug: voievodate, title: {ro: Discuții Voievodate, en: Voievodate discussions}, about: {ro: "Despre viața din lumile jocului.", en: "About life in the game's worlds."}, colour: voievodate}
+        - {slug: cancelaria-voievodate, title: {ro: Cancelaria Voievodate, en: The Voievodate chancery}, about: {ro: "Numai pentru echipa jocului.", en: "For the game's team alone."}, colour: voievodate, read: staff, write: staff}
+    - title: Principate
+      rooms:
+        - {slug: principate, title: {ro: Discuții Principate, en: Principate discussions}, about: {ro: "Jocul în lucru: păreri și întrebări.", en: "The game in the works: thoughts and questions."}, colour: principate}
+        - {slug: cancelaria-principate, title: {ro: Cancelaria Principate, en: The Principate chancery}, about: {ro: "Numai pentru echipa jocului.", en: "For the game's team alone."}, colour: principate, read: staff, write: staff}
+    - title: Republici
+      rooms:
+        - {slug: republici, title: {ro: Discuții Republici, en: Republici discussions}, about: {ro: "Jocul în lucru: păreri și întrebări.", en: "The game in the works: thoughts and questions."}, colour: republici}
+        - {slug: cancelaria-republici, title: {ro: Cancelaria Republici, en: The Republici chancery}, about: {ro: "Numai pentru echipa jocului.", en: "For the game's team alone."}, colour: republici, read: staff, write: staff}
+
+# The boards' groups; the boards themselves are in games.yml (places).
+forum:
+  groups:
+    - {key: playhub, title: PlayHub, colour: playhub}
+    - {key: voievodate, title: Voievodate, colour: voievodate}
+    - {key: principate, title: Principate, colour: principate}
+    - {key: republici, title: Republici, colour: republici}
 
 bind:
   nest.db:

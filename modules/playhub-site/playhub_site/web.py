@@ -1,4 +1,5 @@
-"""The pages: / · /jocuri/ · /jocuri/<game>/ · /noutati/ · /eu (one's own), with its two deletions.
+"""The pages: / · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /eu (one's own), with its marks and
+its two deletions.
 
 What one wrote goes from the rooms, the forum and the words the audit log kept; the account with all of it. An
 account kept from writing for a while may delete its words, but itself only once that has passed: a new sign-in
@@ -6,33 +7,35 @@ would begin afresh."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from nest_auth import CurrentUser, erase_words, remove_account, require_user
-from nest_chat import service as chat
 from nest_db import Database
 from nest_forum import erase as erase_posts
-from nest_forum import moderation
 from nest_hub import erase as erase_messages
 from starlette.concurrency import run_in_threadpool
 
 from nest import bound, render, toast, translator
 from nest.host import module_state
 
+from . import marks
+
 router = APIRouter()
+NEWS = 10  # on a page
 HERE = ZoneInfo("Europe/Bucharest")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # (translated by the page)
 
 
-def day_of(at: datetime | None) -> dict[str, Any]:
-    """A day as it is said: {"near": today|yesterday|"", "day": 3, "month": "Dec", "year": "" for this one}."""
+def day_of(at: date | datetime | None) -> dict[str, Any]:
+    """A day as it is said: {"near": today|yesterday|"", "day": 3, "month": "Dec", "year": "" for this one}. A moment (in UTC),
+    or a day already."""
     if at is None:
         return {}
-    day = at.replace(tzinfo=UTC).astimezone(HERE).date()
+    day = at.replace(tzinfo=UTC).astimezone(HERE).date() if isinstance(at, datetime) else at
     today = datetime.now(HERE).date()
     near = {today: "today", today - timedelta(days=1): "yesterday"}.get(day, "")
     return {"near": near, "day": day.day, "month": MONTHS[day.month - 1], "year": day.year if day.year != today.year else ""}
@@ -48,30 +51,40 @@ def games(request: Request):
     return render(request, "playhub-site/games.html")
 
 
-@router.get("/jocuri/{slug}/")
-def game(request: Request, slug: str):
+def _known(request: Request, slug: str) -> str:
     if slug not in {g["slug"] for g in module_state(request, "playhub-site")["games"]}:
         raise HTTPException(404)
-    return render(request, "playhub-site/game.html", slug=slug)
+    return slug
+
+
+@router.get("/jocuri/{slug}/")
+def game(request: Request, slug: str):
+    return render(request, "playhub-site/game.html", game=_known(request, slug))
+
+
+def _news(request: Request, page: int, slug: str | None = None) -> Any:
+    return render(request, "playhub-site/news.html", game=slug, page=page, start=(page - 1) * NEWS, most=NEWS)
+
+
+@router.get("/jocuri/{slug}/noutati/")
+def game_news(request: Request, slug: str, page: int = Query(1, ge=1, le=999)):
+    return _news(request, page, _known(request, slug))
 
 
 @router.get("/noutati/")
-def news(request: Request):
-    return render(request, "playhub-site/news.html")
+def news(request: Request, page: int = Query(1, ge=1, le=999)):
+    return _news(request, page)
 
 
 # --- one's own page ---------------------------------------------------------------------------
 
 
-def held(db: Any, user_id: int) -> datetime | None:
-    """Until when a moderator keeps the account from writing, in the rooms or in the forum."""
-    return max(filter(None, (chat.muted_until(db, user_id), moderation.muted_until(db, user_id))), default=None)
-
-
-def _still(db: Any, user_id: int) -> str:
-    """Where one kept from writing may still write (the rooms and the forum are held apart)."""
-    rooms, posts = chat.muted_until(db, user_id), moderation.muted_until(db, user_id)
-    return "" if bool(rooms) == bool(posts) else "forum" if rooms else "rooms"
+def held(db: Any, levels: Any, user_id: int) -> list[tuple[str, datetime]]:
+    """Where a moderator keeps the account from writing (a game's slug; "": everywhere), and until when."""
+    memo: dict[Any, Any] = {}
+    found = [(zone, levels.held(user_id, zone, memo)) for zone in ("", *levels.games)]
+    everywhere = found[0][1]
+    return [(zone, until) for zone, until in found if until is not None and (not zone or everywhere is None or until > everywhere)]
 
 
 def _own(user: CurrentUser) -> bool:
@@ -80,9 +93,12 @@ def _own(user: CurrentUser) -> bool:
 
 
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:
-    until = held(db, user.id)
-    when = until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M") if until else ""
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), held=when, still=_still(db, user.id), error=error)
+    levels = module_state(request, "playhub-site")["levels"]
+    stops = [
+        {"game": levels.games[zone]["title"] if zone else "", "until": until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M")}
+        for zone, until in sorted(held(db, levels, user.id), key=lambda x: x[1])
+    ]
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), stops=stops, error=error)
     page.headers["Cache-Control"] = "no-store"
     return page
 
@@ -90,6 +106,17 @@ def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: 
 @router.get("/eu")
 def me(request: Request, user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
     return _me(request, db, user)
+
+
+@router.post("/eu/semne")
+def show_marks(
+    request: Request, joc: list[str] = Form([]), user: CurrentUser = Depends(require_user), db: Database = bound(Database)
+):
+    """The games shown beside one's name: those ticked, of those linked."""
+    played = module_state(request, "playhub-site")["levels"].played(user.id)
+    marks.choose(db, user.id, [g for g in played if g in joc])
+    toast(request, translator(request).scoped("playhub-site")[0]("Saved."))
+    return RedirectResponse("/eu", status_code=303)
 
 
 def _erase(request: Request, db: Any, user_id: int) -> None:
@@ -117,7 +144,7 @@ async def delete_account(
         raise HTTPException(403)
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
-    if await run_in_threadpool(held, db, user.id):
+    if await run_in_threadpool(held, db, module_state(request, "playhub-site")["levels"], user.id):
         return await run_in_threadpool(_me, request, db, user, 409)
     await run_in_threadpool(_remove, request, db, user.id)
     toast(request, translator(request).scoped("playhub-site")[0]("Your account here is deleted, with everything you wrote."))

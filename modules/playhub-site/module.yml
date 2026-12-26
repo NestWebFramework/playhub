@@ -1,7 +1,9 @@
 #
-# playhub-site — PlayHub's own pages: the home page, the games (games.yml), the news' list, and one's own page:
-# the name, the linked games, all one wrote deleted, the account deleted. It asks each game's world how it is, once a
-# minute and apart from any page, and puts the first news, pages and boards in place at the first start.
+# playhub-site — PlayHub's own pages: the home page, each game's zone (games.yml), the news (the games' releases, by
+# themselves, and the team's own), and one's own page: the name, the linked games, the marks shown beside the name, all
+# one wrote deleted, the account deleted. It says who reads, writes and looks after each room and board, by one table
+# (games.yml, places). It asks each game's world how it is, once a minute and apart from any page, and puts the first
+# news, pages and boards in place.
 #
 module:
   name: playhub-site
@@ -17,7 +19,7 @@ nest: ">=0.5,<1"
 main: playhub_site
 
 requires:
-  host: [workspace]  # what was put in place at the first start is noted there
+  host: [workspace]  # what was put in place, and each place's level, are noted there
   interfaces: [nest.db, nest.search]
 
 deps:
@@ -27,9 +29,20 @@ deps:
   db: ">=0.2,<1"
   forum: ">=0.11.5,<1"
   hub: ">=0.1,<1"
+  releases: ">=0.1,<1"
   vouch: ">=0.1,<1"
 
+db:
+  migrations: playhub_site/migrations
+  metadata: "playhub_site.models:Base"
+
 settings:
+  address:
+    type: str
+    default: "https://playhub.ro"
+    restart: true
+    label: The site's address
+    description: "What a poll's address begins with when it is sent to a room, and is known by there. For development: http://localhost:8540."
   ask_worlds:
     type: bool
     default: true

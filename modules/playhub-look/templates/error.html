@@ -3,6 +3,8 @@
 {% block content %}
 <section class="one">
   <h1>{% if status == 404 %}{{ _("This page does not exist.") }}{% elif status == 403 %}{{ _("You may not see this page.") }}{% else %}{{ _("Something went wrong.") }}{% endif %}</h1>
-  <p class="acts"><a class="button" href="/">{{ _("Back to the home page") }}</a></p>
+  {#- the same words for every page that is not there, whatever the reason -#}
+  {% if status == 404 and user is defined and not user %}<p class="lead">{{ _("Some pages are seen only after you come in.") }}</p>{% endif %}
+  <p class="acts">{% if status == 404 and user is defined and not user and not request.url.path.startswith("/intra") %}<a class="button" href="/intra/?next={{ request.url.path | urlencode }}">{{ _("Come in") }}</a> {% endif %}<a class="button secondary" href="/">{{ _("Back to the home page") }}</a></p>
 </section>
 {% endblock %}

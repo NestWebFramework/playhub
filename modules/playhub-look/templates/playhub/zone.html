@@ -1,0 +1,9 @@
+{#- A game's own menu, on every page of its zone: a row of words, or on a phone all of them behind one button that
+    says where one is. Only what the reader may open is in it. -#}
+{% macro links() %}{% for m in zone.menu %}<li><a href="{{ m.href }}"{% if m.here %} aria-current="page"{% endif %}>{{ m.label or _("News") }}</a></li>{% endfor %}{% endmacro %}
+<nav class="zone" aria-label="{{ zone.title }}">
+  <a class="zone-name" href="/jocuri/{{ zone.slug }}/"{% if zone.home %} aria-current="page"{% endif %}>{{ zone.title }}</a>
+  <ul class="zone-row">{{ links() }}</ul>
+  {% set here = (zone.menu | selectattr("here") | list + [none])[0] %}
+  <details class="zone-all choose"><summary>{{ (here.label or _("News")) if here else _("Menu") }}</summary><ul>{{ links() }}</ul></details>
+</nav>

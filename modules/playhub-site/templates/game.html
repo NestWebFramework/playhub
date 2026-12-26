@@ -1,20 +1,29 @@
 {% extends "layout.html" %}
 {% import "playhub-site/_game.html" as y with context %}
-{% set g = playhub.game(slug) %}
+{% import "playhub/rows.html" as x with context %}
+{% set g = playhub.game(game) %}
 {% block title %}{{ g.title }} · {{ app.title }}{% endblock %}
 {% block head %}{% set seo_title = g.title %}{% set seo_description = g.years ~ ". " ~ g.short %}{% set seo_path = "/jocuri/" ~ g.slug ~ "/" %}{% include "content/seo.html" %}{% endblock %}
 {% block content %}
+{#- every link here stays in this game -#}
+<div class="two wide">
 <article class="about is-{{ g.slug }}">
   {{ y.picture(g, "(min-width: 800px) 760px, 100vw", True) }}
-  <div class="strip" aria-hidden="true"></div>
   <div class="in"><h1>{{ g.title }}</h1>
     <p class="years">{{ g.years }} · {{ y.state(g) }}</p>
     {% for p in g.text %}<p>{{ p }}</p>{% endfor %}
-    <p class="acts">{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}
-      {% if g.guide is defined %}<a class="button secondary" href="{{ g.guide }}">{{ _("The game's guide") }}</a>{% endif %}
-      <a class="button secondary" href="/discutii/{{ g.room }}">{{ _("Discussions") }}</a>
-      {% if not g.world %}<a class="button secondary" href="/forum/propuneri/">{{ _("Proposals") }}</a>{% endif %}</p>
+    {% if g.world or g.guide is defined %}<p class="acts">{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}
+      {% if g.guide is defined %}<a class="button secondary" href="{{ g.guide }}">{{ _("The game's guide") }}</a>{% endif %}</p>{% endif %}
   </div>
 </article>
-<p class="more"><a href="/jocuri/">{{ _("All the games") }}</a></p>
+<div>
+  {{ x.poll(playhub.poll(game), request.url.path) }}
+  <section><h2>{{ _("News") }}</h2>
+    {% set rows, total = playhub.news(game, 0, 3) %}{{ x.news(rows) }}
+    {% if not rows %}<p class="lead">{{ _("Nothing yet.") }}</p>{% elif total > rows|length %}<p class="more"><a href="/jocuri/{{ game }}/noutati/">{{ _("All the news") }} →</a></p>{% endif %}</section>
+  {% set talk = playhub.talk(4, game) %}{% if talk or user %}<section><h2>{{ _("Being talked about") }}</h2>
+    {% for m in talk %}{{ x.row(m.colour, m.href, m.title, m.text) }}{% else %}<p class="lead">{{ _("Nobody has written anything yet. You could be the first.") }}</p>{% endfor %}</section>{% endif %}
+  {% if user %}{{ x.lacks(playhub.lacks(game)) }}{% else %}<p class="lead lacks">{{ _("The rest is seen after you come in.") }} <a href="/intra/?next=/jocuri/{{ game }}/">{{ _("Come in") }}</a></p>{% endif %}
+</div>
+</div>
 {% endblock %}

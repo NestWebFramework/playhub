@@ -28,11 +28,13 @@ SIZES = [
     (1920, 1080),
     (2560, 1440),
 ]
-VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/intra/", "/cont/login", "/en/"]
-MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/noutati/", "/noutati/voievodate-0-232-11/", "/regulile-casei/",
-          "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/anunturi", "/discutii/blocked", "/forum/", "/forum/propuneri/",
-          "TOPIC", "/forum/propuneri/new", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/intra/linked",
-          "/intra/name", "/nu-exista/"]  # fmt: skip
+VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
+           "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna"]  # fmt: skip
+MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
+          "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
+          "/forum/voievodate-propuneri/", "/forum/voievodate-probleme/", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-propuneri/new",
+          "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
+          "/intra/linked", "/intra/name", "/nu-exista/"]  # fmt: skip
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
 LOOK = """() => {
@@ -42,8 +44,8 @@ LOOK = """() => {
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .toasts")) continue;
     const name = `${e.tagName}.${e.className}`;
-    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".tabs, .band")) wrong.push(`${name} is out of the page`);
-    if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .tabs a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
+    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band")) wrong.push(`${name} is out of the page`);
+    if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
         && r.height < 45.5) wrong.push(`${name} is ${Math.round(r.height)} high`);
   }
   const say = document.querySelector(".hub-say")?.getBoundingClientRect();
@@ -62,7 +64,10 @@ def served(tmp_path_factory):
     one = Browser(app).player("a", "Unnumelungdetotcaresaincapaundeva")
     for body in ("Bună seara!", LONG, *("Un rând." for _ in range(3))):
         one.post("/discutii/taverna", body=body)
-    topic = one.post("/forum/propuneri/new", title="Principate: o gară " + "ținutăîmpreună" * 6, body=LONG).headers["location"]
+        one.post("/discutii/voievodate", body=body)
+    topic = one.post("/forum/voievodate-propuneri/new", title="O gară " + "ținutăîmpreună" * 6, body=LONG, poll="1",
+                     poll_question="Ce vrei? " + "ținutăîmpreună" * 6, poll_options="Da\n" + "cuvântfărăsfârșit" * 8).headers["location"]  # fmt: skip
+    one.post("/forum/voievodate-probleme/new", title="O problemă", body="Ceva.")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

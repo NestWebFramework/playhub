@@ -760,6 +760,25 @@ dependencies = [
 requires-dist = [{ name = "nest-core", editable = "../nest/packages/nest-core" }]
 
 [[package]]
+name = "nest-releases"
+version = "0.1.0"
+source = { editable = "../nest/modules/releases" }
+dependencies = [
+    { name = "nest-auth" },
+    { name = "nest-core" },
+    { name = "pillow" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nest-auth", editable = "../nest/modules/auth" },
+    { name = "nest-core", editable = "../nest/packages/nest-core" },
+    { name = "pillow", specifier = ">=11" },
+    { name = "pyyaml", specifier = ">=6" },
+]
+
+[[package]]
 name = "nest-search"
 version = "0.1.1"
 source = { editable = "../nest/interfaces/search" }
@@ -1033,6 +1052,7 @@ dependencies = [
     { name = "nest-media" },
     { name = "nest-notifications" },
     { name = "nest-pwa" },
+    { name = "nest-releases" },
     { name = "nest-search" },
     { name = "nest-search-sqlite" },
     { name = "nest-seo" },
@@ -1065,6 +1085,7 @@ requires-dist = [
     { name = "nest-media", editable = "../nest/modules/media" },
     { name = "nest-notifications", editable = "../nest/modules/notifications" },
     { name = "nest-pwa", editable = "../nest/modules/pwa" },
+    { name = "nest-releases", editable = "../nest/modules/releases" },
     { name = "nest-search", editable = "../nest/interfaces/search" },
     { name = "nest-search-sqlite", editable = "../nest/providers/search-sqlite" },
     { name = "nest-seo", editable = "../nest/modules/seo" },

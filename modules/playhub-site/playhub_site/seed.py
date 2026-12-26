@@ -1,6 +1,10 @@
-"""The first texts, put in place at the first start: the pages and the news of site/ro (their English in
-site/en) and the forum's boards. Each kind once: what the team then changes, or takes away, in the admin panel
-is never written over. (To have a new text put in, name its kind no longer in the workspace's playhub-site.json.)"""
+"""The first texts, put in place at the first start: the pages and the news of site/ro (their English in site/en) and the
+forum's boards (games.yml, places). Each once: what the team then changes, or takes away, in the admin panel is never
+written over. (To have one put in again, take its name out of the workspace's playhub-site.json.) A game that opens gets
+the boards it lacks at the next start.
+
+A draft nobody has touched follows its file; and a workspace of before the games' zones (three boards for all the
+games) has its topics moved to their game's boards, once."""
 
 from __future__ import annotations
 
@@ -12,9 +16,14 @@ from typing import Any
 import yaml
 from nest_content import EntryData
 from nest_content import service as content
+from nest_forum import finding, moderation
 from nest_forum import service as forum
+from nest_forum.models import Topic
+from sqlalchemy import select
 
 KINDS = {"pagina": "/{}/", "noutate": "/noutati/{}/"}
+OLD_BOARDS = {"propuneri": "propuneri", "ghiduri-si-povesti": "ghiduri", "caut-jucatori": "caut-jucatori"}
+OLD_NEWS = "/noutati/voievodate-0-232-11/"  # the game tells its releases itself
 
 
 def read(path: Path) -> tuple[dict[str, Any], str]:
@@ -22,21 +31,93 @@ def read(path: Path) -> tuple[dict[str, Any], str]:
     return yaml.safe_load(front) or {}, body.strip()
 
 
-def run(host: Any, root: Path) -> None:
+def run(host: Any, root: Path, levels: Any) -> None:
     note = Path(host.workspace) / "playhub-site.json"
     done = json.loads(note.read_text(encoding="utf-8")) if note.is_file() else []
-    for kind in (*KINDS, "boards"):
-        if kind in done:
-            continue
-        _boards(host, root) if kind == "boards" else _entries(host, root, kind)
-        done.append(kind)
+
+    def noted(name: str) -> None:
+        done.append(name)
         note.write_text(json.dumps(done), encoding="utf-8")
-        host.log.info("put in place at the first start: %s", kind)
+        host.log.info("put in place: %s", name)
+
+    for kind in KINDS:
+        if kind not in done:
+            _entries(host, root, kind)
+            noted(kind)
+    _drafts(host, root)
+    for n, (at, p) in enumerate(levels.places.items()):
+        if at.startswith("forum:") and at not in done:
+            _board(host, levels, n, at.partition(":")[2], p)
+            noted(at)
+    if "boards" in done and "zones" not in done:
+        _old(host, levels)
+    if "zones" not in done:
+        noted("zones")
 
 
-def _boards(host: Any, root: Path) -> None:
-    for n, b in enumerate(yaml.safe_load((root / "games.yml").read_text(encoding="utf-8"))["boards"]):
-        forum.ensure_board(host.bound("nest.db"), b["title"], slug=b["slug"], description=b["about"], position=n)
+# --- the boards ---------------------------------------------------------------------------------
+
+
+def _board(host: Any, levels: Any, position: int, slug: str, p: dict[str, Any]) -> None:
+    db = host.bound("nest.db")
+    if forum.board(db, slug) is not None:
+        return
+    game = levels.games.get(p["game"])
+    forum.ensure_board(
+        db,
+        p["title"].replace("{title}", game["title"] if game else ""),
+        slug=slug,
+        description=p.get("about", ""),
+        position=position,
+        group=p["game"] or "playhub",
+        statuses=p.get("statuses"),
+        notice=p.get("notice"),
+        support=p.get("support"),
+    )
+
+
+def _old(host: Any, levels: Any) -> None:
+    """The three boards all the games had: each topic goes to the same board of the game its title names (else of the first
+    game), and a board left empty goes."""
+    db, first = host.bound("nest.db"), next(iter(levels.games))
+    for old, new in OLD_BOARDS.items():
+        if (b := forum.board(db, old)) is None:
+            continue
+        with db.session() as s:
+            topics = s.execute(select(Topic.id, Topic.title).where(Topic.board_id == b.id)).all()
+        for number, title in topics:
+            named = next((slug for slug, g in levels.games.items() if g["title"].casefold() in title.casefold()), first)
+            to = forum.board(db, f"{named}-{new}") or forum.board(db, f"{named}-propuneri")
+            if to is not None:
+                moderation.move(db, number, to.id)
+        if forum.reach(db, b.id) == {"boards": 1, "topics": 0, "posts": 0}:
+            forum.delete_board(db, b.id)
+    finding.reindex(host.bound("nest.search"), db, "/forum")
+    e = content.entry_by_path(db, OLD_NEWS, include_unpublished=True)
+    if e is not None and not content.revisions(db, e.id):
+        content.delete_entry(db, host.bound("nest.search"), e.id)
+
+
+# --- the pages and the news ---------------------------------------------------------------------
+
+
+def _data(path: Path, kind: str) -> EntryData:
+    meta, body = read(path)
+    when = meta.get("date")
+    return EntryData(
+        type=kind, title=meta["title"], body=body, slug=path.stem, status="published",
+        excerpt=meta.get("excerpt", ""), fields=meta.get("fields") or {}, keep_slug=True,
+        published_at=datetime(when.year, when.month, when.day, 5) if when else datetime.now(UTC).replace(tzinfo=None))  # fmt: skip
+
+
+def _english(host: Any, root: Path, kind: str, name: str, number: int) -> None:
+    path = root / "site" / "en" / kind / name
+    if path.is_file():
+        meta, body = read(path)
+        text = {"title": meta["title"], "slug": path.stem, "excerpt": meta.get("excerpt", ""), "body": body}
+        host.lookup("translations.save", {
+            "subject": "content.entry", "id": number,
+            "form": {f"tr_en_{k}": v for k, v in text.items()} | {"tr_en_present": "1", "tr_en_current": "1"}})  # fmt: skip
 
 
 def _entries(host: Any, root: Path, kind: str) -> None:
@@ -44,16 +125,19 @@ def _entries(host: Any, root: Path, kind: str) -> None:
     for path in sorted((root / "site" / "ro" / kind).glob("*.html")):
         if content.entry_by_path(db, KINDS[kind].format(path.stem), include_unpublished=True):
             continue  # a start cut short put it there
-        meta, body = read(path)
-        when = meta.get("date")
-        entry = content.save_entry(db, host.bound("nest.search"), registry, EntryData(
-            type=kind, title=meta["title"], body=body, slug=path.stem, status="published",
-            excerpt=meta.get("excerpt", ""), fields=meta.get("fields") or {}, keep_slug=True,
-            published_at=datetime(when.year, when.month, when.day, 5) if when else datetime.now(UTC).replace(tzinfo=None)))  # fmt: skip
-        english = root / "site" / "en" / kind / path.name
-        if english.is_file():
-            meta, body = read(english)
-            text = {"title": meta["title"], "slug": path.stem, "excerpt": meta.get("excerpt", ""), "body": body}
-            host.lookup("translations.save", {
-                "subject": "content.entry", "id": entry.id,
-                "form": {f"tr_en_{k}": v for k, v in text.items()} | {"tr_en_present": "1", "tr_en_current": "1"}})  # fmt: skip
+        entry = content.save_entry(db, host.bound("nest.search"), registry, _data(path, kind))
+        _english(host, root, kind, path.name, entry.id)
+
+
+def _drafts(host: Any, root: Path) -> None:
+    """A page that says it is a draft, and that nobody has changed in the admin panel, is as its file has it now."""
+    db, registry = host.bound("nest.db"), host.host_of("content").state["types"]
+    for path in sorted((root / "site" / "ro" / "pagina").glob("*.html")):
+        e = content.entry_by_path(db, KINDS["pagina"].format(path.stem), include_unpublished=True)
+        if e is None or 'class="draft"' not in e.body or any(r.author_id for r in content.revisions(db, e.id)) or e.author_id:
+            continue
+        data = _data(path, "pagina")
+        if content.sanitize(data.body) != e.body:
+            content.save_entry(db, host.bound("nest.search"), registry, data, existing_id=e.id)
+            _english(host, root, "pagina", path.name, e.id)
+            host.log.info("the draft %s is as its file has it now", path.stem)

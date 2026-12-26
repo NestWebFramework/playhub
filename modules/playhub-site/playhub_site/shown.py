@@ -1,0 +1,285 @@
+"""What every template knows of PlayHub (``playhub``): the games, the zone one is in and its menu, the news, the latest
+talk, the poll under way. All of it only as far as the reader may read (levels.py)."""
+
+from __future__ import annotations
+
+from datetime import datetime, time
+from typing import Any
+from urllib.parse import urlsplit
+
+from nest_auth import current_user, known_as, place_access, place_memo, place_shown
+from nest_content import service as content
+from nest_content import translated
+from nest_forum import community
+from nest_forum import service as forum
+from nest_forum.models import Board
+from nest_forum.places import closed
+from nest_hub.lines import face
+from nest_vouch import identities
+from sqlalchemy import select
+
+from nest import translator
+from nest.host import module_state
+
+from . import marks
+from .games import Worlds, words
+from .levels import Levels, holds
+
+TEAM_NEWS = 200  # the most of the team's own news looked through
+
+
+class Shown:
+    def __init__(self, request: Any, host: Any, games: list[dict[str, Any]], worlds: Worlds, levels: Levels) -> None:
+        self._request, self._host, self._games, self._worlds, self._levels = request, host, games, worlds, levels
+        self._db, self._nest = host.bound("nest.db"), request.app.state.nest
+
+    @property
+    def _locale(self) -> str:
+        return translator(self._request).locale
+
+    @property
+    def _user(self) -> Any:
+        return current_user(self._request)
+
+    def _base(self, module: str) -> str:
+        return self._nest.module_url(module).rstrip("/")
+
+    # --- the games ---------------------------------------------------------------------------
+
+    @property
+    def games(self) -> list[dict[str, Any]]:
+        return [self._game(g) for g in self._games]
+
+    def game(self, slug: str) -> dict[str, Any] | None:
+        return next((self._game(g) for g in self._games if g["slug"] == slug), None)
+
+    def _game(self, g: dict[str, Any]) -> dict[str, Any]:
+        world = g.get("world")
+        return {
+            **g,
+            "short": words(g["short"], self._locale),
+            "text": words(g["text"], self._locale),
+            "world": world,
+            "open": self._worlds.open.get(g["slug"]) if world else None,
+        }
+
+    def colour(self, *texts: Any) -> str:
+        """The game something is about, by its title in a text's words. "playhub" when none is."""
+        said = " ".join(str(t or "") for t in texts).casefold()
+        return next((g["slug"] for g in self._games if g["title"].casefold() in said), "playhub")
+
+    # --- the places --------------------------------------------------------------------------
+
+    def _may(self, place: str) -> Any:
+        """What the reader may do there, asked once a request."""
+        return place_access(self._nest, self._user, place, place_memo(self._request))
+
+    def readers(self, place: str) -> Any:
+        """Who reads it, for auth/place.html."""
+        return place_shown(self._request, self._may(place))
+
+    def _open_boards(self) -> dict[str, Board]:
+        """The forum's own boards the reader may read, by slug (those of games.yml and any the team made)."""
+        memo, key = place_memo(self._request), ("playhub.boards", getattr(self._user, "id", None))
+        if key not in memo:
+            with self._db.session() as s:
+                rows = s.scalars(
+                    select(Board)
+                    .where(Board.scope.is_(None), Board.parent_id.is_(None), Board.archived.is_(False))
+                    .order_by(Board.position, Board.title)
+                ).all()
+            memo[key] = {b.slug: b for b in rows if self._may(f"forum:{b.slug}").read}
+        return memo[key]
+
+    def _of(self, b: Board) -> str:
+        """The game an outermost board is of; "" for a common one."""
+        return self._levels.zone(f"forum:{b.slug}")
+
+    def boards(self) -> list[Any]:
+        """The boards the reader may write in, by their zone: [(the game or none, [board])]."""
+        out = []
+        for g in [None, *self.games]:
+            rows = [b for b in self._open_boards().values() if self._of(b) == (g["slug"] if g else "")]
+            if rows := [b for b in rows if not b.locked and self._may(f"forum:{b.slug}").write]:
+                out.append((g, rows))
+        return out
+
+    def short(self, title: str) -> str:
+        """A board's name where its game is said already: without it at its end."""
+        head, sep, tail = str(title).rpartition(" · ")
+        return head if sep and tail in {g["title"] for g in self._games} else title
+
+    def zone(self, game: Any = None, room: Any = None, board: Any = None, trail: Any = None, entry: Any = None) -> Any:
+        """The game's zone a page is in, with its menu; none on the common pages. Only what the page was given is looked at,
+        never its address: a page that is not there has no zone, and so tells nothing."""
+        slug = ""
+        if isinstance(game, str):
+            slug = game
+        elif isinstance(room, dict):
+            slug = self._levels.zone(f"hub:{room.get('slug')}")
+        elif board is not None and not getattr(board, "scope", None):
+            slug = self._levels.zone(f"forum:{(list(trail or ()) or [board])[0].slug}")
+        elif entry is not None:
+            slug = str((getattr(entry, "fields", None) or {}).get("joc") or "")
+        g = self.game(slug)
+        if g is None:
+            return None
+        here = self._request.url.path
+        menu = [{"label": "", "href": f"/jocuri/{slug}/noutati/", "here": here.endswith("/noutati/") or entry is not None}]
+        for at, p in self._levels.places.items():
+            if p["game"] != slug or not p.get("menu"):
+                continue
+            kind, _, name = at.partition(":")
+            if kind == "hub":
+                found, now = self._may(at).read, isinstance(room, dict) and room.get("slug") == name
+            else:
+                found, now = name in self._open_boards(), board is not None and (list(trail or ()) or [board])[0].slug == name
+            if found:
+                href = f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
+                menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
+        return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
+
+    def lacks(self, slug: str = "") -> list[str]:
+        """The games one can play whose players' places this member does not see (one of them, or all): their titles."""
+        user = self._user
+        if user is None or user.can("hub.team"):
+            return []
+        return [
+            g["title"] for g in self._games
+            if g.get("playable") and slug in ("", g["slug"]) and not self._may(f"hub:{g['slug']}").read
+        ]  # fmt: skip
+
+    # --- the news ----------------------------------------------------------------------------
+
+    def _releases(self) -> Any:
+        return self._host.lookup("releases.of", self._locale)
+
+    def _entries(self) -> list[Any]:
+        registry = self._host.host_of("content").state["types"]
+        rows, _total = content.listing(self._db, types=["noutate"], per_page=TEAM_NEWS)
+        return translated.show_entries(self._db, registry, rows, self._locale)
+
+    def news(self, slug: str | None = None, start: int = 0, most: int = 4) -> tuple[list[dict[str, Any]], int]:
+        """The releases and the team's own news in one list, the newest first: of a game, or of all the site; how many."""
+        titles = {g["title"].casefold(): g["slug"] for g in self._games}
+        out = []
+        found = self._releases()
+        for r in found.all() if found else ():
+            game = titles.get(r.name.casefold(), "playhub")
+            here = f"/jocuri/{game}/noutati/#{r.anchor}" if game != "playhub" else f"/noutati/#{r.anchor}"
+            out.append(
+                {
+                    "game": game, "title": r.title, "version": f"{r.name} {r.version}", "day": r.date, "text": r.paragraphs,
+                    "url": r.url, "href": here, "anchor": r.anchor, "pictures": r.pictures, "at": (r.date, time.max),
+                }
+            )  # fmt: skip
+        for e in self._entries():
+            game = (e.fields or {}).get("joc") or "playhub"
+            when = e.published_at or datetime.min
+            url = (e.fields or {}).get("adresa") or e.path
+            out.append(
+                {
+                    "game": game, "title": e.title, "version": "", "day": when, "text": [e.excerpt] if e.excerpt else [],
+                    "url": url, "href": url, "anchor": f"n-{e.id}", "pictures": (), "at": (when.date(), when.time()),
+                }
+            )  # fmt: skip
+        if slug is not None:
+            out = [x for x in out if x["game"] == slug]
+        out.sort(key=lambda x: x["at"], reverse=True)
+        return out[start : start + most], len(out)
+
+    # --- the talk ----------------------------------------------------------------------------
+
+    def talk(self, n: int = 4, slug: str | None = None) -> list[dict[str, Any]]:
+        """The last words, of the rooms and of the forum, as far as the reader may read them; of a game, or of all."""
+        out = [
+            {"title": m["title"], "text": f"{m['name']}: {m['text']}", "href": m["href"], "colour": m["colour"], "at": _naive(m["at"])}
+            for m in self._host.lookup("hub.latest", self._request) or []
+            if slug is None or self._levels.zone(f"hub:{m['slug']}") == slug
+        ]
+        base, shut = self._base("forum"), closed(self._nest, self._db, self._user, place_memo(self._request))
+        for t, b in forum.latest_topics(self._db, n, group=slug, without=shut):
+            game = self._game_of(b)
+            out.append(
+                {
+                    "title": t.title,
+                    "text": self.short(b.title) if slug or not game else b.title,
+                    "href": f"{base}/t/{t.id}/{t.slug}?last=1",
+                    "colour": game or "playhub",
+                    "at": t.last_post_at,
+                }
+            )
+        return sorted(out, key=lambda x: x["at"], reverse=True)[:n]
+
+    def _game_of(self, b: Board) -> str:
+        trail = forum.trail(self._db, b) if b.parent_id is not None else []
+        return self._of(trail[0] if trail else b)
+
+    def poll(self, slug: str = "") -> dict[str, Any] | None:
+        """The newest poll one may still vote in, of a game's boards ("": of the common ones), as the forum gives it, with
+        ``may_vote`` and its ``colour``."""
+        user = self._user
+        boards = {b.id: b for b in self._open_boards().values() if self._of(b) == slug}
+        found = community.open_polls(self._db, list(boards), 1, user.id if user else None)
+        if not found:
+            return None
+        may = self._may(f"forum:{boards[found[0]['board'].id].slug}")
+        return {**found[0], "colour": slug or "playhub", "may_vote": user is not None and may.write and may.held is None}
+
+    def share(self, board: Any, trail: Any, topic: Any) -> str:
+        """Where a poll is sent to be talked about: its game's room (the common ones': the tavern), with its address in the
+        writing box; "" when one may not write there, or some who read there could not open it."""
+        place = f"forum:{(list(trail or ()) or [board])[0].slug}"
+        room = f"hub:{self._levels.zone(place) or 'taverna'}"
+        may = self._may(room)
+        if self._user is None or not may.write or may.held is not None or not holds(self._levels.level(place), self._levels.level(room)):
+            return ""
+        site = module_state(self._request, "playhub-site")["address"]
+        return f"{self._base('hub')}/{room.partition(':')[2]}?say={site}{self._base('forum')}/t/{topic.id}/"
+
+    # --- people ------------------------------------------------------------------------------
+
+    def letter(self, name: str) -> str:
+        """What stands for a person in place of a picture, as in the rooms."""
+        return face(name, "")["letter"]
+
+    def names(self, ids: list[int]) -> dict[int, str]:
+        found = known_as(self._nest, self._db, [i for i in set(ids) if i])
+        return {i: u.name or "?" for i, u in found.items()}  # never an email
+
+    def linked(self) -> list[Any]:
+        user = self._user
+        return identities(self._db, user.id) if user else []
+
+    def own_marks(self) -> list[dict[str, Any]]:
+        """The games one plays, and whether each shows beside one's name."""
+        user = self._user
+        if user is None:
+            return []
+        chosen = marks.chosen(self._db, [user.id]).get(user.id, set())
+        return [{**self.game(slug), "on": slug in chosen} for slug in self._levels.played(user.id)]
+
+
+def poll_card(db: Any, levels: Levels, address: str, ask: dict[str, Any]) -> dict[str, str] | None:
+    """hub.card: a poll of the forum's, its address written in a room, when all who read the room may open it."""
+    parts = urlsplit(str(ask.get("url") or ""))
+    words_ = [w for w in parts.path.split("/") if w]
+    words_ = words_[1:] if words_[:1] == ["en"] else words_
+    if f"{parts.scheme}://{parts.netloc}" != address or words_[:2] != ["forum", "t"] or len(words_) < 3 or not words_[2].isdecimal():
+        return None
+    number = int(words_[2]) if len(words_[2]) < 10 else 0
+    t = forum.topic(db, number)
+    b = forum.board_by_id(db, t.board_id) if t is not None and not t.hidden else None
+    said = community.poll(db, number, None) if b is not None and b.scope is None else None
+    if said is None:
+        return None
+    top = (forum.trail(db, b) or [b])[0] if b.parent_id is not None else b
+    if not holds(levels.level(f"forum:{top.slug}"), levels.level(f"hub:{ask.get('room')}")):
+        return None
+    note = "Sondaj încheiat" if said["closed"] else "Sondaj · Votează"
+    return {"title": said["question"], "note": note, "colour": levels.zone(f"forum:{top.slug}") or "playhub"}
+
+
+def _naive(at: str) -> datetime:
+    """A message's time as the databases keep theirs: UTC, without saying so."""
+    return datetime.fromisoformat(at.replace("Z", "+00:00")).replace(tzinfo=None)

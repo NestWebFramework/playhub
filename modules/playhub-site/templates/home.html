@@ -7,10 +7,11 @@
 <h1>{{ _("Text games out of our history") }}</h1>
 <p class="lead">{{ _("Three games, six hundred years, and a place where those who play them meet.") }}</p>
 <div class="games">{% for g in playhub.games %}{{ y.leaf(g, loop.first) }}{% endfor %}</div>
+{{ x.poll(playhub.poll(), "/") }}
 <div class="two">
   <section><h2>{{ _("What is new") }}</h2>
-    {% for e in latest(4) %}{{ x.row(e.fields.get("joc") or "playhub", e.fields.get("adresa") or e.path, e.title, e.excerpt, x.day(e.published_at)) }}
-    {% else %}<p class="lead">{{ _("Nothing yet.") }}</p>{% endfor %}
+    {% set rows, total = playhub.news(none, 0, 4) %}{{ x.news(rows) }}
+    {% if not rows %}<p class="lead">{{ _("Nothing yet.") }}</p>{% endif %}
     <p class="more"><a href="/noutati/">{{ _("All the news") }} →</a></p></section>
   <section><h2>{{ _("Being talked about") }}</h2>
     {% for m in playhub.talk(4) %}{{ x.row(m.colour, m.href, m.title, m.text) }}
