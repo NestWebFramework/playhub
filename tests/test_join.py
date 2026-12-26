@@ -132,6 +132,16 @@ def test_a_games_team_is_not_joined(pair, which):
     assert r.status_code == 403 and "doar echipa le poate uni" in r.text and accounts(v) == 2
 
 
+@pytest.mark.parametrize("bad", ["Corbul", "CORBUL.", "Corbúl", "C0rbul", "Cor-bul", "Vultúrul", "Vulturul\u200b", "Vu\u2223turul", "Vultur\u05e1l"])
+def test_two_persons_never_have_one_name(pair, bad):
+    """Neither the name kept nor the one left, however it is written."""
+    v = pair[0]
+    assert back(v).status_code == 303 and sure(v).status_code == 303
+    with pytest.raises(AssertionError, match="(?i)nume"):
+        v.another().player("d", bad)
+    assert v.post("/intra/name", name="Corbul").status_code == 303  # (its owner may go back to it)
+
+
 def test_the_very_same_account(pair):
     r = back(pair[0], "voievodate-alfa", "a")
     assert r.status_code == 409 and "chiar contul în care ești" in r.text and "Nu s-a schimbat nimic" in r.text
