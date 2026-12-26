@@ -85,7 +85,7 @@ def _mended(host: Any, game: str) -> dict[int, tuple[str, str]]:
 
 
 def _one(host: Any, source: Any, board: Any, x: One, digest: str) -> None:
-    db, nest = host.bound("nest.db"), host._nest
+    db = host.bound("nest.db")
     title = next(iter(x.title.values()))
     body = x.text or title
     with db.session() as s, s.begin():
@@ -101,19 +101,19 @@ def _one(host: Any, source: Any, board: Any, x: One, digest: str) -> None:
         s.flush()
         number, topic, hidden = row.id, row.topic_id, row.hidden
     if topic is None:
-        topic = talk.open_one(nest, board, title, body).id
+        topic = talk.open_one(host, board, title, body).id
         with db.session() as s, s.begin():
             s.execute(update(Problem).where(Problem.id == number).values(topic_id=topic))
             # as old as it is, not new today: many come at once, at the first reading
             then = min(noon(x.sent), utcnow())
             s.execute(update(Topic).where(Topic.id == topic).values(created_at=then, last_post_at=then))
     else:
-        talk.retitle(nest, topic, title, body)
+        talk.retitle(host, topic, title, body)
         if back and not hidden:
-            talk.hide(nest, topic, False)
+            talk.hide(host, topic, False)
     _steps(db, number, x)
     if was and was != x.step and x.step in WORDS:  # (nobody is told of a hidden one)
-        talk.told_of_step(nest, topic, f"{OWNER}:{WORDS[x.step]}")
+        talk.told_of_step(host, topic, f"{OWNER}:{WORDS[x.step]}")
     with db.session() as s, s.begin():  # last: one cut short is taken again
         s.execute(update(Problem).where(Problem.id == number).values(digest=digest))
 
@@ -149,7 +149,7 @@ def _join(db: Any, source: str) -> None:
 
 def withdraw(host: Any, source: str, keep: Collection[int] = ()) -> None:
     """Those the source tells of no more: hidden with all that was said under them, and none of their words kept."""
-    db, nest = host.bound("nest.db"), host._nest
+    db = host.bound("nest.db")
     with db.session() as s:
         rows = s.execute(select(Problem.id, Problem.number, Problem.topic_id, Problem.title).where(Problem.source == source, Problem.gone.is_(False))).all()
     for number, there, topic, title in rows:
@@ -161,8 +161,8 @@ def withdraw(host: Any, source: str, keep: Collection[int] = ()) -> None:
             s.execute(update(Problem).where(Problem.id == number).values(
                 title="{}", text="", reason="", answers="[]", category="", category_title="{}", digest="", same_as=None, **hidden))
         if topic is not None:
-            talk.hide(nest, topic, True)
-            talk.retitle(nest, topic, "—", "—")
+            talk.hide(host, topic, True)
+            talk.retitle(host, topic, "—", "—")
         track.part(db, KIND, number)
         track.hush(db, KIND, number)
         with db.session() as s, s.begin():  # last: one cut short is taken back again
@@ -306,7 +306,7 @@ def hide(host: Any, p: Problem, on: bool) -> None:
     """Hidden here by a moderator, whatever the game says of it later; or seen again."""
     with host.bound("nest.db").session() as s, s.begin():
         s.execute(update(Problem).where(Problem.id == p.id).values(hidden=on))
-    talk.hide(host._nest, p.topic_id, on)
+    talk.hide(host, p.topic_id, on)
 
 
 def make_board(db: Any, game: dict[str, Any]) -> Any:

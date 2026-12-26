@@ -39,7 +39,7 @@ def responsible(host: Any) -> str:
 class Shown:
     def __init__(self, request: Any, host: Any, games: list[dict[str, Any]], worlds: Worlds, levels: Levels) -> None:
         self._request, self._host, self._games, self._worlds, self._levels = request, host, games, worlds, levels
-        self._db, self._nest = host.bound("nest.db"), request.app.state.nest
+        self._db, self._site = host.bound("nest.db"), request.app.state.nest
 
     @property
     def _locale(self) -> str:
@@ -50,7 +50,7 @@ class Shown:
         return current_user(self._request)
 
     def _base(self, module: str) -> str:
-        return self._nest.module_url(module).rstrip("/")
+        return self._site.module_url(module).rstrip("/")
 
     def unread(self) -> int:
         """How many private messages wait for the one signed in."""
@@ -88,7 +88,7 @@ class Shown:
 
     def _may(self, place: str) -> Any:
         """What the reader may do there, asked once a request."""
-        return place_access(self._nest, self._user, place, place_memo(self._request))
+        return place_access(self._site, self._user, place, place_memo(self._request))
 
     def readers(self, place: str) -> Any:
         """Who reads it, for auth/place.html."""
@@ -249,7 +249,7 @@ class Shown:
             for m in self._host.lookup("hub.latest", self._request) or []
             if slug is None or self._levels.zone(f"hub:{m['slug']}") == slug
         ]
-        base, shut = self._base("forum"), closed(self._nest, self._db, self._user, place_memo(self._request))
+        base, shut = self._base("forum"), closed(self._site, self._db, self._user, place_memo(self._request))
         for t, b in forum.latest_topics(self._db, n, group=slug, without=shut):
             game = self._game_of(b)
             out.append(
@@ -301,7 +301,7 @@ class Shown:
         return icons_of(self._request, [user.id]).get(user.id) if user else None
 
     def names(self, ids: list[int]) -> dict[int, str]:
-        found = known_as(self._nest, self._db, [i for i in set(ids) if i])
+        found = known_as(self._site, self._db, [i for i in set(ids) if i])
         return {i: u.name or "?" for i, u in found.items()}  # never an email
 
     def linked(self) -> list[Any]:
