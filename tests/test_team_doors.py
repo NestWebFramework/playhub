@@ -73,6 +73,9 @@ def test_a_name_that_changed_hands_calls_nobody(owner, new):  # noqa: F811
     said = dict(re.findall(r'<input type="hidden" name="(nume|cine)" value="([^"]*)"', page))
     assert said == {"nume": "Voicu Bun", "cine": str(b.id)}
     assert b.post("/cont/account/name", name="Voicu Altul").status_code == 303
+    assert other.post("/cont/account/name", name="Voicu Bun").status_code == 400  # kept from others for half a year
+    with owner.db.session() as s, s.begin():  # which has passed
+        s.execute(text("DELETE FROM auth_held_name"))
     assert other.post("/cont/account/name", name="Voicu Bun").status_code == 303 and name_of(other) == "Voicu Bun"
     r = owner.post(f"{PANEL}/echipa/numeste", role="ingrijitor", **said)
     assert r.status_code == 400 and "îl poartă acum alt membru" in words(r.text)
@@ -86,7 +89,7 @@ def test_what_was_passed_up_is_not_decided_below_on_any_road(team, new):  # noqa
     mod, writer, reader = team["moderator"], new(), new()
     bad = say(writer, "voievodate", "o vorba grea")
     report(reader, bad)
-    topic = writer.post("/forum/voievodate-propuneri/new", title="O propunere", body="cu o vorba grea").headers["location"]
+    topic = writer.post("/forum/voievodate-ghiduri/new", title="O propunere", body="cu o vorba grea").headers["location"]
     t = int(re.search(r"/t/(\d+)", topic)[1])
     with writer.db.session() as s:
         p = s.scalar(text("SELECT min(id) FROM forum_post WHERE topic_id = :t"), {"t": t})
@@ -111,7 +114,7 @@ def test_a_moderator_s_edits_are_read_by_the_game_s_keeper(team, new):  # noqa: 
     from nest_forum import community  # noqa: PLC0415
 
     writer, mod = new(), team["moderator"]
-    t = int(re.search(r"/t/(\d+)", writer.post("/forum/voievodate-propuneri/new", title="Un sondaj", body="ce ziceti").headers["location"])[1])
+    t = int(re.search(r"/t/(\d+)", writer.post("/forum/voievodate-ghiduri/new", title="Un sondaj", body="ce ziceti").headers["location"])[1])
     community.open_poll(writer.db, t, "Da sau nu?", ["Da", "Nu"])
     assert mod.post(f"/forum/t/{t}/poll", closed="1").status_code == 303
     assert log(mod, "forum.poll_close")[-1][3] == "game:voievodate"

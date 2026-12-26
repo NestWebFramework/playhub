@@ -49,10 +49,10 @@ def test_members_propose_and_a_visitor_does_not_know_of_it(app):
 
 def test_a_draft_is_its_teams_and_a_document_for_anyone_is_read_without_an_account(app):
     team, player, keeper, visitor = Browser(app).team(), Browser(app).player("c", "Cucul"), Browser(app).player("d", "Dropia"), Browser(app)
-    raise_up(keeper, "principate")
+    raise_up(keeper, "principate", "keeper"), raise_up(player, "principate")
     draft = document(team, "Linia de la port", publish=False, who="all")
     player.get(draft, 404), visitor.get(draft, 404), visitor.get(f"{draft}file/1", 404)
-    assert "Ciornă" in keeper.get(draft).text and keeper.post(draft + "publish").status_code == 404  # a moderator reads, and moves nothing
+    assert player.post(draft + "publish").status_code == 404 and "Ciornă" in keeper.get(draft).text  # its keeper's: a moderator (the player here) neither reads nor moves
     assert team.post(draft + "publish").status_code == 303
     assert player.post(draft + "review", stars="4", body="Vorba unui jucător.").status_code == 303
     page = visitor.get(draft)

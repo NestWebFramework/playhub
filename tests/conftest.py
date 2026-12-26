@@ -67,7 +67,7 @@ class Browser:
         """The account's number."""
         from sqlalchemy import text
 
-        name = re.search(r'class="me"[^>]*><span dir="auto">([^<]*)', self.get("/").text)[1]
+        name = re.search(r'class="me"[^>]*>.*?<span dir="auto">([^<]*)', self.get("/").text)[1]
         with self.db.session() as s:
             return s.scalar(text("SELECT id FROM auth_user WHERE name = :n"), {"n": name})
 
