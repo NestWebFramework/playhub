@@ -6,7 +6,7 @@ import re
 
 import pytest
 from conftest import PANEL_PASSWORD as SECRET
-from conftest import Browser, make, propose, seeded, topic_of
+from conftest import Browser, make, problem, propose, seeded, topic_of
 from nest_auth.permissions import held_by
 from nest_chat import service as chat
 from sqlalchemy import text
@@ -564,6 +564,14 @@ def test_the_mark_beside_the_name_where_they_are_of_the_team(app, team, new):
     for board, wanted in {"voievodate-ghiduri": True, "despre-playhub": False}.items():
         t = m.post(f"/forum/{board}/new", title=f"In {board}", body="un gand").headers["location"]
         assert ("forum-staff" in reader.get(t).text) is wanted, board
+    # under a proposal and a problem as in the rooms: their own idea, a reply
+    idea, others, fault = propose(m, "Un han la drum", "gând"), propose(reader, "Un iaz", "gând"), problem(app, (71, "Poarta scârțâie", "Tare."))[0]
+    assert "forum-staff" in reader.get(idea).text and "forum-staff" not in reader.get(others).text + reader.get(fault).text
+    for page in (others, fault):
+        topic = int(re.search(r'/forum/t/(\d+)/reply', m.get(page).text)[1])
+        assert m.post(f"/forum/t/{topic}/reply", body="Am văzut.").status_code == 303
+        said = reader.get(page).text
+        assert "Am văzut." in said and said.count("forum-staff") == 1, page
 
 
 def test_a_proposal_moved_is_in_the_history_in_words(app, team, new):

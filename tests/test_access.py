@@ -11,12 +11,16 @@ import nest_admin.settings
 import nest_auth.web
 import nest_contact.web
 import pytest
-from conftest import PANEL_PASSWORD, Browser, make, seeded
+from conftest import PANEL_PASSWORD, Browser, make, problem, seeded
 from nest_auth import entrust, let_enrol
 from nest_chat import service as chat
 from nest_contact.models import Message
-from nest_forum import community, moderation
+from nest_forum import community, moderation, talk
 from nest_forum import service as forum
+from nest_messages import pairs
+from nest_messages.models import Conversation, Shown
+from nest_proposals import service as proposals
+from sqlalchemy import func, select
 from test_team import BUSY, words
 
 PANEL = "/admin/playhub-team"
@@ -45,6 +49,7 @@ EVERYWHERE = OWNER | {"ingrijitor"}  # what is asked of all of PlayHub at once
 LETTERS = EVERYWHERE | {"ingrijitor-joc"}  # what is written to us from Scrie-ne
 JUDGE = LETTERS | {"moderator"}  # reports, hiding, stopping, the team's rooms
 WRITE = LETTERS | {"redactor"}  # news
+MOVE = LETTERS  # a proposal's next step and all about it, the documents not published yet, a topic's status: the keepers', no moderator's
 TEAM = JUDGE | WRITE
 
 
@@ -56,9 +61,19 @@ class Road:
     form: dict = field(default_factory=dict)  # a form not whole does nothing: allowed is then a 400, and all may be asked in turn
     used: bool = False  # what was asked for is spent once it was allowed
     seen: bool = False  # what it is about is read by every member: the act alone is refused, with 403
+    own: bool = False  # asked of the forum's own boards alone: a proposal's topic is not moved, joined or put on a board there
+
+    @property
+    def zones(self) -> tuple[str, ...]:
+        if not self.at or self.at in OF_NO_ZONE:
+            return ("",)
+        return (ZONES[:2] if self.own else ZONES[1:] if self.at in ("shelf", "proposal", "hidden proposal", "draft") else
+                ("voievodate",) if "problem" in self.at else ZONES)  # fmt: skip
 
 
+OF_NO_ZONE = ("private report", "member")  # nobody's place: what a role held in a part of PlayHub does not open
 WHY = {"why": "regula 1"}
+PROPOSALS, PROBLEMS = "/jocuri/{shelf}/propuneri", "/jocuri/{game}/probleme"
 ROADS = [
     Road("GET /admin/", TEAM),
     Road("GET /cont/panel", TEAM),
@@ -73,6 +88,33 @@ ROADS = [
     Road("GET /admin/playhub-team/opriti", JUDGE),
     Road("POST /admin/playhub-team/opriti/{user_id:int}", JUDGE, "stopped", WHY, used=True),
     Road("GET /admin/playhub-team/istoric", TEAM),
+    # the private messages somebody reported, the members' icons
+    Road("GET /admin/messages/", EVERYWHERE),
+    Road("POST /admin/messages/{shown_id:int}", EVERYWHERE, "private report", {"do": "hide", **WHY}, used=True),
+    Road("GET /admin/avatars/", EVERYWHERE),
+    Road("POST /admin/avatars/", EVERYWHERE, "member", WHY),
+    # the proposals: read by the members (test_zones.py); moved along, and their documents, by the keepers alone
+    Road("GET /admin/playhub-team/propuneri", MOVE),
+    Road(f"GET {PROPOSALS}/document", MOVE, "shelf"),
+    Road(f"POST {PROPOSALS}/document", MOVE, "shelf"),
+    Road(f"GET {PROPOSALS}/tags", MOVE, "shelf"),
+    Road(f"POST {PROPOSALS}/tags", MOVE, "shelf"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/", MOVE, "draft"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/read", MOVE, "draft"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/file/{{v:int}}", MOVE, "draft"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/document", MOVE, "draft"),
+    Road(f"POST {PROPOSALS}/{{number:int}}/document", MOVE, "draft", {"title": ""}),
+    Road(f"POST {PROPOSALS}/{{number:int}}/publish", MOVE, "draft", used=True),
+    Road(f"POST {PROPOSALS}/{{number:int}}/delete", MOVE, "draft", used=True),
+    Road(f"POST {PROPOSALS}/{{number:int}}/step", MOVE, "proposal", {"step": "seen"}, used=True),
+    Road(f"POST {PROPOSALS}/{{number:int}}/sort", MOVE, "proposal"),
+    Road(f"POST {PROPOSALS}/{{number:int}}/join", MOVE, "proposal"),
+    Road(f"POST {PROPOSALS}/{{number:int}}/poll", MOVE, "proposal"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/", JUDGE, "hidden proposal"),
+    Road(f"GET {PROPOSALS}/{{number:int}}/read", NOBODY, "hidden proposal"),  # an idea has no document
+    # the problems: their steps are given in the game
+    Road(f"GET {PROBLEMS}/{{number:int}}/", JUDGE, "hidden problem"),
+    Road(f"POST {PROBLEMS}/{{number:int}}/ascunde", JUDGE, "problem", WHY),
     # the news
     Road("GET /admin/playhub-team/noutati", WRITE),
     Road("GET /admin/playhub-team/noutati/nou", WRITE),
@@ -118,14 +160,14 @@ ROADS = [
     # on the forum
     Road("GET /forum/reports", JUDGE),
     Road("POST /forum/reports/{post_id:int}/keep", JUDGE, "post", seen=True),
-    Road("POST /forum/{slug}/boards", OWNER, "board", seen=True),
+    Road("POST /forum/{slug}/boards", OWNER, "board", seen=True, own=True),
     Road("GET /forum/t/{topic_id:int}/{slug}", JUDGE, "hidden topic"),
     Road("GET /forum/t/{topic_id:int}", JUDGE, "hidden topic"),
     Road("GET /forum/api/t/{topic_id:int}", JUDGE, "hidden topic"),
     Road("POST /forum/t/{topic_id:int}/moderate", JUDGE, "topic", {"action": "hide", **WHY}, used=True, seen=True),
-    Road("POST /forum/t/{topic_id:int}/status", JUDGE, "topic", seen=True),
-    Road("POST /forum/t/{topic_id:int}/move", JUDGE, "topic", seen=True),
-    Road("POST /forum/t/{topic_id:int}/merge", JUDGE, "topic into itself", seen=True),
+    Road("POST /forum/t/{topic_id:int}/status", MOVE, "topic", seen=True),
+    Road("POST /forum/t/{topic_id:int}/move", JUDGE, "topic", seen=True, own=True),
+    Road("POST /forum/t/{topic_id:int}/merge", JUDGE, "topic into itself", seen=True, own=True),
     Road("POST /forum/t/{topic_id:int}/poll", JUDGE, "topic", seen=True),
     Road("GET /forum/t/{topic_id:int}/poll/edit", JUDGE, "topic", seen=True),
     Road("POST /forum/t/{topic_id:int}/poll/edit", JUDGE, "topic", seen=True),
@@ -184,6 +226,13 @@ GET /_releases/{name:path} | GET /media/{key:path} | GET /feed/ | GET /feed | GE
 GET /intra/ | GET /intra | GET /intra/start/{slug} | GET /intra/back | GET+POST /intra/name | GET+POST /intra/have | GET+POST /intra/link
 GET /intra/linked | POST /intra/unlink | GET / | GET /jocuri/ | GET /jocuri/{slug}/ | GET /jocuri/{slug}/noutati/ | GET /noutati/ | GET /eu
 POST /eu/semne | POST /eu/scrise | POST /eu/cont | GET+POST /eu/chemare | POST /eu/echipa/iesire
+GET+POST /intra/join | GET+POST /intra/join/sure | GET /semn/ | POST /semn/another
+GET /mesaje/ | GET+POST /mesaje/new | GET+POST /mesaje/settings | POST /mesaje/block | GET /mesaje/unread | GET+POST /mesaje/with/{other_id:int}
+GET /mesaje/with/{other_id:int}/lines | POST /mesaje/with/{other_id:int}/read | POST /mesaje/with/{other_id:int}/delete
+GET+POST /mesaje/with/{other_id:int}/report/{message_id:int} | GET /mesaje/{conversation_id:int} | POST /mesaje/{conversation_id:int}/delete
+GET /jocuri/{shelf}/propuneri/ | GET /jocuri/{shelf}/propuneri/board | GET+POST /jocuri/{shelf}/propuneri/new | GET /jocuri/{shelf}/propuneri/alike
+POST /jocuri/{shelf}/propuneri/{number:int}/support | POST /jocuri/{shelf}/propuneri/{number:int}/review
+GET /jocuri/{game}/probleme/ | POST /jocuri/{game}/probleme/{number:int}/si-eu | POST /jocuri/{game}/probleme/{number:int}/din-nou
 """
 
 # By a token of the server's, whoever is signed in.
@@ -264,11 +313,18 @@ class World:
         assert "{" not in path, path
         return method, path + (f"?topic={form['topic']}" if road.at.startswith("live") else ""), {**form, **road.form}
 
+    def idea(self, zone):
+        """A member's idea for a game, and the topic it is talked about in."""
+        state = self.nest.module_state["proposals"]
+        shelf = state["shelves"][zone]
+        topic = talk.open_one(self.nest, proposals.board(state["host"], shelf), f"Ideea {self.n}", "vorbe", author_id=self.writes)
+        return proposals.add_idea(self.db, shelf, f"Ideea {self.n}", topic.id, author_id=self.writes), topic
+
     def make(self, what, zone):
         """({a parameter of the address: its value}, {a field of the form: its value})."""
         room = "taverna" if zone == "comun" else zone
         team_room = "cancelaria" if zone == "comun" else f"cancelaria-{zone}"
-        board = "firul-povestii" if zone == "comun" else f"{zone}-propuneri"
+        board = "firul-povestii" if zone == "comun" else "voievodate-ghiduri"
         if what in ("team room", "live team room"):
             return {"slug": team_room}, {"topic": f"hub.live.{team_room}"} if what.startswith("live") else {}
         if what in ("message", "team message", "room report", "report to keep"):
@@ -283,7 +339,11 @@ class World:
         if what == "board":
             return {"slug": board}, {}
         if what in ("topic", "topic into itself", "hidden topic", "post", "writer of a post", "forum report"):
-            topic, post = forum.start_topic(self.db, forum.board(self.db, board), self.writes, f"Subiectul {self.n}", "<p>vorbe</p>")
+            if zone in ("principate", "republici"):  # no board of the forum's alone there yet: what is said of a proposal
+                topic = self.idea(zone)[1]
+                post = forum.post(self.db, community.opening_of(self.db, topic.id))
+            else:
+                topic, post = forum.start_topic(self.db, forum.board(self.db, board), self.writes, f"Subiectul {self.n}", "<p>vorbe</p>")
             community.open_poll(self.db, topic.id, "Da sau nu?", ["Da", "Nu"])
             if what == "hidden topic":
                 forum.moderate_topic(self.db, topic.id, "hide")
@@ -291,6 +351,29 @@ class World:
                 assert moderation.report(self.db, post.id, self.reads, "Jignire")
             named = {"topic_id": topic.id, "slug": topic.slug, "post_id": post.id, "user_id": self.writes, "kind": "forum", "item": post.id}
             return named, {"topic into itself": {"into": topic.id, **WHY}, "writer of a post": {"post": post.id, "hours": "1", **WHY}}.get(what, {})
+        if what == "shelf":
+            return {"shelf": zone}, {}
+        if what in ("proposal", "hidden proposal"):
+            p, topic = self.idea(zone)
+            if what == "hidden proposal":
+                forum.moderate_topic(self.db, topic.id, "hide")
+            return {"shelf": zone, "number": p.id}, {}
+        if what == "draft":
+            shelf = self.nest.module_state["proposals"]["shelves"][zone]
+            p = proposals.add_document(self.db, shelf, title=f"Ciorna {self.n}", form="html", body="<p>nespus</p>", question="", reviews=True, open_=True)
+            return {"shelf": zone, "number": p.id, "v": 1}, {}
+        if "problem" in what:
+            page = problem(self.app, *((n, f"Problema {n}", "Nu merge.") for n in range(1, self.n + 1)))[-1]
+            if what == "hidden problem":
+                assert self.owner.post(page + "ascunde", **WHY).status_code == 303
+            return {"game": zone, "number": int(page.rstrip("/").rsplit("/", 1)[1])}, {}
+        if what == "private report":
+            m = pairs.write(self.db, self.writes, self.reads, f"în privat {self.n}")
+            assert self.reader.post(f"/mesaje/with/{self.writes}/report/{m.id}").status_code == 200
+            with self.db.session() as s:
+                return {"shown_id": s.scalar(select(func.max(Shown.id)))}, {}
+        if what == "member":
+            return {}, {"account": self.writes}
         if what == "stopped":
             chat.mute(self.db, self.stopped[zone], 24, scope=self.scope(zone))
             moderation.mute(self.db, self.stopped[zone], 24, None, "", self.scope(zone))
@@ -371,7 +454,7 @@ def test_every_address_of_the_site_has_its_line(world):
 @pytest.mark.parametrize("road", ROADS, ids=lambda r: f"{r.line} {r.at}".strip())
 def test_each_road_opens_to_those_it_is_for_and_to_nobody_else(world, road):
     wrong = []
-    for zone in ZONES if road.at else ("",):
+    for zone in road.zones:
         for key, held in sorted(PEOPLE.items(), key=lambda x: allowed(x[1], road, zone)):  # those refused first: they change nothing
             method, path, form = world.ask(road, zone)
             r, may = asked(world.who[key], method, path, form), allowed(held, road, zone)
@@ -441,6 +524,30 @@ def test_a_list_shows_what_is_ones_own_and_no_word_of_the_rest(world, page, at, 
             assert (shown in (said if at == "stopped" else r.text)) is allowed(held, road, zone), (key, zone, r.status_code)
 
 
+def test_a_document_not_published_is_told_of_in_its_own_game_alone(world):
+    for zone in ZONES[1:]:
+        world.ask(Road("GET /", MOVE, "draft"), zone)
+        number = world.kept["draft", zone][0]["number"]
+        for key, held in PEOPLE.items():
+            r = world.who[key].c.get(f"/jocuri/{zone}/propuneri/", headers={"accept": "text/html"})
+            assert (f"/propuneri/{number}/" in r.text) is allowed(held, Road("", MOVE, "draft"), zone), (key, zone, r.status_code)
+
+
+def test_nobody_reads_the_private_messages_of_two(world):
+    """Neither the owner nor any role, on any road, but what one of the two reported."""
+    said = "vorbe numai pentru noi doi"
+    m = pairs.write(world.db, world.writes, world.reads, said)
+    with world.db.session() as s:
+        talk_of = s.scalar(select(Conversation.id).order_by(Conversation.id.desc()).limit(1))
+    for key, b in world.who.items():
+        for path in (f"/mesaje/with/{world.reads}", f"/mesaje/with/{world.writes}", f"/mesaje/with/{world.reads}/lines", f"/mesaje/with/{world.writes}/report/{m.id}",
+                     f"/mesaje/{talk_of}", "/mesaje/", "/admin/messages/", "/admin/messages/?judged=1", "/search?q=numai", "/forum/search?q=numai"):  # fmt: skip
+            r = b.c.get(path, headers={"accept": "text/html"})
+            assert said not in r.text, (key, path)
+        for number in (world.reads, world.writes):
+            assert b.c.get(f"/_nest/events?topic=messages.user.{number}").status_code in (401, 403), key
+
+
 def test_what_waits_is_counted_for_each_alone(world):
     """The number beside "Scrisori" and "Sesizări" in the menu tells of one's own places."""
     for key, held in PEOPLE.items():
@@ -450,3 +557,4 @@ def test_what_waits_is_counted_for_each_alone(world):
         roles = {role for role, _zone in held}
         assert ("Scrisori" in menu) is bool(roles & LETTERS) and ("Sesizări" in menu) is bool(roles & JUDGE), (key, menu)
         assert ("Noutăți" in menu) is bool(roles & WRITE) and ("Ce poate fiecare" in menu) is ("proprietar" in roles), (key, menu)
+        assert ("Propuneri" in menu) is bool(roles & MOVE) and ("Mesaje private" in menu) is ("Semne" in menu) is bool(roles & EVERYWHERE), (key, menu)
