@@ -1,1 +1,2 @@
-{# The header says who is signed in, on every page. #}
+{# The header says who is signed in, on every page. In the panel this stands where the menu does: the panel, and the way back. #}
+{% if in_admin %}{% include "playhub/menu.html" %}{% endif %}

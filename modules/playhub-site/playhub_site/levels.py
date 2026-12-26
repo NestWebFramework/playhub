@@ -5,7 +5,11 @@ answers for it, whatever road one comes by (Nest's rooms and forum ask it: ``pla
     members        whoever has come in, from any game
     game:<game>    those with an account of that game linked (its team too)
     team:<game>    the game's own keepers and moderators
-    team           the team of all PlayHub
+    team           PlayHub's keepers, and the moderators of the common zone
+
+A role is held everywhere (PlayHub's keeper), in the common zone (``zone:common``) or in a game's (``game:<game>``);
+what each may do is the matrix's (module.yml, auth; the module playhub-team names the people). Whoever has any role in a
+game's zone reads its players' places.
 
 A place not in the table is the team's; a level not known stops the start. A game nobody can play yet has no
 players: its players' places stand at ``members`` until it opens, and say so. A place's level is noted once it is
@@ -31,6 +35,7 @@ from nest_vouch import identities
 from nest.host import HostError
 
 log = logging.getLogger("playhub")
+COMMON = "zone:common"  # the scope of a role held in the common places
 Text = dict[str, str]
 
 PUBLIC: Text = {"ro": "Public", "en": "Public"}
@@ -53,6 +58,11 @@ def spread(rows: Any, games: list[dict[str, Any]]) -> list[dict[str, Any]]:
             elif r.get("when") != "playable" or g.get("playable"):
                 out.append({**r, **{k: r[k].replace("{game}", g["slug"]) for k in ("at", "level")}, "game": g["slug"]})
     return out
+
+
+def scope_of(zone: str) -> str:
+    """The scope a role is held in for a zone: a game's slug, or "" for the common places."""
+    return f"game:{zone}" if zone else COMMON
 
 
 def holds(wide: str, narrow: str) -> bool:
@@ -150,10 +160,12 @@ class Levels:
             return False
         if kind == "members" or user.can("hub.team"):
             return True
-        if slug and user.can_in(f"game:{slug}", "hub.team"):
+        if user.can_in(scope_of(slug), "hub.team"):
             return True
         if kind != "game":
             return False
+        if user.can_in(scope_of(slug), "hub.announce"):  # its editors
+            return True
         key = ("playhub.played", user.id)
         if key not in memo:
             memo[key] = self.played(user.id)
@@ -167,14 +179,15 @@ class Levels:
         level, zone = self.level(place), self.zone(place)
         right = "forum.moderate" if place.startswith("forum:") else "chat.moderate"
         everywhere = user is not None and user.can(right)
-        judge = everywhere or bool(zone and user is not None and user.can_in(f"game:{zone}", right))
+        judge = everywhere or (user is not None and user.can_in(scope_of(zone), right))
         team_writes = self.places.get(place, {}).get("write") == "team"
         kind = level.partition(":")[0]
         return {
             "read": True,
-            "write": user is not None and (not team_writes or user.can("hub.announce")),
+            "write": user is not None and (not team_writes or user.can_in(scope_of(zone), "hub.announce")),
             "judge": judge,
-            "scope": "" if everywhere or not zone else f"game:{zone}",
+            # a word given in a game's zone holds there alone, whoever gives it; in the common one, everywhere if they may
+            "scope": "" if everywhere and not zone else scope_of(zone),
             "held": self.held(user.id, zone, memo) if user is not None else None,
             "kind": kind,
             "open": kind == "public",
@@ -208,9 +221,8 @@ class Levels:
         was given in the rooms or in the forum."""
         key = ("playhub.held", user_id, zone)
         if key not in memo:
-            ends = [f(self._db, user_id) for f in (chat.muted_until, moderation.muted_until)]
-            if zone:
-                ends += [f(self._db, user_id, scope=f"game:{zone}") for f in (chat.muted_until, moderation.muted_until)]
+            asked = (chat.muted_until, moderation.muted_until)
+            ends = [f(self._db, user_id, scope=scope) for scope in ("", scope_of(zone)) for f in asked]
             memo[key] = max((x for x in ends if x is not None), default=None)
         return memo[key]
 

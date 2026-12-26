@@ -1,9 +1,9 @@
 """The pages: / · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /eu (one's own), with its marks and
 its two deletions.
 
-What one wrote goes from the rooms, the forum and the words the audit log kept; the account with all of it. An
-account kept from writing for a while may delete its words, but itself only once that has passed: a new sign-in
-would begin afresh."""
+What one wrote goes from the rooms, the forum, the messages sent to us with one's name and the words the audit log
+kept; the account with all of it. An account kept from writing for a while may delete its words, but itself only once
+that has passed: a new sign-in would begin afresh."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from nest_auth import CurrentUser, erase_words, remove_account, require_user
+from nest_contact import erase as erase_letters
 from nest_db import Database
 from nest_forum import erase as erase_posts
 from nest_hub import erase as erase_messages
@@ -99,8 +100,13 @@ def judged_by(nest: Any, user_id: int) -> datetime | None:
 
 
 def _own(user: CurrentUser) -> bool:
-    """Whether the account is a player's: the team's are looked after in the admin panel."""
-    return not user.staff and not user.roles
+    """Whether the account is a player's (a helper's too): the owner's is looked after in the admin panel."""
+    return not user.staff and "admin" not in user.roles
+
+
+def _helps(user: CurrentUser) -> bool:
+    """Whether they have a role in the team: it is left first, before the account goes."""
+    return bool(user.roles or user.scoped)
 
 
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:
@@ -110,7 +116,7 @@ def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: 
         for zone, until in sorted(held(db, levels, user.id), key=lambda x: x[1])
     ]
     waits = judged_by(request.app.state.nest, user.id)
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), stops=stops, error=error,
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), helps=_helps(user), stops=stops, error=error,
                   waits=waits.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m") if waits else "")
     page.headers["Cache-Control"] = "no-store"
     return page
@@ -136,6 +142,7 @@ def _erase(request: Request, db: Any, user_id: int) -> None:
     erase_messages(request, user_id)
     erase_posts(request, user_id)
     erase_proposals(request, user_id)  # (after the forum: what is left of their topics)
+    erase_letters(request, user_id)
     erase_words(db, user_id)
 
 
@@ -160,6 +167,8 @@ async def delete_account(
         raise HTTPException(403)
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
+    if _helps(user):
+        return await run_in_threadpool(_me, request, db, user, 409)
     if await run_in_threadpool(held, db, module_state(request, "playhub-site")["levels"], user.id) or (
         await run_in_threadpool(judged_by, request.app.state.nest, user.id)
     ):

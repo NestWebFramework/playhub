@@ -1,0 +1,452 @@
+"""Who opens what: every address of the site, for every role in every zone. The table below was written from what was approved
+(the drawings' "Ce poate fiecare"), not from the code: each line is allowed to some and, to the others, not there (404 in the
+panel and for a place they may not read; 403 for an act on what they do read). An address of the application with no line here
+fails, so that whoever adds one says who it is for."""
+
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+
+import nest_admin.settings
+import nest_auth.web
+import nest_contact.web
+import pytest
+from conftest import PANEL_PASSWORD, Browser, make, seeded
+from nest_auth import entrust, let_enrol
+from nest_chat import service as chat
+from nest_contact.models import Message
+from nest_forum import community, moderation
+from nest_forum import service as forum
+from test_team import BUSY, words
+
+PANEL = "/admin/playhub-team"
+ZONES = ("comun", "voievodate", "principate", "republici")
+ALL = "*"
+STOPPED = {"comun": "Oprea", "voievodate": "Vlaicu", "principate": "Pahomie", "republici": "Romulus"}  # who may not write there
+# --- who there is: the roles as they are given, each in every zone it may be held in ---------------------------------
+PEOPLE = {
+    "vizitator": None,
+    "membru": set(),
+    "proprietar": {("proprietar", ALL)},
+    "ingrijitor": {("ingrijitor", ALL)},
+    **{f"ingrijitor-joc la {z}": {("ingrijitor-joc", z)} for z in ZONES[1:]},
+    **{f"moderator la {z}": {("moderator", z)} for z in ZONES},
+    **{f"redactor la {z}": {("redactor", z)} for z in ZONES},
+    "moderator la voievodate, redactor la principate": {("moderator", "voievodate"), ("redactor", "principate")},
+    "ingrijitor, panoul nedeschis": set(),  # a role, but not the panel's own step on this device: a member's rights
+}
+ASLEEP = "ingrijitor, panoul nedeschis"
+IN_AUTH = {"ingrijitor": "keeper", "ingrijitor-joc": "keeper", "moderator": "moderator", "redactor": "editor"}
+
+# --- what each role may ------------------------------------------------------------------------------------------------
+NOBODY: set[str] = set()
+OWNER = {"proprietar"}
+EVERYWHERE = OWNER | {"ingrijitor"}  # what is asked of all of PlayHub at once
+LETTERS = EVERYWHERE | {"ingrijitor-joc"}  # what is written to us from Scrie-ne
+JUDGE = LETTERS | {"moderator"}  # reports, hiding, stopping, the team's rooms
+WRITE = LETTERS | {"redactor"}  # news
+TEAM = JUDGE | WRITE
+
+
+@dataclass(frozen=True)
+class Road:
+    line: str  # METHOD /the/address/{as}/{the:code} says it
+    who: set[str]
+    at: str = ""  # what is asked for, one made in each zone (World.make); "": nothing of a zone
+    form: dict = field(default_factory=dict)  # a form not whole does nothing: allowed is then a 400, and all may be asked in turn
+    used: bool = False  # what was asked for is spent once it was allowed
+    seen: bool = False  # what it is about is read by every member: the act alone is refused, with 403
+
+
+WHY = {"why": "regula 1"}
+ROADS = [
+    Road("GET /admin/", TEAM),
+    Road("GET /cont/panel", TEAM),
+    # the reports, those stopped, the history
+    Road("GET /admin/playhub-team/", TEAM),  # who answers no reports is led to their news
+    Road("GET /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "room report"),
+    Road("GET /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "forum report"),
+    Road("POST /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "room report"),
+    Road("POST /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "room report", {"what": "hide", **WHY}, used=True),
+    Road("POST /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "room report", {"what": "stop", "hours": "24", **WHY}, used=True),
+    Road("POST /admin/playhub-team/sesizari/{kind}/{item:int}", JUDGE, "forum report", {"what": "nothing"}, used=True),
+    Road("GET /admin/playhub-team/opriti", JUDGE),
+    Road("POST /admin/playhub-team/opriti/{user_id:int}", JUDGE, "stopped", WHY, used=True),
+    Road("GET /admin/playhub-team/istoric", TEAM),
+    # the news
+    Road("GET /admin/playhub-team/noutati", WRITE),
+    Road("GET /admin/playhub-team/noutati/nou", WRITE),
+    Road("POST /admin/playhub-team/noutati/nou", WRITE, "zone"),
+    Road("GET /admin/playhub-team/noutati/{number:int}", WRITE, "news"),
+    Road("POST /admin/playhub-team/noutati/{number:int}", WRITE, "news", {"title": ""}),
+    Road("POST /admin/playhub-team/noutati/{number:int}/scoate", WRITE, "news", used=True),
+    # the people of the team
+    Road("GET /admin/playhub-team/drepturi", OWNER),
+    Road("GET /admin/playhub-team/echipa", OWNER),
+    Road("GET /admin/playhub-team/echipa/numeste", OWNER),
+    Road("POST /admin/playhub-team/echipa/numeste", OWNER),
+    Road("GET /admin/playhub-team/echipa/{user_id:int}", OWNER, "helper"),
+    Road("POST /admin/playhub-team/echipa/{user_id:int}", OWNER, "helper"),
+    Road("POST /admin/playhub-team/echipa/{user_id:int}/retrage", OWNER, "called", used=True),
+    Road("POST /admin/playhub-team/echipa/{user_id:int}/din-nou", OWNER, "helper"),
+    Road("POST /admin/playhub-team/echipa/{user_id:int}/scoate", OWNER, "helper", used=True),
+    # the letters from Scrie-ne
+    Road("GET /admin/contact/", LETTERS),
+    Road("GET /admin/contact/{message_id:int}", LETTERS, "letter"),
+    Road("POST /admin/contact/{message_id:int}/status", LETTERS, "letter", {"status": "delete"}, used=True),
+    Road("GET /admin/contact/{message_id:int}", OWNER, "private letter"),
+    Road("POST /admin/contact/{message_id:int}/status", OWNER, "private letter", {"status": "delete"}, used=True),
+    Road("GET /admin/contact/{message_id:int}/photos/{photo_id:int}", NOBODY, "letter"),  # the form takes none
+    Road("POST /admin/contact/{message_id:int}/photos/{photo_id:int}", NOBODY, "letter"),
+    # the chat's own page of the panel: it leads to the reports, and asks what they ask
+    Road("GET /admin/chat/", EVERYWHERE),
+    Road("POST /admin/chat/{message_id:int}", EVERYWHERE, "room report", {"do": "keep"}, used=True),
+    Road("POST /admin/chat/mute/{message_id:int}", EVERYWHERE, "room report", {"hours": "1"}),
+    Road("POST /admin/chat/unmute/{user_id:int}", EVERYWHERE, "stopped"),
+    # in the rooms
+    Road("GET /discutii/{slug}", JUDGE, "team room"),
+    Road("GET /discutii/{slug}/lines", JUDGE, "team room"),
+    Road("POST /discutii/{slug}", JUDGE, "team room", {"body": "între noi"}),
+    Road("POST /discutii/{slug}/read", JUDGE, "team room", {"upto": "1"}),
+    Road("GET /_nest/events", JUDGE, "live team room"),
+    Road("GET /discutii/{slug}/m/{message_id:int}", JUDGE, "team message"),
+    Road("POST /discutii/{slug}/m/{message_id:int}", JUDGE, "team message", {"do": "hide", **WHY}, used=True),
+    Road("POST /discutii/{slug}/m/{message_id:int}", JUDGE, "message", {"do": "hide", **WHY}, used=True, seen=True),
+    Road("POST /discutii/{slug}/m/{message_id:int}", JUDGE, "message", {"do": "mute", "hours": "1", **WHY}, seen=True),
+    Road("GET /discutii/reports", JUDGE),
+    Road("POST /discutii/reports", JUDGE, "report to keep", used=True),
+    # on the forum
+    Road("GET /forum/reports", JUDGE),
+    Road("POST /forum/reports/{post_id:int}/keep", JUDGE, "post", seen=True),
+    Road("POST /forum/{slug}/boards", OWNER, "board", seen=True),
+    Road("GET /forum/t/{topic_id:int}/{slug}", JUDGE, "hidden topic"),
+    Road("GET /forum/t/{topic_id:int}", JUDGE, "hidden topic"),
+    Road("GET /forum/api/t/{topic_id:int}", JUDGE, "hidden topic"),
+    Road("POST /forum/t/{topic_id:int}/moderate", JUDGE, "topic", {"action": "hide", **WHY}, used=True, seen=True),
+    Road("POST /forum/t/{topic_id:int}/status", JUDGE, "topic", seen=True),
+    Road("POST /forum/t/{topic_id:int}/move", JUDGE, "topic", seen=True),
+    Road("POST /forum/t/{topic_id:int}/merge", JUDGE, "topic into itself", seen=True),
+    Road("POST /forum/t/{topic_id:int}/poll", JUDGE, "topic", seen=True),
+    Road("GET /forum/t/{topic_id:int}/poll/edit", JUDGE, "topic", seen=True),
+    Road("POST /forum/t/{topic_id:int}/poll/edit", JUDGE, "topic", seen=True),
+    Road("GET /forum/p/{post_id:int}/edit", JUDGE, "post"),
+    Road("POST /forum/p/{post_id:int}/edit", JUDGE, "post", {"body": ""}),
+    Road("GET /forum/p/{post_id:int}/history", JUDGE, "post", seen=True),
+    Road("POST /forum/p/{post_id:int}/hide", JUDGE, "post", {"hidden": "1", **WHY}, used=True, seen=True),
+    Road("POST /forum/u/{user_id:int}/mute", JUDGE, "writer of a post", seen=True),
+    Road("POST /forum/u/{user_id:int}/unmute", JUDGE, "stopped", used=True, seen=True),
+]
+
+# The other pages of the panel, of Nest and its modules: the owner's alone.
+OWNERS = """
+GET /admin/settings | GET /admin/settings/themes | GET+POST /admin/settings/{owner} | GET /admin/modules | GET /admin/modules/registry
+GET /admin/modules/_change | POST /admin/modules/update-all | POST /admin/modules/add | POST /admin/modules/{name}/place-menu
+GET /admin/modules/{name} | POST /admin/modules/{name}/version | POST /admin/modules/{name}/migrate | POST /admin/modules/{name}/{action}
+GET /admin/themes/regions | POST /admin/themes/regions/add | POST /admin/themes/regions/{region}/{index:int} | GET /admin/themes
+POST /admin/themes/{name}/use | GET /admin/themes/{name}/preview | GET+POST /admin/languages | GET+POST /admin/content/menus
+GET+POST /admin/content/menus/{menu_id:int} | POST /admin/content/menus/{menu_id:int}/items | POST /admin/content/menus/items/{item_id:int}
+POST /admin/content/menus/items/{item_id:int}/move | POST /admin/content/menus/items/{item_id:int}/delete | GET /admin/content/
+GET /admin/content/media.json | POST /admin/content/media | GET /admin/content/taxonomies/{taxonomy}
+GET+POST /admin/content/taxonomies/{taxonomy}/{term_id:int} | POST /admin/content/taxonomies/{taxonomy}/new
+POST /admin/content/taxonomies/{taxonomy}/{term_id:int}/delete | GET /admin/content/entries/{entry_id:int} | GET /admin/content/terms/{term_id:int}
+GET /admin/content/{type_name} | GET+POST /admin/content/{type_name}/new | GET+POST /admin/content/{type_name}/{entry_id:int}
+GET /admin/content/{type_name}/{entry_id:int}/versions/{revision_id:int}
+POST /admin/content/{type_name}/{entry_id:int}/versions/{revision_id:int}/restore | GET /admin/content/{type_name}/trash
+POST /admin/content/{type_name}/{entry_id:int}/untrash | POST /admin/content/{type_name}/{entry_id:int}/purge
+POST /admin/content/{type_name}/trash/empty | POST /admin/content/{type_name}/{entry_id:int}/delete | GET /admin/forum/ | POST /admin/forum/boards
+GET+POST /admin/forum/boards/{slug} | POST /admin/forum/boards/{slug}/moderators | POST /admin/forum/boards/{slug}/archive
+GET+POST /admin/forum/boards/{slug}/delete | POST /admin/forum/topics/{topic_id:int}/archive | GET+POST /admin/forum/topics/{topic_id:int}/delete
+GET /admin/releases/ | POST /admin/releases/read | GET /admin/translations/ | GET+POST /admin/translations/{subject}/{owner_id}
+GET /admin/translations/export | POST /admin/translations/import | POST /admin/seo/suggest | GET /admin/seo/ | POST /admin/seo/propose
+GET /admin/seo/batch | POST /admin/seo/batch/preview | POST /admin/seo/batch/apply | POST /admin/seo/batch/undo | GET /admin/auth/
+GET+POST /admin/auth/{user_id:int} | POST /admin/auth/{user_id:int}/sign-out | GET /admin/auth/team | GET+POST /admin/auth/new
+POST /admin/auth/{user_id:int}/link | POST /admin/auth/{user_id:int}/staff | GET+POST /admin/auth/matrix | POST /admin/auth/{user_id:int}/grant
+POST /admin/auth/{user_id:int}/grant/{grant_id:int}/delete | GET /admin/auth/audit | POST /admin/auth/audit.csv
+"""
+
+# What is anybody's, or a member's with their own things: no role gives any of it (the first: one's own look back as it was). Who reads which place by these: test_zones.py;
+# the invitation, and the way into the panel: test_team.py.
+THEIRS = """
+GET /admin/themes/preview/stop
+GET /assets/_bundle/{kind}.css | GET /healthz | GET /_nest/health | GET+POST /_nest/language | GET+POST /cont/login | GET+POST /cont/password
+POST /cont/logout | GET /cont/account | POST /cont/account/name | POST /cont/account/password | POST /cont/account/sessions | GET+POST /cont/register
+GET /cont/handoff | POST /cont/panel | POST /cont/panel/password | GET+POST /scrie-ne/ | GET /forum/recent | GET /forum/search
+GET /forum/p/{post_id:int} | POST /forum/read | POST /forum/{slug}/read | GET /forum/ | GET /forum/{slug}/ | GET+POST /forum/{slug}/new
+POST /forum/t/{topic_id:int}/reply | POST /forum/p/{post_id:int}/report | POST /forum/t/{topic_id:int}/follow | POST /forum/{slug}/follow
+GET+POST /forum/notices | GET+POST /forum/settings | POST /forum/push | POST /forum/p/{post_id:int}/thanks | POST /forum/t/{topic_id:int}/support
+POST /forum/t/{topic_id:int}/vote | GET /forum/u/{user_id:int} | GET /forum/api/b/{slug} | POST /forum/api/t/{topic_id:int}/reply
+POST /forum/api/b/{slug}/new | POST /forum/api/p/{post_id:int}/thanks | GET /discutii/ | GET+POST /discutii/blocked | GET /chei/ | GET /chei
+GET+POST /chei/cheie | POST /chei/nou | GET /chei/cont | POST /chei/cont/date | GET+POST /chei/cont/sterge | GET+POST /chei/invitatie
+POST /chei/cheie/noua.json | POST /chei/cheie/oprire | POST /chei/cheie/salvata.json | POST /chei/cheie/salvata | POST /chei/dispozitive/iesire-toate
+POST /chei/acces/inregistrare/optiuni | POST /chei/acces/inregistrare | GET+POST /chei/acces | POST /chei/acces/optiuni
+POST /chei/acces/panou/optiuni | POST /chei/acces/panou | GET /manifest.webmanifest | GET /sw.js | GET /offline | GET /.well-known/assetlinks.json
+GET /_releases/{name:path} | GET /media/{key:path} | GET /feed/ | GET /feed | GET /search | GET /sitemap.xml | GET /robots.txt | GET+POST /intra/ask
+GET /intra/ | GET /intra | GET /intra/start/{slug} | GET /intra/back | GET+POST /intra/name | GET+POST /intra/have | GET+POST /intra/link
+GET /intra/linked | POST /intra/unlink | GET / | GET /jocuri/ | GET /jocuri/{slug}/ | GET /jocuri/{slug}/noutati/ | GET /noutati/ | GET /eu
+POST /eu/semne | POST /eu/scrise | POST /eu/cont | GET+POST /eu/chemare | POST /eu/echipa/iesire
+"""
+
+# By a token of the server's, whoever is signed in.
+BY_TOKEN = """
+GET /_agent/v1/status | GET /_agent/v1/events | GET /_agent/v1/check | GET /_agent/v1/actions | POST /_agent/v1/actions/{name}
+GET /_agent/v1/backups | GET /_agent/v1/backups/{name} | GET /_agent/v1/
+"""
+
+
+def lines(text):
+    """"GET+POST /a | GET /b" as {"GET /a", "POST /a", "GET /b"}."""
+    pairs = [x.strip().split(" ", 1) for x in text.replace("\n", " | ").split(" | ") if x.strip()]
+    return {f"{method} {path}" for methods, path in pairs for method in methods.split("+")}
+
+
+def routes(found):
+    """The application's routes, those of its modules too, as they are asked for."""
+    for r in found:
+        if hasattr(r, "effective_candidates"):
+            yield from routes(r.effective_candidates())
+        elif getattr(r, "methods", None):
+            yield from (f"{m} {r.path}" for m in r.methods if m != "HEAD")
+        else:
+            assert r.path.startswith("/assets/"), r.path  # the files of the look
+
+
+class World:
+    """The site with somebody of each kind, and what they ask for: made in a zone when first asked, again once used up."""
+
+    def __init__(self, tmp):
+        self.app = seeded(make(tmp, **BUSY))
+        self.nest = self.app.state.nest
+        self.db = self.nest.bindings.get("nest.db")
+        self.kept, self.n = {}, 0
+        self.letters = iter("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        self.writer, self.reader = self.member("Scriitorul"), self.member("Cititorul")
+        self.writes, self.reads = self.writer.me(), self.reader.me()
+        self.who = {key: self.person(n, key, held) for n, (key, held) in enumerate(PEOPLE.items())}
+        self.owner = self.who["proprietar"]
+        self.stopped = {z: self.member(STOPPED[z]).me() for z in ZONES}
+
+    def member(self, name):
+        b = Browser(self.app).player(next(self.letters), name)
+        b.name = name
+        return b
+
+    def person(self, n, key, held):
+        if held is None:
+            return Browser(self.app)
+        if key == "proprietar":
+            return Browser(self.app).team(name="Paznicul")
+        b = self.member(f"Omul {n}")
+        if key == ASLEEP:
+            held = {("ingrijitor", ALL)}
+        if held:
+            self.give(b.me(), held)
+            if key != ASLEEP:
+                let_enrol(self.db, b.c.cookies["nest_session"])
+                assert b.post("/cont/panel/password", new=PANEL_PASSWORD, again=PANEL_PASSWORD).status_code == 303
+        return b
+
+    def give(self, number, held):
+        entrust(self.nest, self.db, number, {(IN_AUTH[role], "" if zone == ALL else self.scope(zone)) for role, zone in held})
+
+    @staticmethod
+    def scope(zone):
+        return "zone:common" if zone == "comun" else f"game:{zone}"
+
+    def ask(self, road, zone):
+        """The address and the form for what the road is about, in this zone."""
+        method, path = road.line.split(" ", 1)
+        if road.at and (road.at, zone) not in self.kept:
+            self.n += 1
+            self.kept[road.at, zone] = self.make(road.at, zone)
+        named, form = self.kept[road.at, zone] if road.at else ({}, {})
+        for name, value in named.items():
+            path = re.sub(rf"{{{name}(:int)?}}", str(value), path)
+        assert "{" not in path, path
+        return method, path + (f"?topic={form['topic']}" if road.at.startswith("live") else ""), {**form, **road.form}
+
+    def make(self, what, zone):
+        """({a parameter of the address: its value}, {a field of the form: its value})."""
+        room = "taverna" if zone == "comun" else zone
+        team_room = "cancelaria" if zone == "comun" else f"cancelaria-{zone}"
+        board = "firul-povestii" if zone == "comun" else f"{zone}-propuneri"
+        if what in ("team room", "live team room"):
+            return {"slug": team_room}, {"topic": f"hub.live.{team_room}"} if what.startswith("live") else {}
+        if what in ("message", "team message", "room report", "report to keep"):
+            slug = team_room if what == "team message" else room
+            for scope in ("", self.scope(zone)):  # stopped for the one before
+                chat.unmute(self.db, self.writes, scope)
+            number = chat.say(self.db, f"hub.{slug}", f"u{self.writes}", "Scriitorul", f"vorba {self.n}", user_id=self.writes, limits=chat.Limits(per_minute=9999))["id"]
+            if "message" in what:
+                return {"slug": slug, "message_id": number}, {}
+            assert chat.report(self.db, number, self.reads, "Jignire")
+            return {"kind": "room", "item": number, "message_id": number}, {"keep": number} if what == "report to keep" else {}
+        if what == "board":
+            return {"slug": board}, {}
+        if what in ("topic", "topic into itself", "hidden topic", "post", "writer of a post", "forum report"):
+            topic, post = forum.start_topic(self.db, forum.board(self.db, board), self.writes, f"Subiectul {self.n}", "<p>vorbe</p>")
+            community.open_poll(self.db, topic.id, "Da sau nu?", ["Da", "Nu"])
+            if what == "hidden topic":
+                forum.moderate_topic(self.db, topic.id, "hide")
+            if what == "forum report":
+                assert moderation.report(self.db, post.id, self.reads, "Jignire")
+            named = {"topic_id": topic.id, "slug": topic.slug, "post_id": post.id, "user_id": self.writes, "kind": "forum", "item": post.id}
+            return named, {"topic into itself": {"into": topic.id, **WHY}, "writer of a post": {"post": post.id, "hours": "1", **WHY}}.get(what, {})
+        if what == "stopped":
+            chat.mute(self.db, self.stopped[zone], 24, scope=self.scope(zone))
+            moderation.mute(self.db, self.stopped[zone], 24, None, "", self.scope(zone))
+            return {"user_id": self.stopped[zone]}, {"scope": self.scope(zone)}
+        if what in ("letter", "private letter"):
+            topic = {"comun": "playhub"}.get(zone, zone) if what == "letter" else ("ajut" if zone == "comun" else "datele-mele")
+            with self.db.session() as s, s.begin():
+                s.add(m := Message(topic=topic, body=f"{what} {self.n}, {zone}", name="", email=""))
+                s.flush()
+                return {"message_id": m.id, "photo_id": 1}, {}
+        zone_field = {"zone": "" if zone == "comun" else zone}
+        if what == "zone":
+            return {}, zone_field
+        if what == "news":
+            said = {"title": f"Vestea {self.n}", "body": "Un rând.", **zone_field}
+            assert self.owner.post(f"{PANEL}/noutati/nou", **said).status_code == 303
+            newest = max(int(x) for x in re.findall(r"/noutati/(\d+)", self.owner.get(f"{PANEL}/noutati").text))
+            return {"number": newest}, zone_field
+        assert what in ("helper", "called"), what
+        name = f"Ajutorul {(what, zone)}"
+        if name not in self.kept:
+            self.kept[name] = self.member(f"Ajutorul {len(self.kept)}")
+        number = self.kept[name].me()
+        if what == "helper":
+            self.give(number, {("moderator", zone)})
+        else:
+            called = self.owner.post(f"{PANEL}/echipa/numeste", nume=self.kept[name].name, role="moderator", where=[zone])
+            assert called.status_code == 303, words(called.text)[-400:]
+        return {"user_id": number}, {}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    w = World(tmp_path_factory.mktemp("access"))
+    w.nest.broker.stream = lambda request, names: iter(("",))  # let to follow, a live page would never end
+    return w
+
+
+def allowed(held, road, zone):
+    return any(role in road.who and (not road.at or where in (ALL, zone)) for role, where in held or ())
+
+
+def asked(b, method, path, form):
+    if method == "GET":
+        return b.c.get(path, headers={"accept": "application/json" if "/api/" in path or "/lines" in path else "text/html"})
+    return b.post(path, **form)
+
+
+def refused(key, r, road=None, panel=False):
+    """Whether it was refused as it should be to this one."""
+    away = r.headers.get("location", "")
+    if road is not None and road.at.startswith("live"):  # a script asks: nobody is sent anywhere
+        return r.status_code == 403
+    if key == "vizitator":  # to nobody known: come in first
+        return r.status_code in (401, 404) or (r.status_code == 303 and away.startswith(("/cont/login", "/intra/")))
+    if key == ASLEEP and panel:  # their role is theirs, on this device the panel is shut
+        return r.status_code == 401 or (r.status_code == 303 and away.startswith("/cont/panel?"))
+    return r.status_code == (403 if road is not None and road.seen else 404)
+
+
+def opened(r):
+    """Whether it did what was asked, or said what is wrong with the form: anything but a refusal."""
+    away = r.headers.get("location", "")
+    return r.status_code in (200, 301, 303, 400) and not away.startswith(("/cont/", "/intra/"))
+
+
+def test_every_address_of_the_site_has_its_line(world):
+    said = Counter({r.line for r in ROADS})
+    for text in (OWNERS, THEIRS, BY_TOKEN):
+        said.update(lines(text))
+    assert not [line for line, n in said.items() if n > 1], "written in two places"
+    there = set(routes(world.app.routes))
+    assert len(there) > 250
+    assert not there - set(said), "say in this file who these are for"
+    assert not set(said) - there, "these are no more"
+
+
+@pytest.mark.parametrize("road", ROADS, ids=lambda r: f"{r.line} {r.at}".strip())
+def test_each_road_opens_to_those_it_is_for_and_to_nobody_else(world, road):
+    wrong = []
+    for zone in ZONES if road.at else ("",):
+        for key, held in sorted(PEOPLE.items(), key=lambda x: allowed(x[1], road, zone)):  # those refused first: they change nothing
+            method, path, form = world.ask(road, zone)
+            r, may = asked(world.who[key], method, path, form), allowed(held, road, zone)
+            if key == ASLEEP and road.line == "GET /cont/panel":
+                may = True  # there they open it
+            if not (opened(r) if may else refused(key, r, road, path.startswith("/admin"))):
+                wrong.append(f"{key}, {zone or 'oriunde'}: {'allowed' if may else 'refused'} was expected, {r.status_code} {r.headers.get('location', '')} came")
+            if may and road.used:
+                world.kept.pop((road.at, zone), None)
+    assert not wrong, "\n".join(wrong)
+
+
+def test_the_other_pages_of_the_panel_are_the_owners(world, monkeypatch):
+    """Each is refused for the role, not because nothing stands at a made up number: auth's own refusal is counted."""
+    told, real = [], nest_auth.web.not_theirs
+
+    def counted(request):
+        told.append(request.url.path)
+        return real(request)
+
+    for module in (nest_auth.web, nest_admin.settings, nest_contact.web):
+        monkeypatch.setattr(module, "not_theirs", counted)
+    wrong = []
+    for line in sorted(lines(OWNERS)):
+        method, path = line.split(" ", 1)
+        plain = "{" not in path
+        path = re.sub(r"{\w+}", "none", re.sub(r"{\w+:int}", "999999", path))
+        for key, held in PEOPLE.items():
+            if key == "proprietar":
+                if method == "GET" and plain and path not in ("/admin/modules/registry", "/admin/modules/_change"):  # (asks another site; needs what to change)
+                    r = asked(world.owner, method, path, {})
+                    if not opened(r):
+                        wrong.append(f"{line}, {key}: {r.status_code}")
+                continue
+            before = len(told)
+            r = asked(world.who[key], method, path, {})
+            if not refused(key, r, panel=True) or (held and len(told) == before):
+                wrong.append(f"{line}, {key}: {r.status_code}, {'refused for the role' if len(told) > before else 'not by the role'}")
+    assert not wrong, "\n".join(wrong)
+
+
+def test_the_servers_own_addresses_open_to_nobody_signed_in(world):
+    for line in lines(BY_TOKEN):
+        method, path = line.split(" ", 1)
+        for key, b in world.who.items():
+            r = asked(b, method, path.replace("{name}", "none"), {})
+            assert r.status_code in (401, 403, 404, 429), (line, key, r.status_code)
+
+
+@pytest.mark.parametrize(("page", "at", "who"), [
+    (f"{PANEL}/", "room report", JUDGE), (f"{PANEL}/", "forum report", JUDGE), (f"{PANEL}/opriti", "stopped", JUDGE),
+    (f"{PANEL}/noutati", "news", WRITE), ("/admin/contact/", "letter", LETTERS), ("/admin/contact/", "private letter", OWNER),
+])  # fmt: skip
+def test_a_list_shows_what_is_ones_own_and_no_word_of_the_rest(world, page, at, who):
+    road = Road(f"GET {page}", who, at)
+    for zone in ZONES:
+        world.ask(road, zone)
+    for key, held in PEOPLE.items():
+        if not held:
+            continue
+        r = world.who[key].c.get(page, headers={"accept": "text/html"})
+        said = words(r.text) if r.status_code == 200 else ""
+        for zone in ZONES:
+            named = world.kept[at, zone][0]
+            shown = {"room report": f"/sesizari/room/{named.get('item')}\"", "forum report": f"/sesizari/forum/{named.get('item')}\"",
+                     "news": f"/noutati/{named.get('number')}\"", "stopped": STOPPED[zone]}.get(at, f'/contact/{named.get("message_id")}"')  # fmt: skip
+            assert (shown in (said if at == "stopped" else r.text)) is allowed(held, road, zone), (key, zone, r.status_code)
+
+
+def test_what_waits_is_counted_for_each_alone(world):
+    """The number beside "Scrisori" and "Sesizări" in the menu tells of one's own places."""
+    for key, held in PEOPLE.items():
+        if not held:
+            continue
+        menu = words(re.search(r'(?s)<nav class="admin-nav".*?</nav>', world.who[key].get("/admin/").text)[0])
+        roles = {role for role, _zone in held}
+        assert ("Scrisori" in menu) is bool(roles & LETTERS) and ("Sesizări" in menu) is bool(roles & JUDGE), (key, menu)
+        assert ("Noutăți" in menu) is bool(roles & WRITE) and ("Ce poate fiecare" in menu) is ("proprietar" in roles), (key, menu)

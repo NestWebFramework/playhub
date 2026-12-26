@@ -23,13 +23,14 @@ requires:
   interfaces: [nest.db, nest.search]
 
 deps:
-  auth: ">=0.12.6,<1"
+  auth: ">=0.13,<1"
   avatars: ">=0.1,<1"
-  chat: ">=0.4,<1"
+  chat: ">=0.5,<1"
+  contact: ">=0.5,<1"
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
-  forum: ">=0.12,<1"
-  hub: ">=0.1,<1"
+  forum: ">=0.13,<1"
+  hub: ">=0.2,<1"
   messages: ">=0.10,<1"
   proposals: ">=0.1,<1"
   releases: ">=0.1,<1"
@@ -40,6 +41,11 @@ db:
   metadata: "playhub_site.models:Base"
 
 settings:
+  responsible:
+    type: str
+    default: ""
+    label: Who answers for PlayHub
+    description: "The person or the company that answers for the site and the data in it, said at the end of the privacy page. Empty: the page does not say it, and the panel's first page reminds of it. In the server's environment: NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE."
   address:
     type: str
     default: "https://playhub.ro"

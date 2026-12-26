@@ -13,6 +13,7 @@ guide.json                 the guide's pages, for the cards in the rooms (tools/
 modules/playhub-look/      the look: the frame, the band, the fonts, the pictures, the pages coming in
 modules/playhub-site/      who reads each place (levels.py), home, the games' zones, news, one's own page
 modules/playhub-issues/     what does not work in a game, told from the game: read from its worlds, shown to its players
+modules/playhub-team/      the team: the roles, calling somebody, the reports, people stopped, news, the history (its pages in the panel)
 static/site.css            the rooms, the forum and the news in the site's look
 site/ro, site/en           the first texts (pages, news), put in place once, at the first start
 ```
@@ -60,8 +61,18 @@ mended in a version, and what the release names (`issues: [7]` in the portal's f
 mended while the game still has it open. A report that is an idea goes to the proposals instead, with the team's answers.
 
 After the first start the texts, the news and the boards are the team's, in the admin panel (`/admin`): the files in
-`site/` are not read again, but for a page still marked as a draft that nobody has changed. **The house rules and the privacy page are drafts**, and say so at their top, until the
-one who answers for PlayHub has read them, added an address to write to, and taken the note away.
+`site/` are not read again. **The house rules and the privacy page** are the approved texts. A site begun with their drafts gets
+them by itself at the next start, in both languages, if nobody had changed the draft in the panel; the log says so. One whose
+team had changed it: copy the text of `site/ro/pagina/` and `site/en/pagina/` into the page in the panel, or delete the page there,
+take `"pagina"` out of the workspace's `playhub-site.json` and start again. The last line of the privacy page, who answers for
+PlayHub, is a setting (`responsible` in `module.yml`, or the server's `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE`); left empty, the page does not
+say it, and the panel's first page and the log remind of it.
+
+**Scrie-ne** (`/scrie-ne/`) is Nest's contact form, for a visitor, a member, and one kept from writing. What it is about says
+who reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's keeper; that and *PlayHub*,
+PlayHub's keeper; *Datele mele* and *Vreau să ajut*, the owner alone; no moderator and no editor any (`contact.manage`). No page shows an
+address, and none is in this repository: they are in the server's environment ([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member
+is asked whether to send their name; what they send with it goes with all they wrote. Messages stay 180 days (`keep_days`).
 
 **A world to come in from** is a line of `vouch_from` in `module.yml`, `on`, and its key in the environment, the same as
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short
@@ -77,9 +88,26 @@ words of support, two *Pățesc și eu* and two reviews of the same thing (the k
 module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
 (`tests/test_join.py`).
 
-**The team** signs in at `/cont/login`, linked from nowhere; accounts are made with `nest auth create-user`. Whoever may
-moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
-`game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
+**The team.** Five roles: the owner (Nest's administrator), *Îngrijitor PlayHub*, *Îngrijitor de joc*, *Moderator*, *Redactor*. A role
+is held in a part of the site (`game:<slug>`, `zone:common`; PlayHub's keeper everywhere), and one person may hold several. What each may
+do is written once, in the `auth` lines of `module.yml`; the panel's *Ce poate fiecare* reads it from there, and `tests/test_team.py` keeps
+it as it was approved. `tests/test_access.py` asks for every address of the site as each role in each zone: one that is not in its table fails.
+A moderator stops somebody for a week at most, on every road and by repeating it too; nobody hides or stops one of a
+higher role, nor sees a report about themselves; no role but the owner's gives roles, closes accounts or changes settings; none reads
+private messages.
+
+- **Calling somebody:** *Echipa → Numește un om*, by the exact name of a member who already came in with their game. The invitation waits on
+  their own page and in their notices, seven days (`invite_days`), and is used once. A role is changed, or taken away at once, in the same
+  place; everybody can leave the team from their own page.
+- **The panel opens apart.** Being signed in with a game's account gives no right of the team, on any road: rooms, forum, the panel, the live
+  pages. Each device takes a step of its own: a passkey (fingerprint, face, PIN: Nest's `keys` module, `panel_only`), or, where it has none,
+  a password kept for the panel alone, which signs nobody in. It holds twelve hours (`panel_hours`). Somebody who lost the device is let
+  to set it anew by the owner, on their page in *Echipa*: that signs them out everywhere first. (Whoever holds the lost device and the game's
+  account on it may come in again: such a one is taken out of the team until they have their game account back.)
+- **The owner** signs in at `/cont/login`, linked from nowhere, with an account made by `nest auth create-user`: its password is the step
+  itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`.
+- **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game.
+- **What the team did** is in Nest's audit log, which nothing deletes from; *Istoric* shows each as much of it as they may read.
 
 **Everyone's icon** is Nest's `avatars` module: a stitched motif given by itself, never the same for two. It stands beside the
 name in the rooms, on the forum, in the menu, in Propuneri and Probleme and at *propusă de* in the news, never beside what came from a game; *Alt semn* on one's own page takes another (three a day; not while kept from
@@ -87,7 +115,7 @@ writing). The team gives a member another one in the admin panel, under *Semne*.
 
 **Private messages** (`/mesaje/`, Nest's `messages` with `pairs`): one conversation for each two members, begun from a name in the rooms or
 the forum, or by the name from *Mesaje*. They are in no row of `places`: nobody but the two reads them, the team neither, except what one of the two shows it with
-a report (*Mesaje* in the admin panel, for PlayHub's own moderators; a game's team does not see it). One chooses who may begin: the players of one's
+a report (*Mesaje private* beside *Sesizări* in the panel, for PlayHub's keeper and the owner; no moderator and no game's team sees it). One chooses who may begin: the players of one's
 games (at first), anyone, nobody; a block holds in the rooms too. One kept from writing everywhere begins none. `playhub_site/talks.py`. They are
 not encrypted end to end, and the privacy page says so.
 

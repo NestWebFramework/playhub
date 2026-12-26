@@ -7,17 +7,19 @@ license = "MIT"
 dependencies = [
     # the versions module.yml's deps give, by ecosystem
     "nest-core>=0.5.4,<1",  # the host
-    "nest-hub>=0.1,<1",
-    "nest-chat>=0.4,<1",
+    "nest-hub>=0.2,<1",
+    "nest-chat>=0.5,<1",
     "nest-messages>=0.10,<1",
-    "nest-forum>=0.12,<1",
-    "nest-vouch>=0.1,<1",
-    "nest-auth>=0.12.6,<1",
     "nest-avatars>=0.1,<1",
-    "nest-admin>=0.8.2,<1",
+    "nest-forum>=0.13,<1",
+    "nest-vouch>=0.1,<1",
+    "nest-auth>=0.13,<1",
+    "nest-keys>=0.8,<1",
+    "nest-admin>=0.8.3,<1",
     "nest-agent>=0.2,<1",
     "nest-pwa>=0.3,<1",
     "nest-seo>=0.2,<1",
+    "nest-contact>=0.5,<1",
     "nest-content>=0.3.3,<1",
     "nest-translations>=0.2,<1",
     "nest-media>=0.1,<1",
@@ -52,6 +54,7 @@ nest-agent = { path = "../nest/modules/agent", editable = true }
 nest-auth = { path = "../nest/modules/auth", editable = true }
 nest-avatars = { path = "../nest/modules/avatars", editable = true }
 nest-chat = { path = "../nest/modules/chat", editable = true }
+nest-contact = { path = "../nest/modules/contact", editable = true }
 nest-content = { path = "../nest/modules/content", editable = true }
 nest-core = { path = "../nest/packages/nest-core", editable = true }
 nest-db = { path = "../nest/interfaces/db", editable = true }
@@ -60,6 +63,7 @@ nest-forum = { path = "../nest/modules/forum", editable = true }
 nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }
 nest-issues = { path = "../nest/modules/issues", editable = true }
+nest-keys = { path = "../nest/modules/keys", editable = true }
 nest-media = { path = "../nest/modules/media", editable = true }
 nest-messages = { path = "../nest/modules/messages", editable = true }
 nest-notifications = { path = "../nest/modules/notifications", editable = true }

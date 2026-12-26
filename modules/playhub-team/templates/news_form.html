@@ -1,0 +1,22 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Change the news") if e else _("Write news") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1>{{ _("Change the news") if e else _("Write news") }}</h1>
+{% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
+{% if said is none %}<p class="notice">{{ _("This text has pictures or headings in it: the owner changes it, under Pages and texts.") }}</p>
+{% else %}
+<form class="team-stack team-narrow" method="post">{{ csrf_field }}
+  {% if zones|length > 1 %}<fieldset class="places"><legend>{{ _("Where") }}</legend>{% for z in zones %}<label class="pick is-{{ z or 'playhub' }}"><input type="radio" name="zone" value="{{ z }}"{% if z == zone %} checked{% endif %}><span>{{ team.game(z) or app.title }}</span></label>{% endfor %}</fieldset>
+  {% else %}<input type="hidden" name="zone" value="{{ zones[0] }}"><p><b>{{ team.game(zones[0]) or app.title }}</b></p>{% endif %}
+  {% macro fields(end, lang, must) %}
+  <p><label for="title{{ end }}">{{ _("Title") }}</label><input id="title{{ end }}" name="title{{ end }}" lang="{{ lang }}" maxlength="{{ most.title }}" value="{{ said.get('title' ~ end, '') }}"{% if must %} required{% endif %}></p>
+  <p><label for="excerpt{{ end }}">{{ _("In short") }}</label><input id="excerpt{{ end }}" name="excerpt{{ end }}" lang="{{ lang }}" maxlength="{{ most.short }}" value="{{ said.get('excerpt' ~ end, '') }}" aria-describedby="short{{ end }}"><small id="short{{ end }}" class="muted">{{ _("The line under the title, in the lists.") }}</small></p>
+  <p><label for="body{{ end }}">{{ _("The text") }}</label><textarea id="body{{ end }}" name="body{{ end }}" lang="{{ lang }}" rows="9" maxlength="{{ most.body }}"{% if must %} required{% endif %} aria-describedby="text{{ end }}">{{ said.get('body' ~ end, '') }}</textarea><small id="text{{ end }}" class="muted">{{ _("An empty line begins a new paragraph.") }}</small></p>
+  {% endmacro %}
+  {{ fields("", "ro", True) }}
+  <details{% if said.get("title_en") or said.get("body_en") %} open{% endif %}><summary>{{ _("The same in English") }}</summary>{{ fields("_en", "en", False) }}</details>
+  <p class="acts"><button>{{ _("Save") if e else _("Publish") }}</button> <a class="button secondary" href="{{ base }}/noutati">{{ _("Give up") }}</a></p></form>
+{% endif %}
+{% if e %}<details class="ask-first"><summary class="button danger">{{ _("Take off the site") }}</summary><form method="post" action="{{ base }}/noutati/{{ e.id }}/scoate">{{ csrf_field }}<p>{{ _("Nobody sees it any more. The owner may bring it back.") }}</p><button class="danger">{{ _("Take off the site") }}</button></form></details>{% endif %}</div>
+{% endblock %}

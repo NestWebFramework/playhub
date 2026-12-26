@@ -10,11 +10,11 @@ from urllib.parse import urlsplit
 
 from starlette.concurrency import run_in_threadpool
 
-from nest import ModuleHost
+from nest import ModuleHost, translator
 
 from . import games, marks, seed, talks
 from .levels import Levels
-from .shown import Shown, poll_card
+from .shown import Shown, poll_card, responsible
 from .web import day_of, held, judged_by, router
 
 ASKED_EVERY = 60  # seconds between two questions to a world
@@ -74,6 +74,23 @@ def setup(host: ModuleHost) -> None:
     # ... nor takes another icon, to be seen as somebody else
     host.answer("avatars.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
     host.template_filter("day", day_of)
+
+    def missing(request: Any) -> dict[str, Any] | None:
+        """admin.dashboard: what the pages promise and the server's settings do not say yet; nothing once all is there."""
+        _ = translator(request).scoped("playhub-site")[0]
+        rows = []
+        if not responsible(host):
+            rows.append(_("The privacy page does not say who answers for PlayHub: the setting \"Who answers for PlayHub\" is empty."))
+        if unmailed := host.lookup("contact.unmailed", request):
+            names = ", ".join(translator(request).scoped("contact")[0](x["label"]) for x in unmailed)
+            rows.append(_("What is written to us is only in this panel, mailed to nobody: {names}.", names=names))
+        if not rows:
+            return None
+        return {"title": _("Still to be set"), "role": "admin", "first": True, "wide": True, "rows": [{"cells": [r]} for r in rows]}
+
+    host.answer("admin.dashboard", missing)
+    if not responsible(host):
+        host.log.warning("the privacy page does not say who answers for PlayHub: set NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE")
 
     @host.context
     def _playhub(request: Any) -> dict[str, Any]:

@@ -1,3 +1,21 @@
 {
- "@description": "PlayHub's look: bright, three colours, and a band whose pattern changes with the time."
+ "@description": "PlayHub's look: bright, three colours, and a band whose pattern changes with the time.",
+ "Write to us": "Write to us",
+ "The one who answers for PlayHub:": "The one who answers for PlayHub:",
+ "Thank you, your message has arrived.": "Thank you, your message has arrived.",
+ "If you left an address, we answer you there.": "If you left an address, we answer you there.",
+ "What is it about?": "What is it about?",
+ "The message": "The message",
+ "Where we answer you": "Where we answer you",
+ "your email address": "your email address",
+ "We use the address only to answer you. Without it we read the message, but cannot answer.": "We use the address only to answer you. Without it we read the message, but cannot answer.",
+ "Send my name here too: {name}": "Send my name here too: {name}",
+ "Unticked, we do not see who wrote. If it is about your account, we need it.": "Unticked, we do not see who wrote. If it is about your account, we need it.",
+ "The message stays here {n} day, then it is deleted by itself.": [
+  "The message stays here {n} day, then it is deleted by itself.",
+  "The message stays here {n} days, then it is deleted by itself."
+ ],
+ "A copy goes to the team's email.": "A copy goes to the team's email.",
+ "You can write to us through the page": "You can write to us through the page",
+ "Echipa PlayHub": "The PlayHub team"
 }

@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{# Scrie-ne: what it is about, the words, where to answer. What is done with them is Nest's contact module's. #}
+{% block title %}{{ _("Write to us") }} · {{ app.title }}{% endblock %}
+{% block head %}{% if seo_head is defined %}{{ seo_head("contact.form", title=_("Write to us"), path=request.url.path) }}{% endif %}{% endblock %}
+{% block content %}
+<section class="one write">
+  <h1>{{ _("Write to us") }}</h1>
+  {% if sent %}
+  <p class="notice" role="status"><strong>{{ _("Thank you, your message has arrived.") }}</strong> {{ _("If you left an address, we answer you there.") }}</p>
+  {% else %}
+  {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ action }}">{{ csrf_field }}
+    <input type="hidden" name="stamp" value="{{ stamp }}">
+    <input type="hidden" name="about" value="{{ about }}">
+    <div class="contact-trap" aria-hidden="true"><label>{{ _("Leave this empty") }}<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% set keys = topics|map("first")|list %}{% set chosen = values.get("topic") if values.get("topic") in keys else keys|first %}
+    <fieldset><legend>{{ _("What is it about?") }}</legend>
+      <div class="choices">{% for key, label in topics %}<label><input type="radio" name="topic" value="{{ key }}"{% if key == chosen %} checked{% endif %}> {{ _(label) }}</label>{% endfor %}</div></fieldset>
+    <p><label for="body">{{ _("The message") }}</label>
+      <textarea id="body" name="body" rows="6" required minlength="10" maxlength="{{ max_length }}">{{ values.get("body", "") }}</textarea></p>
+    <p><label for="email">{{ _("Where we answer you") }}</label>
+      <input id="email" type="email" name="email" maxlength="254" value="{{ values.get("email", "") }}" placeholder="{{ _("your email address") }}" autocomplete="email" aria-describedby="email-why">
+      <small id="email-why">{{ _("We use the address only to answer you. Without it we read the message, but cannot answer.") }}</small></p>
+    {% if member %}<label class="check"><input type="checkbox" name="sign" value="1"{% if values.get("sign") == "1" %} checked{% endif %} aria-describedby="sign-why"> <span>{{ _("Send my name here too: {name}", name=member) }}</span></label>
+    <p><small id="sign-why">{{ _("Unticked, we do not see who wrote. If it is about your account, we need it.") }}</small></p>{% endif %}
+    <p class="acts"><button>{{ _("Send") }}</button></p>
+    <p><small>{% if keep_days %}{{ ngettext("The message stays here {n} day, then it is deleted by itself.", "The message stays here {n} days, then it is deleted by itself.", keep_days) }}{% endif %} {% if mailed %}{{ _("A copy goes to the team's email.") }}{% endif %}</small>
+      <small><a href="/confidentialitate/">{{ _("Privacy") }}</a></small></p>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,12 +1,14 @@
 {% extends "layout.html" %}
 {% block title %}{{ _("Your page") }} · {{ app.title }}{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-team', 'team.css') }}">{% endblock %}
 {% block content %}
 <section class="one mine">
   <h1 dir="auto">{{ user.name or _("Your page") }}</h1>
   {% with back = "/eu" %}{% include "avatars/_mine.html" %}{% endwith %}
+  {% include "playhub-team/_called.html" %}
   {% if error %}<p class="notice danger" role="alert">{{ _("Nothing was deleted: tick the box to say you are sure.") }}</p>{% endif %}
   {% for s in stops %}<p class="notice">{% if s.game %}{{ _("A moderator of {game} has kept you from writing there until {when}.", game=s.game, when=s.until) }}{% else %}{{ _("A moderator has kept you from writing until {when}.", when=s.until) }}{% endif %}</p>{% endfor %}
+  {% if stops %}<p class="more"><a href="/scrie-ne/">{{ _("Do you think we were wrong? Write to us") }}</a></p>{% endif %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>
     <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a></p>
   <form method="post" action="{{ auth.logout }}">{{ csrf_field }}<button class="secondary">{{ _("Sign out") }}</button></form>
@@ -14,7 +16,8 @@
   {% set unread = playhub.unread() %}<p class="acts"><a class="button" href="/mesaje/">{{ _("Your messages") }}{% if unread %} <span class="badge new">{{ unread }}</span><span class="visually-hidden"> {{ _("new") }}</span>{% endif %}</a>
     <a class="button secondary" href="/mesaje/settings">{{ _("Who may write to me") }}</a></p>
 
-  {% if own %}
+  {% include "playhub-team/_told.html" %}
+  {% if own %}{% include "playhub-team/_mine.html" %}
   <h2>{{ _("Linked games") }}</h2>
   {% set sites = {} %}{% for s in vouch.sites() %}{% set _x = sites.update({s.slug: s}) %}{% endfor %}
   <ul class="ways">{% for i in playhub.linked() %}{% set s = sites.get(i.iss) %}<li><span class="is-{{ playhub.colour(s.title if s else i.iss) }}"><b>{{ s.title if s else i.iss }}</b><span>{{ _(s.note) if s }}</span></span></li>{% endfor %}</ul>
@@ -35,12 +38,13 @@
   {% if waits %}<p class="notice">{{ _("The team has yet to judge a report about something you wrote. You can delete after that, or on {when} at the latest.", when=waits) }}</p>{% else %}
   <details><summary>{{ _("Delete everything I wrote") }}</summary>
     <form method="post" action="/eu/scrise">{{ csrf_field }}
-      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }}</p>
+      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }} {{ _("What you sent us by the page Write to us with your name goes too.") }}</p>
       <p>{{ _("Private messages are not deleted here: you delete your copy of a conversation from its own page.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete everything I wrote") }}</button></p></form></details>
   {% if own %}<details><summary>{{ _("Delete my account here") }}</summary>
-    {% if stops %}<p>{{ _("The account can be deleted after {when}, when you may write again.", when=stops[-1].until) }}</p>
+    {% if helps %}<p>{{ _("You are in the team: leave it first, above. Then the account can be deleted.") }}</p>
+    {% elif stops %}<p>{{ _("The account can be deleted after {when}, when you may write again.", when=stops[-1].until) }}</p>
     {% else %}<form method="post" action="/eu/cont">{{ csrf_field }}
       <p>{{ _("The account goes with the name, the links to the games, everything you wrote and your copies of the private messages. Those you wrote to keep their copies, without your name. Your account in the game stays as it is.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>

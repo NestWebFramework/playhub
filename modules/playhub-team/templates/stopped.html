@@ -1,0 +1,15 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("People kept from writing") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1>{{ _("People kept from writing") }}</h1>
+{% for r in rows %}<article class="who"><span class="face" aria-hidden="true">{{ r.letter }}</span>
+  <div><b dir="auto">{{ r.name }}</b> {% if r.scope %}{{ b.tag(r.zone) }}{% else %}<span class="tag is-playhub">{{ _("Everywhere") }}</span>{% endif %}
+    <p class="muted">{{ _("Until {when}", when=b.till(r.until)|trim ~ ", " ~ (r.until | clock)) }}{% if r.given %} · {{ _("by {name}", name=r.given) }}{% endif %}</p>
+    {% if r.why %}<p dir="auto">{{ r.why }}</p>{% endif %}</div>
+  {% if r.may %}<details class="ask-first"><summary class="button secondary">{{ _("Let them write") }}</summary>
+    <form method="post" action="{{ base }}/opriti/{{ r.id }}">{{ csrf_field }}<input type="hidden" name="scope" value="{{ r.scope }}">
+      <p><label for="why-{{ loop.index }}">{{ _("Why") }}</label> <input id="why-{{ loop.index }}" name="why" maxlength="500" autocomplete="off"></p>
+      <button>{{ _("They may write again") }}</button></form></details>{% endif %}</article>
+{% else %}<p class="lead">{{ _("Nobody is kept from writing.") }}</p>{% endfor %}</div>
+{% endblock %}

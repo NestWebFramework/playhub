@@ -6,6 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
+from nest_auth import let_enrol
+from nest_auth.permissions import grant
 from nest_auth.sessions import create_user
 from nest_vouch import notes
 from paths import APPLICATION
@@ -13,6 +15,8 @@ from paths import APPLICATION
 from nest import create_app
 
 KEY, PASSWORD, ADDRESS = "k" * 40, "a-long-passphrase-9", "https://playhub.ro"
+
+PANEL_PASSWORD = "o parola numai de panou"
 
 
 class Browser:
@@ -48,6 +52,15 @@ class Browser:
     def team(self, email="echipa@example.ro", name="Paznicul"):
         create_user(self.db, email, PASSWORD, name=name, roles=("admin",))
         assert self.post("/cont/login", email=email, password=PASSWORD).status_code == 303
+        return self
+
+    def helps(self, role, scope):
+        """Given a role in a part of the site, and the panel opened on this browser: without that step no right of the team holds."""
+        me = self.me()
+        grant(self.db, me, role, scope)
+        self.nest.module_state["auth"]["matrix"].forget(me)
+        let_enrol(self.db, self.c.cookies["nest_session"])
+        assert self.post("/cont/panel/password", new=PANEL_PASSWORD, again=PANEL_PASSWORD).status_code == 303
         return self
 
     def me(self):

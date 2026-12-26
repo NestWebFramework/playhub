@@ -19,7 +19,7 @@ from sqlalchemy import select, text, update
 
 PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/principate/", "/jocuri/principate/noutati/",
          "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
-         "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
+         "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
          "/intra/", "/cont/login"]  # fmt: skip
 MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/jocuri/voievodate/propuneri/", "/jocuri/principate/propuneri/board",
            "/jocuri/voievodate/probleme/", "/forum/voievodate-caut-jucatori/"]  # fmt: skip
@@ -80,11 +80,101 @@ def test_a_visitor_reads_and_is_sent_to_the_games_to_come_in(site):
     assert site.get("/cont/register", site.c.get("/cont/register").status_code).status_code in (403, 404)
 
 
-def test_the_drafts_say_so(site):
-    for page in ("/regulile-casei/", "/confidentialitate/"):
-        assert (
-            'class="draft"' in site.get(page).text and "Ciornă" in site.get(page).text and "Draft" in site.get("/en" + page).text
-        )
+def test_the_texts_are_the_approved_ones(site):
+    for page, ro, en in (
+        ("/regulile-casei/", "Crimele trecutului nu se laudă și nu se neagă.", "neither praised nor denied"),
+        ("/confidentialitate/", "alegând „Datele mele”", "choosing “My data”"),
+    ):
+        said, english = site.get(page).text, site.get("/en" + page).text
+        assert ro in words(said) and 'class="draft"' not in said and 'href="/scrie-ne/' in said
+        assert en in words(english) and 'class="draft"' not in english and 'href="/en/scrie-ne/' in english
+
+
+def test_a_draft_nobody_changed_becomes_the_text_of_its_file(tmp_path):
+    from nest_content import service as content
+
+    site = Browser(seeded(make(tmp_path)))
+    index, rules = site.nest.bindings.get("nest.search"), "/regulile-casei/"
+    e = content.entry_by_path(site.db, rules)
+    with site.db.session() as s, s.begin():
+        s.execute(text("UPDATE content_entry SET body = :b WHERE id = :i"), {"b": '<p class="draft">Ciornă.</p>', "i": e.id})
+    assert index is not None and "Crimele trecutului" not in site.get(rules).text
+    seeded(site.app)
+    assert "Crimele trecutului" in site.get(rules).text and "Ciornă" not in site.get(rules).text
+
+
+def test_who_answers_is_said_at_the_end_of_the_privacy_page(app, tmp_path):
+    said = words(Browser(app).get("/confidentialitate/").text)
+    assert "De PlayHub răspunde: Echipa PlayHub . Ne poți scrie prin pagina Scrie-ne ." in said
+    assert "answers for PlayHub: The PlayHub team ." in words(Browser(app).get("/en/confidentialitate/").text)
+    assert "răspunde:" not in Browser(app).get("/regulile-casei/").text
+    panel = words(Browser(app).team("panou@example.ro", "Panou").get("/admin/").text)
+    assert "nu ajunge pe niciun e-mail: PlayHub, Voievodate" in panel and "Cine răspunde de PlayHub" not in panel
+    nobody = Browser(seeded(make(tmp_path / "a", NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE=" ")))
+    assert "răspunde:" not in nobody.get("/confidentialitate/").text  # nothing false: not said
+    assert "setarea „Cine răspunde de PlayHub” e goală" in words(nobody.team().get("/admin/").text)
+    all_said = Browser(seeded(make(
+        tmp_path / "b", NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE="Asociația <b>X", NEST_PLAYHUB__CONTACT__FORWARD_TO="a@example.org",
+        NEST_SMTP_URL="smtp://mail.example.org", NEST_MAIL_FROM="PlayHub <b@example.org>")))  # fmt: skip
+    assert "răspunde: Asociația &lt;b&gt;X ." in words(all_said.get("/confidentialitate/").text)
+    assert "O copie ajunge" in words(all_said.get("/scrie-ne/").text) and "example.org" not in all_said.get("/scrie-ne/").text
+    assert "Mai e de completat" not in all_said.team().get("/admin/").text
+
+
+def write(b, body, at="/scrie-ne/", **data):
+    """A message by the form (the wait before it may be sent, passed)."""
+    from nest_contact import service as letters
+
+    b.get(at)
+    stamp = letters.stamp(b.nest.secret, time.time() - 60)
+    return b.post(at, body=body, stamp=stamp, **{"topic": "playhub", **data})
+
+
+def test_the_form_to_write_to_us(site):
+    page = site.get("/scrie-ne/").text
+    assert re.findall(r'type="radio" name="topic" value="([^"]+)"', page) == [
+        "playhub", "voievodate", "principate", "republici", "datele-mele", "ajut"]  # fmt: skip
+    said = words(page)
+    for word in ("Despre ce e vorba?", "Datele mele", "Vreau să ajut", "Fără ea citim mesajul, dar nu îți putem răspunde", "180 de zile"):
+        assert word in said, word
+    assert "numele meu" not in said and "O copie" not in said  # a visitor has none here; no mail is set
+    assert 'value="datele-mele" checked' in site.get("/scrie-ne/?topic=datele-mele").text
+    assert "I want to help" in words(site.get("/en/scrie-ne/").text) and 'href="/scrie-ne/"' in site.get("/").text
+    sent = write(site, "Ce știți despre mine?", topic="datele-mele", email="cineva@example.ro")
+    assert sent.status_code == 303 and "mesajul a ajuns" in site.get(sent.headers["location"]).text
+    again = write(site, "scurt")
+    assert again.status_code == 400 and "Scrie puțin mai mult" in again.text and ">scurt</textarea>" in again.text
+
+
+def test_who_is_kept_from_writing_writes_to_us_and_each_team_reads_its_own(tmp_path):
+    from nest_contact import service as letters
+
+    app = seeded(make(tmp_path, NEST_PLAYHUB__CONTACT__PER_HOUR="20"))
+    one = Browser(app).player("k", "Oprita")
+    me = one.me()
+    chat.mute(one.db, me, 24)
+    assert "Crezi că s-a greșit? Scrie-ne" in words(one.get("/eu").text)
+    assert "Trimite și numele meu de aici: Oprita" in words(one.get("/scrie-ne/").text)
+    assert write(one, "O vorbă fără nume.", topic="voievodate").status_code == 303
+    assert write(one, "Cred că s-a greșit.", at="/en/scrie-ne/", sign="1").headers["location"] == "/en/scrie-ne/?trimis=1"
+    write(one, "Ce știți despre mine?", topic="datele-mele", sign="1")
+    write(one, "Despre gări.", topic="principate")
+    kept = {m.topic: m for m in letters.listing(one.db)}
+    assert {t: (m.name, m.user_id) for t, m in kept.items()} == {
+        "voievodate": ("", None), "playhub": ("Oprita", me), "datele-mele": ("Oprita", me), "principate": ("", None)}  # fmt: skip
+
+    def reads(b):
+        return {t for t, m in kept.items() if b.c.get(f"/admin/contact/{m.id}").status_code == 200}
+
+    matrix = app.state.nest.module_state["auth"]["matrix"]
+    matrix.set(one.db, "moderator", "contact.manage", True, None)
+    keeper = Browser(app).player("g", "Pârcălabul")
+    assert reads(keeper) == set()
+    keeper.helps("moderator", "game:voievodate")
+    assert reads(keeper) == {"voievodate"} and reads(Browser(app).team()) == set(kept)
+
+    assert one.post("/eu/scrise", sure="da").status_code == 303  # what one signed goes with all one wrote
+    assert {m.topic for m in letters.listing(one.db, status="")} == {"voievodate", "principate"}
 
 
 def test_a_player_comes_in_with_a_game_and_talks(app):

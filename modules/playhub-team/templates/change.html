@@ -1,0 +1,16 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ found.name }} · {{ _("The team") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1 dir="auto">{{ found.name }}</h1><p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
+{% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
+<form class="team-stack team-narrow" method="post">{{ csrf_field }}
+  {% for g in grid %}<fieldset class="places"><legend>{{ _(g.role.name) }}</legend>{% for p in g.places %}
+    <label class="pick{% if p.place not in ('comun', 'peste-tot') %} is-{{ p.place }}{% endif %}"><input type="checkbox" name="{{ g.role.key }}" value="{{ p.place }}"{% if p.on %} checked{% endif %}><span>{% if p.place == "peste-tot" %}{{ _("Everywhere") }}{% else %}{{ b.zone(p.place) }}{% endif %}</span></label>{% endfor %}</fieldset>{% endfor %}
+  <p class="muted">{{ _("The change holds at once. If their panel is open, it is shut, and they open it anew.") }}</p>
+  <p class="acts"><button>{{ _("Save") }}</button> <a class="button secondary" href="{{ base }}/echipa">{{ _("Give up") }}</a></p></form>
+<details class="ask-first"><summary class="button secondary">{{ _("They lost their device") }}</summary>
+  <form method="post" action="{{ base }}/echipa/{{ found.id }}/din-nou">{{ csrf_field }}<p>{{ _("They are signed out of PlayHub everywhere, and the fingerprints, PINs and the password they set for the panel are deleted. They come in again through their game, and on their page they find how to set one again. The roles stay.") }}</p><button>{{ _("Let them set it again") }}</button></form></details>
+<details class="ask-first"><summary class="button danger">{{ _("Take out of the team") }}</summary>
+  <form method="post" action="{{ base }}/echipa/{{ found.id }}/scoate">{{ csrf_field }}<p>{{ _("All the roles end now, and the panel is shut wherever they have it open. They stay a member of PlayHub.") }}</p><button class="danger">{{ _("Take out of the team") }}</button></form></details></div>
+{% endblock %}

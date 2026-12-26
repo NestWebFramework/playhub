@@ -1,0 +1,12 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Reports") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><div class="team-top"><h1>{{ _("Reports") }}</h1><p class="chips">{% for c in team.mine() %}{{ b.chip(c) }}{% endfor %}</p></div>
+{% for r in rows %}
+<article class="who no-face is-{{ r.zone or 'playhub' }}"><div><b dir="auto">{{ r.reasons[0] | truncate(80) if r.reasons else _("A reported message") }}</b>
+  <p class="muted"><span dir="auto">{{ playhub.short(r.where) }}</span>{% if r.zone and team.game(r.zone) not in playhub.short(r.where) %} · {{ team.game(r.zone) }}{% endif %} · {{ b.when(r.first) }} · {{ ngettext("One member", "{n} members", r.count) }}</p>
+  {% if r.passed %}<p class="muted">{{ _("Passed up to you.") }}{% if r.passed.why %} <span dir="auto">{{ r.passed.why }}</span>{% endif %}</p>{% endif %}</div>
+  <a class="button" href="{{ base }}/sesizari/{{ r.kind }}/{{ r.id }}">{{ _("Open") }}</a></article>
+{% else %}<p class="lead">{{ _("Nothing waits for you.") }}</p>{% endfor %}</div>
+{% endblock %}

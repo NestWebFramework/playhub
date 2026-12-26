@@ -1,0 +1,30 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Call somebody") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1>{{ _("Call somebody") }}</h1>
+{% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
+{% if not found %}
+<form class="team-stack team-narrow" method="get"><p><label for="nume">{{ _("The name on PlayHub") }}</label>
+  <input id="nume" name="nume" value="{{ name }}" maxlength="80" required autocomplete="off"{% if name %} aria-invalid="true" aria-describedby="nume-no"{% endif %}></p>
+  {% if name %}<p id="nume-no" class="notice danger" role="alert">{{ _("There is no member of this name. Write it whole, as it is shown on PlayHub.") }}</p>{% endif %}
+  <p class="acts"><button>{{ _("Look") }}</button> <a class="button secondary" href="{{ base }}/echipa">{{ _("Give up") }}</a></p></form>
+{% else %}
+<form method="post"><div class="team-two calling">{{ csrf_field }}<input type="hidden" name="nume" value="{{ found.name }}"><input type="hidden" name="cine" value="{{ found.id }}">
+<div class="team-stack">
+  <div><p class="team-label">{{ _("The name on PlayHub") }}</p><article class="who"><span class="face" aria-hidden="true">{{ playhub.letter(found.name) }}</span>
+    <div><b dir="auto">{{ found.name }}</b><p class="muted">{% set since = found.created_at | day %}{{ _("On PlayHub since today.") if since.near == "today" else _("On PlayHub since yesterday.") if since.near else _("On PlayHub since {day}.", day=b.day(found.created_at)|trim) }}{% for g in plays %} {{ _("Plays {game}.", game=g) }}{% endfor %}</p>
+      {% if chips %}<p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>{% endif %}
+      {% if waits %}<p class="muted">{{ _("An invitation waits for them already: this one takes its place.") }}</p>{% endif %}</div>
+    <a class="button secondary" href="{{ base }}/echipa/numeste">{{ _("Somebody else") }}</a></article></div>
+  <fieldset><legend>{{ _("The role") }}</legend>{% for r in roles %}
+    <label class="pick"><input type="radio" name="role" value="{{ r.key }}"{% if r.key == chosen or (not chosen and r.key == "moderator") %} checked{% endif %} required><span><b>{{ _(r.name) }}</b><small>{{ _(r.about) }}</small></span></label>{% endfor %}</fieldset>
+  <fieldset class="places"><legend>{{ _("Where") }}</legend>
+    <label class="pick common"><input type="checkbox" name="where" value="comun"{% if "comun" in where %} checked{% endif %}><span>{{ _("The common zone") }}</span></label>
+    {% for g in games %}<label class="pick is-{{ g }}"><input type="checkbox" name="where" value="{{ g }}"{% if g in where %} checked{% endif %}><span>{{ team.game(g) }}</span></label>{% endfor %}</fieldset>
+  <p class="acts"><button>{{ _("Send the invitation") }}</button> <a class="button secondary" href="{{ base }}/echipa">{{ _("Give up") }}</a></p>
+  <p class="muted">{{ ngettext("They have one day to answer.", "They have {n} days to answer.", days) }}</p>
+</div>
+<div class="summaries">{% for r in roles %}<div class="card for-{{ r.key }}"><h2>{{ _(r.name) }}</h2>{{ b.can(r) }}</div>{% endfor %}</div></div></form>
+{% endif %}</div>
+{% endblock %}

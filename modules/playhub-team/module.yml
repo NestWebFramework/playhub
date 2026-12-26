@@ -1,0 +1,64 @@
+#
+# playhub-team — PlayHub's team: who has which role and where, an invitation taken up by the one called, one page for the
+# reports of the rooms and of the forum, the people kept from writing, the team's news, what each has done. The rights
+# themselves are auth's (its matrix, by module.yml of the application), the panel is Nest's, and the panel's own step on
+# each device is auth's too (panel_step).
+#
+module:
+  name: playhub-team
+  id: ro.playhub.team
+  type: module
+  title: The team
+  version: 0.1.0
+  description: "The team: roles, invitations, reports, the people kept from writing, news, and what each has done."
+  license: Proprietary
+  created: "2026-12-26"
+
+nest: ">=0.5,<1"
+main: playhub_team
+
+requires:
+  interfaces: [nest.db, nest.search]
+
+deps:
+  auth: ">=0.13,<1"
+  admin: ">=0.8.3,<1"
+  chat: ">=0.5,<1"
+  contact: ">=0.5,<1"
+  content: ">=0.3.3,<1"
+  db: ">=0.2,<1"
+  forum: ">=0.13,<1"
+  hub: ">=0.2,<1"
+  playhub-site: ">=0.1,<1"
+
+db:
+  migrations: playhub_team/migrations
+  metadata: "playhub_team.models:Base"
+
+# What each role holds of these, and of the other modules', is in the matrix; the application gives the rest (auth: grants,
+# revokes). For proposals and issues, theirs come with the modules that build them.
+permissions:
+  team.panel: {label: "Enter the team's panel", level: read, roles: [moderator, editor]}
+  team.news: {label: "Write news and guides, in Romanian and in English", level: write, roles: [editor]}
+  team.history: {label: "Read what the whole team did in their part", level: read, roles: [keeper]}
+  team.roles: {label: "Call people into the team, change and take away roles", level: danger, roles: []}
+
+admin:
+  group: team
+  title: Reports
+  order: 1
+  role: admin
+  permission: team.panel
+  settings_tab: false
+  description: "What members reported, in the places one looks after."
+
+settings:
+  invite_days:
+    type: int
+    default: 7
+    label: Days an invitation waits
+    description: "How long somebody called into the team may answer. After that the invitation is no more, and another can be sent."
+
+locales:
+  - {locale: ro, file: locales/ro.json}
+  - {locale: en, file: locales/en.json}

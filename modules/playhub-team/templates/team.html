@@ -1,0 +1,15 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("The team") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><div class="team-top"><h1>{{ _("The team") }}</h1><a class="button" href="{{ base }}/echipa/numeste">{{ _("Call somebody") }}</a></div>
+{% for r in people %}<article class="who"><span class="face" aria-hidden="true">{{ playhub.letter(r.p.name) }}</span>
+  <div><b dir="auto">{{ r.p.name }}</b> <span class="muted">{% if r.p.id == user.id %}{{ _("You") }}{% elif r.p.seen %}{{ _("Last in the panel: {day}", day=b.day(r.p.seen)|trim) }}{% else %}{{ _("Has not opened the panel yet") }}{% endif %}</span>
+    <p class="chips">{% if r.p.owner %}<span class="chip is-playhub">{{ _("Owner") }}</span>{% endif %}{% for c in r.chips %}{{ b.chip(c) }}{% endfor %}</p></div>
+  {% if not r.p.owner %}<a class="button secondary" href="{{ base }}/echipa/{{ r.p.id }}">{{ _("Change") }}</a>{% endif %}</article>{% endfor %}
+{% for r in called %}<article class="who"><span class="face" aria-hidden="true">{{ playhub.letter(r.name) }}</span>
+  <div><b dir="auto">{{ r.name }}</b> <span class="muted">{{ _("Invitation sent {day}, no answer yet. It holds until {until}.", day=b.day(r.at)|trim, until=b.till(r.until)|trim) }}</span>
+    <p class="chips">{% for c in r.chips %}{{ b.chip(c) }}{% else %}<span class="chip is-playhub">{{ _("The way into the panel, anew") }}</span>{% endfor %}</p></div>
+  <form method="post" action="{{ base }}/echipa/{{ r.id }}/retrage">{{ csrf_field }}<button class="secondary">{{ _("Take back the invitation") }}</button></form></article>{% endfor %}
+<p class="muted">{{ _("A role in a game's own admin gives nothing here, and one from here gives nothing in the game.") }}</p></div>
+{% endblock %}

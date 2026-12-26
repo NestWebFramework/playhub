@@ -75,9 +75,37 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
     assert {a for g in games.values() for a in g["accounts"]} == from_
     sources = [tuple(x.strip() for x in line.split("|")) for line in config["releases"]["sources"].splitlines() if line.strip()]
     assert sources == [(g["portal"], g["title"]) for g in games.values() if g.get("portal")]
+    pairs = lambda name: dict(tuple(x.strip() for x in part.split("=")) for part in config["contact"][name].split(";"))  # noqa: E731
+    assert pairs("topic_scopes") == {slug: f"game:{slug}" for slug in games}
+    assert {slug: pairs("topics").get(slug) for slug in games} == {slug: g["title"] for slug, g in games.items()}
+    assert "@" not in (APPLICATION / "module.yml").read_text(encoding="utf-8")  # no address in a public repository
     assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)
     # each game's proposals: a shelf on the board games.yml names, its team's scope, its releases
     shelves = {s["key"]: s for s in said["proposals"]["shelves"]}
     assert list(shelves) == list(games) and config["proposals"]["under"] == next(p["page"] for p in whole["places"] if p["at"].endswith("-propuneri"))
     for slug, s in shelves.items():
         assert f"forum:{s['board']}" in levels and (s["group"], s["scope"], s["title"], s["product"]) == (slug, f"game:{slug}", games[slug]["title"], games[slug]["title"])
+
+
+def test_every_modules_migrations_have_one_end():
+    """Two branches joined may each bring a migration after the same one: then a start would not know which is the last."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    catalog, seen = Catalog.discover(APPLICATION), []
+    for unit in plan(Entry(manifest=load_manifest(APPLICATION), source="application"), catalog, load_contracts()).units:
+        for folder in Path(unit.entry.manifest.root).rglob("migrations/versions"):
+            config = Config()
+            config.set_main_option("script_location", str(folder.parent))
+            heads = ScriptDirectory.from_config(config).get_heads()
+            assert len(heads) == 1, (unit.name, heads)
+            seen.append(unit.name)
+    assert {"auth", "contact", "playhub-team"} <= set(seen)
+
+
+def test_the_words_for_a_week_stand_beside_a_week():
+    """A moderator's card says they stop somebody for a week at most: the setting it is read by says seven days."""
+    import yaml
+
+    said = yaml.safe_load((APPLICATION / "module.yml").read_text(encoding="utf-8"))
+    assert next(m["config"] for m in said["modules"] if m["name"] == "auth")["stop_most_days"] == 7

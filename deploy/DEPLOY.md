@@ -32,6 +32,20 @@ NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=<the key>"
 The world has the same key, and one secret more (its README): there `VOUCH_TO` names `https://playhub.ro/intra/back`.
 Until both ends have it, "Voievodate" on the sign-in page is not open; the rest of the site works.
 
+Where the messages of *Scrie-ne* go, and the account that sends them, in that same `.env` too. The general address gets every
+subject that has none of its own (the keys are in `module.yml`, `contact`, `topics`):
+
+```
+NEST_SMTP_URL="smtp://<user>:<password>@<server>:587"
+NEST_MAIL_FROM="PlayHub <<the sender>>"
+NEST_PLAYHUB__CONTACT__FORWARD_TO="<the general address>"
+NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES="voievodate = <address>; principate = <address>"
+```
+
+Until they are there the messages are only in the panel, whose first page says so. A copy that was mailed is not deleted with the
+message after 180 days: the mailbox's own rule is to do it. `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE="<name>"` puts another
+name at the end of the privacy page.
+
 ## 3. The service
 
 ```sh
@@ -66,8 +80,12 @@ The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things 
 sudo docker exec -it nest-playhub nest auth create-user /src/app <email> --name "<name>" --role admin
 ```
 
-Sign in at https://playhub.ro/cont/login. Then read the two drafts (Regulile casei, Confidențialitate) in the panel,
-in both languages, add the address to write to, and take their first line away.
+Sign in at https://playhub.ro/cont/login. The panel's first page says what is still to be set. This is the owner's account, and the
+only one made here: the others come in with their game's account, and are called into the team from the panel (*Echipa*).
+
+The panel asks for a step of its own on each device, a passkey or a password. A passkey belongs to the
+site's address and needs `https`: moved to another domain, each is set again. An owner who can no longer sign in sets a new password with
+`nest auth set-password` in the container.
 
 ## 6. The keeper's window (optional)
 

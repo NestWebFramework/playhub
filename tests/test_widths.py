@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from conftest import KEY, Browser, make, problem, propose, seeded
+from nest_contact.models import Message
 from nest_vouch import notes
 from PIL import Image
 
@@ -35,13 +36,19 @@ SIZES = [
 VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
            "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
-          "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
+          "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
           "/jocuri/voievodate/propuneri/new", "IDEA", "PLAN", "PLANread", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
           "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
           "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/en/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
           "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
 DOCUMENT = b"<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;background:#1a7f37'><h1>Podul</h1><p>Vorbe.</p>"
+PANEL = "/admin/playhub-team"
+OWNER = [f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
+         f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi",
+         "/admin/", "/admin/contact/", "/admin/contact/LETTER", "/admin/contact/?status=read"]  # fmt: skip
+CALLED = ["/eu", "/eu/chemare", "/forum/notices"]
+HELPER = ["/eu", "/cont/panel", f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric"]
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
 LOOK = """() => {
@@ -49,9 +56,9 @@ LOOK = """() => {
   if (document.documentElement.scrollWidth > wide) wrong.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll("body *")) {
     const r = e.getBoundingClientRect();
-    if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .toasts")) continue;
+    if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .contact-trap, .toasts, .tabs-more")) continue;
     const name = `${e.tagName}.${e.className}`;
-    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band")) wrong.push(`${name} is out of the page`);
+    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band, .tabs")) wrong.push(`${name} is out of the page`);
     if (e.matches(".menu a") && e.scrollWidth > e.clientWidth + 1) wrong.push(`${e.textContent.trim()} is cut in the menu`);
     if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
         && r.height < 45.5) wrong.push(`${name} is ${Math.round(r.height)} high`);
@@ -102,7 +109,7 @@ def served(tmp_path_factory):
     thread.start()
     while not server.started:
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk
+    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk, app
     server.should_exit = True
     server.force_exit = True
     thread.join(10)
@@ -122,24 +129,73 @@ def chromium():
         browser.close()
 
 
+@pytest.fixture(scope="module")
+def of_the_team(served):
+    """The owner, a member who was called, a moderator with the panel open: their sessions, and the numbers in the addresses."""
+    import re
+
+    app, topic = served[7], served[2]
+    owner, called, helper = Browser(app).team(), Browser(app).player("e", "Altnumelungdetotcaresaincapa"), Browser(app).player("f", "Ajutorulcunumelungdetotsaincapa")
+    for name, role in (("Altnumelungdetotcaresaincapa", "redactor"), ("Ajutorulcunumelungdetotsaincapa", "moderator")):
+        assert owner.post(f"{PANEL}/echipa/numeste", nume=name, role=role, where=["comun", "voievodate", "principate"]).status_code == 303
+    number = re.search(r'name="number" value="(\d+)"', helper.get("/eu/chemare").text)[1]
+    helper.post("/eu/chemare", number=number, answer="yes")
+    helper.post("/cont/panel/password", new="o parola numai de panou", again="o parola numai de panou")
+    lines = re.findall(r'data-id="(\d+)"', called.get("/discutii/voievodate").text)
+    for n in lines[1:3]:
+        assert called.post(f"/discutii/voievodate/m/{n}", do="report", why="Jignire " + LONG).status_code == 200
+    assert owner.post(f"{PANEL}/sesizari/room/{lines[2]}", what="stop", hours="168", why="Jignire " + LONG[:200]).status_code == 303
+    assert topic
+    letter = Message(topic="voievodate", name="Unnumelungdetotcaresaincapaundeva", email="oadresadeemailcatsepoatedelunga@exemplu.example.org", body=LONG)
+    with owner.db.session() as s, s.begin():
+        s.add(letter)
+        s.flush()
+        number = letter.id
+    said = {"LETTER": str(number), "REPORTED": lines[1], "NAMED": "Unnumelungdetotcaresaincapaundeva", "HELPER": str(helper.me())}
+    return {"owner": owner, "called": called, "helper": helper}, said
+
+
 @pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
-@pytest.mark.parametrize("who", ["visitor", "member"])
-def test_every_page_holds_on_every_width(served, chromium, who, large):
-    address, cookies, topic, at, idea, plan, (talk, reported) = served
+@pytest.mark.parametrize("who", ["owner", "called", "helper"])
+def test_the_teams_pages_hold_on_every_width(served, of_the_team, chromium, who, large):
+    people, said = of_the_team
     context = chromium.new_context(locale="ro-RO", service_workers="block")
-    if who == "member":
-        context.add_cookies([{"name": k, "value": v, "url": address} for k, v in cookies.items()])
-    page, wrong = context.new_page(), []
-    for path in VISITOR if who == "visitor" else MEMBER:
-        path = {"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(path, path).replace("PLAN", plan).replace("TALK", talk).replace("REPORTED", reported)
+    context.add_cookies([{"name": "nest_session", "value": people[who].c.cookies["nest_session"], "url": served[0]}])
+    page = context.new_page()
+    paths = {"owner": OWNER, "called": CALLED, "helper": HELPER}[who]
+    for word, number in said.items():
+        paths = [p.replace(word, number) for p in paths]
+    wrong = _looked_at(page, served[0], paths, large)
+    context.close()
+    assert not wrong, "\n".join(wrong[:40])
+
+
+def _looked_at(page, address, paths, large):
+    wrong = []
+    for path in paths:
         for width, height in SIZES:
             page.set_viewport_size({"width": width, "height": height})
             if width == SIZES[0][0]:
-                page.goto(address + path)
+                answer = page.goto(address + path)
+                if path.startswith(("/admin", "/eu")) and answer.status != 200:
+                    wrong.append(f"{path}: {answer.status}")
                 if large:
                     page.evaluate("document.documentElement.style.fontSize = '200%'")
             page.evaluate("new Promise((done) => requestAnimationFrame(() => setTimeout(done, 20)))")
             wrong += [f"{path} at {width}x{height}: {w}" for w in page.evaluate(LOOK)]
+    return wrong
+
+
+@pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
+@pytest.mark.parametrize("who", ["visitor", "member"])
+def test_every_page_holds_on_every_width(served, chromium, who, large):
+    address, cookies, topic, at, idea, plan, (talk, reported), _app = served
+    context = chromium.new_context(locale="ro-RO", service_workers="block")
+    if who == "member":
+        context.add_cookies([{"name": k, "value": v, "url": address} for k, v in cookies.items()])
+    paths = [{"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(p, p).replace("PLAN", plan).replace("TALK", talk).replace("REPORTED", reported)
+             for p in (VISITOR if who == "visitor" else MEMBER)]  # fmt: skip
+    wrong = _looked_at(context.new_page(), address, paths, large)
     context.close()
     assert not wrong, "\n".join(wrong[:40])
 
