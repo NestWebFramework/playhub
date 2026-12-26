@@ -11,7 +11,7 @@ from typing import Any
 from nest_auth import ONE, find_named, held_by, move_rows, name_taken, told
 from nest_auth.models import Grant, User, utcnow
 from nest_vouch import service as vouch
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from .models import Invite, Raised
 from .roles import COMMON, Held, parse, role_of
@@ -123,7 +123,14 @@ class People:
     def forget(self, user_id: int) -> None:
         with self._db.session() as s, s.begin():
             s.execute(delete(Invite).where(Invite.user_id == user_id))
+            for by in (Invite.by, Raised.by):  # what they asked of others waits still, asked by nobody
+                s.execute(update(by.class_).where(by == user_id).values(by=0))
         self.changed()
+
+    def export(self, user_id: int) -> dict[str, Any] | None:
+        """account.export: the invitation that waits for them, if one does."""
+        i = self.invitation(user_id)
+        return {"invitation": {"roles": i.held, "at": f"{i.created_at:%Y-%m-%d}", "until": f"{i.expires_at:%Y-%m-%d}"}} if i is not None else None
 
     def join(self, s: Any, old: int, new: int) -> Any:
         """account.join, in its session: an invitation that waited for the account that goes waits for the one that stays, unless

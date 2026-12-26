@@ -119,6 +119,11 @@ a report (*Mesaje private* beside *Sesizări* in the panel, for PlayHub's keeper
 games (at first), anyone, nobody; a block holds in the rooms too. One kept from writing everywhere begins none. `playhub_site/talks.py`. They are
 not encrypted end to end, and the privacy page says so.
 
+**Deleting, and a copy.** *Șterge tot ce am scris* and *Șterge-mi contul de aici* (`/eu`) take with them the votes, the support, what was followed
+and the reports sent; a report not judged yet stays, without its writer. `tests/test_gone.py` has a line for every column of the database that
+holds an account's number, and fails for a new one without. Somebody who asks for a copy of their data gets it from the owner: in the
+panel, the account's page, *O copie a datelor* makes the file (the audit log keeps that it was made).
+
 **Later:** push notifications (the `push` module; the forum takes it as it is).
 
 Running it on the server: [deploy/DEPLOY.md](deploy/DEPLOY.md).
