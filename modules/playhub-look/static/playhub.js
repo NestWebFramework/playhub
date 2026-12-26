@@ -1,3 +1,20 @@
+// How many private messages wait, beside their name in the menu: asked again while the page is in sight.
+(() => {
+  const mark = document.querySelector("[data-unread]");
+  if (!mark) return;
+  const look = async () => {
+    if (document.hidden) return;
+    const r = await fetch("/mesaje/unread", { headers: { Accept: "application/json" } }).catch(() => null);
+    if (!r?.ok) return;
+    const { unread } = await r.json();
+    mark.firstElementChild.textContent = unread < 100 ? unread : "99+";
+    mark.hidden = !unread;
+  };
+  setInterval(look, 60000);
+  document.addEventListener("visibilitychange", look);
+  document.addEventListener("nest:messages", look);
+  addEventListener("pageshow", (e) => { if (e.persisted) look(); });
+})();
 // The on-screen keyboard: while one writes, the menu at the bottom gives way, and where the browser does not
 // make the page shorter by itself (iPhone) the rooms are told how much of it is covered.
 (() => {

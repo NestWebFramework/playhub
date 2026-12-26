@@ -2,7 +2,7 @@
 # playhub-site — PlayHub's own pages: the home page, each game's zone (games.yml), the news (the games' releases, by
 # themselves, and the team's own), and one's own page: the name, the linked games, the marks shown beside the name, all
 # one wrote deleted, the account deleted. It says who reads, writes and looks after each room and board, by one table
-# (games.yml, places). It asks each game's world how it is, once a minute and apart from any page, and puts the first
+# (games.yml, places), and which two members play a game together (whom one lets write privately). It asks each game's world how it is, once a minute and apart from any page, and puts the first
 # news, pages and boards in place.
 #
 module:
@@ -29,6 +29,7 @@ deps:
   db: ">=0.2,<1"
   forum: ">=0.11.5,<1"
   hub: ">=0.1,<1"
+  messages: ">=0.10,<1"
   releases: ">=0.1,<1"
   vouch: ">=0.1,<1"
 

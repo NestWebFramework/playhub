@@ -1,0 +1,7 @@
+{#- Under a private message shown to the team: its writer kept from writing in all of PlayHub, as from the forum. -#}
+{% if r.sender_id and names.get(r.sender_id) %}<form class="row" method="post" action="/forum/u/{{ r.sender_id }}/mute">{{ csrf_field }}
+  <label>{{ _("Keep {name} from writing for", name=names[r.sender_id]) }} <select name="hours">
+    {% for h in playhub.mute_hours() %}<option value="{{ h }}">{{ ngettext("{n} hour", "{n} hours", h) if h < 48 else ngettext("{n} day", "{n} days", h // 24) }}</option>{% endfor %}</select></label>
+  <label>{{ _("Why") }} <input name="why" maxlength="500" autocomplete="off" required></label>
+  <button class="secondary">{{ _("Keep from writing") }}</button>
+  <small class="muted">{{ _("In the rooms and on the forum, and no new private conversations.") }}</small></form>{% endif %}

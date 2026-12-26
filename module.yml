@@ -1,6 +1,6 @@
 #
 # playhub — PlayHub, the players' meeting place of three games (Voievodate, Principate, Republici), at
-# playhub.ro: rooms to talk in (hub, over the chat), a forum, a page for each game, the news. Text only.
+# playhub.ro: rooms to talk in (hub, over the chat), a forum, private messages, a page for each game, the news. Text only.
 #
 # Nobody registers here: a player comes in with the account they have in a game's world, which says "one of
 # ours" and nothing else (vouch). The team signs in at /cont/login, linked from nowhere.
@@ -38,6 +38,7 @@ deps:
   nest:
     hub: ">=0.1,<1"
     chat: ">=0.4,<1"
+    messages: ">=0.10,<1"
     forum: ">=0.11.5,<1"
     vouch: ">=0.1,<1"
     auth: ">=0.12.6,<1"
@@ -77,6 +78,14 @@ modules:
       staff_mark: true
       pictures: false     # text only
       avatars: false
+  # private messages: one conversation for each two members. No place of games.yml: they are the two members' alone
+  - name: messages
+    route: /mesaje
+    config:
+      pairs: true
+      who_default: circle  # those who play one of one's games (playhub-site says who)
+      per_hour: 200
+      new_per_day: 20
   # coming in with a game's account. A world is open once its key is in the environment
   # (NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=...", the same as the world's own)
   - name: vouch
@@ -116,7 +125,7 @@ modules:
       site_url: https://playhub.ro
       description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri din istoria noastră. Discuții, forum, noutăți."
       keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
-      robots_closed: "/eu, /intra"
+      robots_closed: "/eu, /intra, /mesaje"
   - name: agent           # the keeper's window on it
     route: /_agent
   - name: admin

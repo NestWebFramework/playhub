@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from nest import ModuleHost
 
-from . import games, marks, seed
+from . import games, marks, seed, talks
 from .levels import Levels
 from .shown import Shown, poll_card
 from .web import day_of, held, router
@@ -32,6 +32,7 @@ def setup(host: ModuleHost) -> None:
     # who reads, writes and looks after each room and board, by whatever road (levels.py)
     host.answer("place.access", levels.access)
     host.answer("place.wider", levels.wider)
+    talks.setup(host, db, levels)  # the private messages
     # the games one chose to show beside one's name
     host.answer("people.marks", lambda ids: marks.beside(db, levels, ids))
     host.answer("account.forget", lambda user_id: marks.forget(db, int(user_id)))

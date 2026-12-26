@@ -9,6 +9,7 @@ dependencies = [
     "nest-core>=0.5.4,<1",  # the host
     "nest-hub>=0.1,<1",
     "nest-chat>=0.4,<1",
+    "nest-messages>=0.10,<1",
     "nest-forum>=0.11.5,<1",
     "nest-vouch>=0.1,<1",
     "nest-auth>=0.12.6,<1",
@@ -54,6 +55,7 @@ nest-forum = { path = "../nest/modules/forum", editable = true }
 nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }
 nest-media = { path = "../nest/modules/media", editable = true }
+nest-messages = { path = "../nest/modules/messages", editable = true }
 nest-notifications = { path = "../nest/modules/notifications", editable = true }
 nest-pwa = { path = "../nest/modules/pwa", editable = true }
 nest-releases = { path = "../nest/modules/releases", editable = true }

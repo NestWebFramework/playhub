@@ -10,5 +10,13 @@
  "forum::Sign in to reply.": "Intră ca să răspunzi.",
  "forum::moderator": "echipă",
  "hub::team": "echipă",
- "hub::Write in {room}…": "Scrie aici…"
+ "hub::Write in {room}…": "Scrie aici…",
+ "messages@title": "Mesaje private",
+ "messages::Reported": "Semnalate",
+ "messages::Those I have something in common with": "Cei care joacă jocurile mele",
+ "messages::Thank you. The moderators will look at it.": "Mulțumim. Echipa PlayHub se va uita la el.",
+ "messages::The moderators will see this message, your name and what you write below. They see nothing else of the conversation, except what you tick.": "Numai echipa PlayHub va vedea mesajul acesta, numele tău și ce scrii mai jos. Din restul conversației vede doar ce bifezi.",
+ "messages::Send to the moderators": "Trimite echipei",
+ "messages::Hidden by a moderator.": "Ascuns de echipa PlayHub.",
+ "hub::You will no longer see their messages; they are not told.": "Nu îi mai vezi mesajele din camere și nu îți mai poate scrie în privat. Nu i se spune."
 }

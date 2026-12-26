@@ -2,7 +2,7 @@
 
 **Version 0.1.0** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
-The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum,
+The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
 a game's world, which says "one of ours" and nothing else. Romanian first, English beside it.
 
@@ -53,6 +53,12 @@ show the name they have by coming in with the first, and after a question both g
 moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
 `game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
 
-**Later:** private messages (a place is kept for them on one's own page); push notifications (the `push` module; the forum takes it as it is).
+**Private messages** (`/mesaje/`, Nest's `messages` with `pairs`): one conversation for each two members, begun from a name in the rooms or
+the forum, or by the name from *Mesaje*. They are in no row of `places`: nobody but the two reads them, the team neither, except what one of the two shows it with
+a report (*Mesaje* in the admin panel, for PlayHub's own moderators; a game's team does not see it). One chooses who may begin: the players of one's
+games (at first), anyone, nobody; a block holds in the rooms too. One kept from writing everywhere begins none. `playhub_site/talks.py`. They are
+not encrypted end to end, and the privacy page says so.
+
+**Later:** push notifications (the `push` module; the forum takes it as it is).
 
 Running it on the server: [deploy/DEPLOY.md](deploy/DEPLOY.md).
