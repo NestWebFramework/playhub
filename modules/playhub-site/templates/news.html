@@ -5,9 +5,9 @@
 {% block title %}{{ called }} · {{ app.title }}{% endblock %}
 {% block head %}{% set seo_title = called %}{% set seo_description = _("What is new in {game}.", game=g.title) if g else _("What is new in the games and on PlayHub.") %}{% set seo_path = ("/jocuri/" ~ g.slug ~ "/noutati/" if g else "/noutati/") ~ ("?page=" ~ page if page > 1 else "") %}{% include "content/seo.html" %}{% endblock %}
 {% block content %}
-{% set rows, total = playhub.news(game, start, most) %}
+{% set rows, total = playhub.news(game, start, most) %}{% set brought = playhub.brought(rows) %}
 <h1>{{ _("News") if g else _("What is new") }}</h1>
-<div class="news">{% for n in rows %}{{ w.one(n, loop.first) }}
+<div class="news">{% for n in rows %}{{ w.one(n, loop.first, brought.get(n.anchor, [])) }}
 {% else %}<p class="lead">{{ _("Nothing yet.") }}</p>{% endfor %}</div>
 {% if total > most %}<nav class="pager" aria-label="{{ _('Pages') }}">{% if page > 1 %}<a class="button secondary" href="?page={{ page - 1 }}">‹ {{ _("Newer") }}</a>{% endif %}{% if start + most < total %} <a class="button secondary" href="?page={{ page + 1 }}">{{ _("Older") }} ›</a>{% endif %}</nav>{% endif %}
 {% endblock %}

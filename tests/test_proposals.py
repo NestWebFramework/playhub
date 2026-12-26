@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from conftest import ADDRESS, Browser, make, propose, seeded
+from nest_auth import icons_beside
 from nest_proposals.files import QUIET
 from test_site import words
 from test_zones import BOTH, raise_up
@@ -80,6 +81,8 @@ def test_a_release_brings_a_proposal_and_its_news_say_whose(app, monkeypatch):
     assert "E în joc, din Voievodate 0.9" in page and "A venit singură" in page and 'href="/jocuri/voievodate/noutati/#voievodate-0.9"' in page
     here = other.get("/jocuri/voievodate/noutati/").text
     assert f'href="{idea}"' in here and "propusă de Egreta" in here
+    sign = icons_beside(app.state.nest, [one.me()])[one.me()]["path"]
+    assert sign in here.split("Din propuneri")[1].split("propusă de")[0] and sign in page.split("Idee de la")[0]  # with their icon
     assert "Felinare în târg" not in visitor.get("/jocuri/voievodate/noutati/").text  # the members' alone
     # all one wrote deleted: the idea too, and what one supported counts no more once the account goes
     assert one.post("/eu/scrise", sure="da").status_code == 303

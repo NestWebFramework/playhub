@@ -219,9 +219,12 @@ class Shown:
         page = at // NEWS_PAGE + 1
         return f"/jocuri/{slug}/noutati/" + (f"?page={page}" if page > 1 else "") + f"#{rows[at]['anchor']}"
 
-    def proposed(self, slug: str, version: str) -> list[dict[str, Any]]:
-        """The proposals a version of a game brought, as far as the reader may open them: {"title", "href", "name"}."""
-        return of_release(self._request, slug, version)
+    def brought(self, rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+        """The proposals the versions among these news brought, as far as the reader may open them, by the news' anchor:
+        {"title", "href", "name", "icon"} each (the icon and the name are of the one who proposed it, if it was a member)."""
+        found = {n["anchor"]: of_release(self._request, n["game"], n["number"]) for n in rows if n.get("number")}
+        icons = icons_of(self._request, {p["by"] for asked in found.values() for p in asked if p["by"]})
+        return {at: [{**p, "icon": icons.get(p["by"])} for p in asked] for at, asked in found.items() if asked}
 
     # --- the talk ----------------------------------------------------------------------------
 

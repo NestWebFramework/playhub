@@ -39,6 +39,7 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.27",
     "ruff>=0.8",
+    "nest-issues>=0.5,<1",  # the game's end of the problems, for the tests alone
 ]
 
 [tool.uv]
@@ -58,6 +59,7 @@ nest-db-sqlite = { path = "../nest/providers/db-sqlite", editable = true }
 nest-forum = { path = "../nest/modules/forum", editable = true }
 nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }
+nest-issues = { path = "../nest/modules/issues", editable = true }
 nest-media = { path = "../nest/modules/media", editable = true }
 nest-messages = { path = "../nest/modules/messages", editable = true }
 nest-notifications = { path = "../nest/modules/notifications", editable = true }

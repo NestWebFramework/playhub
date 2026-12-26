@@ -13,6 +13,7 @@ from datetime import date, datetime, time
 from types import SimpleNamespace
 from typing import Any
 
+from nest_auth import move_rows
 from nest_forum import service as forum
 from nest_forum import talk
 from nest_forum.models import Topic
@@ -281,6 +282,11 @@ def again_said(db: Any, p: Problem, user_id: int | None = None) -> tuple[int, bo
 def forget(db: Any, user_id: int) -> None:
     with db.session() as s, s.begin():
         s.execute(delete(Again).where(Again.user_id == user_id))
+
+
+def join_members(s: Any, old: int, new: int) -> None:
+    """account.join, in its session: that one mended came back is said once by the account that stays (who has a problem too: track)."""
+    move_rows(s, Again.user_id, old, new, (Again.problem_id, Again.version))
 
 
 def hide(host: Any, p: Problem, on: bool) -> None:

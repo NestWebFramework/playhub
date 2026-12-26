@@ -167,6 +167,7 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .track-main > .card { margin: 0; border: 0; border-radius: 12px; }
 .problem-said { min-width: 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); } .problem-said h2 { margin-top: 0; } .problem-said .post { padding-inline: 0; }
 .told h3 { margin: 16px 0 0; font-size: 1.1rem; } .told .mended { margin: 0; padding-left: 1.2em; } .told .mended + .shots { margin-top: 12px; }
+.told .member-icon { width: 26px; height: 26px; margin-right: 2px; border-radius: 5px; vertical-align: -7px; }
 .track-note p a, .mended a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 /* --- private messages: a conversation has the page to itself, as a room has --- */

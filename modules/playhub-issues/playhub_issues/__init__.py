@@ -58,6 +58,7 @@ def setup(host: ModuleHost) -> None:
 
     host.answer("forum.home", home)
     host.answer("account.forget", lambda user_id: service.forget(db, int(user_id)))
+    host.answer("account.join", lambda ask: service.join_members(ask["s"], ask["old"], ask["new"]))
     host.answer("audit.acts", lambda _key=None: {"playhub-issues.hide": "Problem hidden", "playhub-issues.show": "Problem shown again"})
     host.answer("audit.names", web.names(host))
 

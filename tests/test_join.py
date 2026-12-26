@@ -3,11 +3,12 @@
 import re
 
 import pytest
-from conftest import KEY, Browser, make, seeded
+from conftest import KEY, Browser, make, problem, propose, seeded, topic_of
 from nest_auth import AuditEntry, unjoined
 from nest_auth.permissions import grant
 from nest_chat import service as chat
 from nest_forum import moderation
+from nest_track import service as track
 from nest_vouch import notes, service
 from sqlalchemy import select, text
 
@@ -48,7 +49,7 @@ def test_every_module_moves_its_part(two):
     """One added to PlayHub that keeps something of a member's and does not answer account.join takes the page away."""
     nest = two.state.nest
     assert unjoined(nest) == []
-    assert {"auth", "chat", "hub", "forum", "messages", "vouch", "playhub-site"} - set(nest.answering("account.join")) == {"auth"}
+    assert {"auth", "avatars", "chat", "hub", "forum", "messages", "vouch", "track", "proposals", "playhub-site", "playhub-issues"} - set(nest.answering("account.join")) == {"auth"}
 
 
 def test_two_accounts_one_name(pair):
@@ -56,7 +57,7 @@ def test_two_accounts_one_name(pair):
     for b, said in ((v, "Zboară sus"), (c, "Zboară jos")):
         assert b.post("/discutii/taverna", body=said).status_code in (200, 303)
         b.post("/eu/semne", joc=["voievodate", "principate"])
-    topic = c.post("/forum/principate-propuneri/new", title="O gară", body="La Ploiești").headers["location"]
+    topic = propose(c, "O gară", "La Ploiești", "principate")
     assert "Mai am un cont aici" in v.get("/eu").text
     page = v.get("/intra/join").text
     assert "Ești în contul Vulturul" in words(page) and 'class="is-principate"' in page and 'class="is-voievodate"' in page
@@ -121,6 +122,44 @@ def test_the_private_messages_go_on(pair):
     assert rau.post(f"/mesaje/with/{ids[v]}", body="Mai ești?").status_code == 400
     assert v.another().player("n", "Nour").post(f"/mesaje/with/{ids[v]}", body="Salut").status_code == 400
     assert m.post(f"/mesaje/with/{ids[v]}", body="Tot aici").status_code == 303
+
+
+def test_the_proposals_and_the_problems_go_on(two, pair):
+    """One person has one word on each thing, whichever of the two accounts gave it; the ideas are the kept one's."""
+    v, c = pair
+    m, team = v.another().player("m", "Mierla"), v.another().team()
+
+    def number(page):
+        return int(page.rstrip("/").rsplit("/", 1)[1])
+
+    # one said by both, one by the other account alone (which had that game's too, once), one by nobody
+    ours = problem(two, (1, "Câinele nu latră", "Tace."), (2, "Trenul nu oprește", "Trece."), (3, "Poarta nu se închide", "Rămâne deschisă."))
+    with v.db.session() as s, s.begin():
+        s.execute(text("UPDATE playhub_issues_problem SET step = 'fixed', fixed_in = '0.2'"))
+    assert v.post(ours[0] + "si-eu", on="1").status_code == 303 and v.post(ours[0] + "din-nou", on="1").status_code == 303
+    gone = c.me()
+    for page in ours[:2]:
+        track.support(c.db, "issues", number(page), gone)
+        with c.db.session() as s, s.begin():
+            s.execute(text("INSERT INTO playhub_issues_again (problem_id, user_id, version, at) VALUES (:p, :u, '0.2', '2026-12-26 12:00:00')"), {"p": number(page), "u": gone})
+    hers, idea = propose(c, "O barcă pe Prut", game="principate"), propose(m, "Felinare la port", game="principate")
+    for b, page in ((v, hers), (m, hers), (v, idea), (c, idea)):
+        assert b.post(page + "support", on="1").status_code == 303
+    assert c.post(f"/forum/t/{topic_of(c, idea)}/follow", on="1").status_code == 303
+    assert team.post(idea + "step", step="seen").status_code == 303
+    counted = track.supporters(v.db, "proposals", [number(hers), number(idea)])[0]
+    assert counted == {number(hers): 2, number(idea): 2}
+    assert back(v).status_code == 303 and sure(v).status_code == 303 and accounts(v) == 3
+    page = words(v.get(hers).text)
+    assert "Idee de la Vulturul" in page and "Corbul" not in page and "Susții" not in page  # nobody supports their own
+    page = words(v.get(idea).text)
+    assert "✓ Susții · 1" in page and "O urmărești" in page
+    assert track.supporters(v.db, "proposals", [number(hers), number(idea)])[0] == {number(hers): 1, number(idea): 1}
+    for page in ours[:2]:
+        said = words(v.get(page).text)
+        assert "O pățești și tu · 1" in said and "Ai spus că ți se întâmplă din nou" in said
+        assert "Un membru spune că i se" in words(team.get(page).text)
+    assert "Pățesc și eu" in words(v.get(ours[2]).text)
 
 
 @pytest.mark.parametrize("which", [0, 1])

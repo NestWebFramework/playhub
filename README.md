@@ -72,7 +72,8 @@ show the name they have by coming in with the first, and after a question both g
 
 **Two accounts already made** become one from one's own page, *Mai am un cont aici* (`/intra/join`): signed in as the one that stays, one
 shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
-block of either holds; their private conversations with the same member become one; the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. Every
+block of either holds; their private conversations with the same member become one; so do two
+words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. Every
 module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
 (`tests/test_join.py`).
 
@@ -81,7 +82,7 @@ moderate the chat and the forum has "echipă" beside the name. **A game's own te
 `game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
 
 **Everyone's icon** is Nest's `avatars` module: a stitched motif given by itself, never the same for two. It stands beside the
-name in the rooms, on the forum and in the menu; *Alt semn* on one's own page takes another (three a day; not while kept from
+name in the rooms, on the forum, in the menu, in Propuneri and Probleme and at *propusă de* in the news, never beside what came from a game; *Alt semn* on one's own page takes another (three a day; not while kept from
 writing). The team gives a member another one in the admin panel, under *Semne*.
 
 **Private messages** (`/mesaje/`, Nest's `messages` with `pairs`): one conversation for each two members, begun from a name in the rooms or

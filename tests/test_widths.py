@@ -4,6 +4,7 @@ site itself does not: without Playwright and its Chromium these are skipped.
 
     uv run --with playwright pytest tests/test_widths.py"""
 
+import io
 import os
 import re
 import socket
@@ -14,6 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import KEY, Browser, make, problem, propose, seeded
 from nest_vouch import notes
+from PIL import Image
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -31,14 +33,15 @@ SIZES = [
     (2560, 1440),
 ]
 VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
-           "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna"]  # fmt: skip
+           "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
           "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
-          "/jocuri/voievodate/propuneri/new", "IDEA", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
+          "/jocuri/voievodate/propuneri/new", "IDEA", "PLAN", "PLANread", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
           "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
           "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/en/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
           "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
+DOCUMENT = b"<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;background:#1a7f37'><h1>Podul</h1><p>Vorbe.</p>"
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
 LOOK = """() => {
@@ -74,6 +77,11 @@ def served(tmp_path_factory):
                      poll_question="Ce vrei? " + "ținutăîmpreună" * 6, poll_options="Da\n" + "cuvântfărăsfârșit" * 8).headers["location"]  # fmt: skip
     (at,) = problem(app, (1, "O problemă " + "ținutăîmpreună" * 6, LONG))
     idea = propose(one, "O idee " + "ținutăîmpreună" * 6, LONG)
+    team = Browser(app).team()
+    team.get("/healthz")
+    plan = team.c.post("/jocuri/voievodate/propuneri/document", files={"file": ("podul.html", DOCUMENT, "text/html")}, data={
+        "csrf_token": team.c.cookies["nest_csrf"], "title": "Podul " + "ținutăîmpreună" * 6, "then": "look", "reviews": "1", "who": "all"}).headers["location"]  # fmt: skip
+    assert team.post(plan + "publish").status_code == 303
     one.uid, other = one.me(), Browser(app).player("b", "Unaltnumelungcătoatelumealui")
     other.uid = other.me()
     for body in ("Bună!", LONG, *("Un rând." for _ in range(9))):
@@ -94,7 +102,7 @@ def served(tmp_path_factory):
     thread.start()
     while not server.started:
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, talk
+    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk
     server.should_exit = True
     server.force_exit = True
     thread.join(10)
@@ -117,13 +125,13 @@ def chromium():
 @pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
 @pytest.mark.parametrize("who", ["visitor", "member"])
 def test_every_page_holds_on_every_width(served, chromium, who, large):
-    address, cookies, topic, at, idea, (talk, reported) = served
+    address, cookies, topic, at, idea, plan, (talk, reported) = served
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     if who == "member":
         context.add_cookies([{"name": k, "value": v, "url": address} for k, v in cookies.items()])
     page, wrong = context.new_page(), []
     for path in VISITOR if who == "visitor" else MEMBER:
-        path = {"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(path, path).replace("TALK", talk).replace("REPORTED", reported)
+        path = {"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(path, path).replace("PLAN", plan).replace("TALK", talk).replace("REPORTED", reported)
         for width, height in SIZES:
             page.set_viewport_size({"width": width, "height": height})
             if width == SIZES[0][0]:
@@ -134,3 +142,28 @@ def test_every_page_holds_on_every_width(served, chromium, who, large):
             wrong += [f"{path} at {width}x{height}: {w}" for w in page.evaluate(LOOK)]
     context.close()
     assert not wrong, "\n".join(wrong[:40])
+
+
+@pytest.mark.parametrize("scripts", [True, False], ids=["scripts", "no-scripts"])
+@pytest.mark.parametrize("size", [(320, 640), (360, 740), (740, 360)], ids=lambda s: f"{s[0]}x{s[1]}")
+def test_a_document_is_drawn_on_a_phone(served, chromium, size, scripts):
+    """The frame, once scrolled to, and the document alone. (Looked at in the window, as a reader has it: a photograph of the
+    whole page at once shows a frame that was never in sight as blank, which is the photograph's fault and not the page's.)"""
+    address, plan = served[0], served[5]
+    context = chromium.new_context(locale="ro-RO", service_workers="block", viewport=dict(zip(("width", "height"), size, strict=True)),
+                                   is_mobile=True, has_touch=True, java_script_enabled=scripts)  # fmt: skip
+    page = context.new_page()
+    for road in (plan, plan + "read"):
+        page.goto(address + road)
+        frame = page.locator("iframe.proposal-frame")
+        frame.scroll_into_view_if_needed()
+        box = frame.bounding_box()
+        assert box["width"] >= size[0] * 0.8 and box["height"] >= min(200, size[1] * 0.5), (road, box)
+        x, y = box["x"] + box["width"] / 2, max(box["y"], 0) + (min(box["y"] + box["height"], size[1]) - max(box["y"], 0)) * 0.9
+        for _ in range(50):
+            seen = Image.open(io.BytesIO(page.screenshot())).convert("RGB").getpixel((int(x), int(y)))
+            if seen == (0x1A, 0x7F, 0x37):
+                break
+            page.wait_for_timeout(100)
+        assert seen == (0x1A, 0x7F, 0x37), (road, seen)
+    context.close()
