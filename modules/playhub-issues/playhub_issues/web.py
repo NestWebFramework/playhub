@@ -54,7 +54,7 @@ def _before(request: Request, game: str) -> talk.May:
 def _one(request: Request, db: Any, game: str, number: int) -> tuple[Problem, Any, talk.May]:
     _g, board, may = _open(request, db, game)
     p = service.one(db, game, number) if number < 2**31 else None
-    if p is None or board is None or p.topic_id is None or (p.hidden and not may.judge):
+    if p is None or board is None or p.topic_id is None or (not may.judge and talk.is_hidden(db, p.topic_id)):
         raise HTTPException(404)
     return p, board, may
 
@@ -112,14 +112,16 @@ def shown(request: Request, game: str, number: int, db: Database = bound(Databas
     user = current_user(request)
     into = track.joined(db, service.KIND, [p.id]).get(p.id)
     same = service.one(db, game, into) if into else None
-    whole = into if same is not None else p.id
+    if same is not None and not may.judge and talk.is_hidden(db, same.topic_id):  # a moderator hid it: nor its title here
+        same = None
+    whole = into or p.id
     n, mine = track.supporters(db, service.KIND, [whole], user.id if user else None)
     came_back, i_said = service.again_said(db, p, user.id if user else None)
     writes = may.write and user is not None and not _held(request, board, user)
     return render(
         request, "playhub-issues/problem.html", game=game, x=_seen(request, p), talk=said, life=service.life(db, p), place=may.place,
         support={"n": n.get(whole, 0), "mine": whole in mine, "may": writes}, same=_seen(request, same) if same else None,
-        came_back=came_back, i_said=i_said, writes=writes, judge=may.judge, hidden=p.hidden,
+        came_back=came_back, i_said=i_said, writes=writes, judge=may.judge, hidden=said.topic.hidden,
         asks_why=may.judge and asks_why(request.app.state.nest),
     )  # fmt: skip
 

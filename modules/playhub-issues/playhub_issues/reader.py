@@ -16,7 +16,7 @@ from . import service
 from .told import NotAnAnswer, One, page
 
 log = logging.getLogger("playhub.issues")
-MOST, SECONDS, PAGES = 4 * 2**20, 20.0, 50
+MOST, SECONDS, PAGES, ALL = 4 * 2**20, 20.0, 50, 5000
 FEED = "/_feed/v1"
 
 
@@ -59,15 +59,17 @@ class Reader:
                 self.said[source.site] = wrong
 
     def read(self, source: Source) -> None:
-        ones: list[One] = []
+        ones: dict[int, One] = {}  # each number once, whatever a game says
         broken: set[int] = set()
         after, end = 0, time.monotonic() + SECONDS * 10
         for _ in range(PAGES):
             got = page(self._get(source, after))
-            ones += got.ones
+            ones |= {x.number: x for x in got.ones}
             broken |= got.broken
+            if len(ones) + len(broken) > ALL:
+                break
             if not got.following:
-                service.take(self.host, source, ones, broken, stop=self.stopping.is_set)
+                service.take(self.host, source, list(ones.values()), broken, stop=self.stopping.is_set)
                 return
             if got.following <= after or time.monotonic() > end or self.stopping.is_set():
                 raise NotAnAnswer("it does not come to an end")

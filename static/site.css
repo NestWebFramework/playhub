@@ -156,6 +156,7 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .entry h2 { margin: 1.6em 0 .4em; }
 .entry .draft { padding: 10px 14px; border-left: 8px solid #b4530a; border-radius: var(--radius); background: #fdeedd; }
 .toasts { bottom: calc(var(--bottom) + 12px); }
+:root { scroll-padding-bottom: calc(var(--bottom) + 8px); } /* what one moves to with the keyboard does not stop under the bar at the bottom */
 
 /* a problem's page, and what a version brought (the list, the steps and the page's columns are track's: track.css) */
 .problem-in { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }

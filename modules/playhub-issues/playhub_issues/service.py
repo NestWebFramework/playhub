@@ -3,6 +3,7 @@ supporters and the ones that are the same (nest_track, kind ``issues``)."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -17,8 +18,9 @@ from nest_forum import talk
 from nest_forum.models import Topic
 from nest_track import service as track
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 
-from .models import Again, Problem
+from .models import Again, Problem, utcnow
 from .told import One
 
 log = logging.getLogger("playhub.issues")
@@ -90,7 +92,7 @@ def _one(host: Any, source: Any, board: Any, x: One, digest: str) -> None:
         if row is None:
             row = Problem(source=source.site, number=x.number, sent=date.fromisoformat(x.sent), digest="")
             s.add(row)
-        was, back = (row.step if row.topic_id else ""), bool(row.gone)
+        was, back = (row.step if row.topic_id else ""), row.gone or row.title == "{}"  # (without words: its withdrawal was cut short)
         row.game, row.title, row.text = source.game, json.dumps(x.title, ensure_ascii=False), x.text
         row.category, row.category_title = x.category, json.dumps(x.category_title, ensure_ascii=False)
         row.step, row.found_in, row.fixed_in, row.reason, row.same_as = x.step, x.found_in, x.fixed_in, x.reason, x.same_as
@@ -102,13 +104,14 @@ def _one(host: Any, source: Any, board: Any, x: One, digest: str) -> None:
         with db.session() as s, s.begin():
             s.execute(update(Problem).where(Problem.id == number).values(topic_id=topic))
             # as old as it is, not new today: many come at once, at the first reading
-            s.execute(update(Topic).where(Topic.id == topic).values(created_at=noon(x.sent), last_post_at=noon(x.sent)))
+            then = min(noon(x.sent), utcnow())
+            s.execute(update(Topic).where(Topic.id == topic).values(created_at=then, last_post_at=then))
     else:
         talk.retitle(nest, topic, title, body)
         if back and not hidden:
             talk.hide(nest, topic, False)
     _steps(db, number, x)
-    if was and was != x.step and x.step in WORDS and not hidden:
+    if was and was != x.step and x.step in WORDS:  # (nobody is told of a hidden one)
         talk.told_of_step(nest, topic, f"{OWNER}:{WORDS[x.step]}")
     with db.session() as s, s.begin():  # last: one cut short is taken again
         s.execute(update(Problem).where(Problem.id == number).values(digest=digest))
@@ -147,18 +150,22 @@ def withdraw(host: Any, source: str, keep: Collection[int] = ()) -> None:
     """Those the source tells of no more: hidden with all that was said under them, and none of their words kept."""
     db, nest = host.bound("nest.db"), host._nest
     with db.session() as s:
-        rows = s.execute(select(Problem.id, Problem.number, Problem.topic_id).where(Problem.source == source, Problem.gone.is_(False))).all()
-    for number, there, topic in rows:
+        rows = s.execute(select(Problem.id, Problem.number, Problem.topic_id, Problem.title).where(Problem.source == source, Problem.gone.is_(False))).all()
+    for number, there, topic, title in rows:
         if there in keep:
             continue
+        # one a moderator had hidden, by whatever road, stays hidden if it is told of again
+        hidden = {"hidden": topic is not None and talk.is_hidden(db, topic)} if title != "{}" else {}
         with db.session() as s, s.begin():
             s.execute(update(Problem).where(Problem.id == number).values(
-                gone=True, title="{}", text="", reason="", answers="[]", category="", category_title="{}", digest="", same_as=None))
+                title="{}", text="", reason="", answers="[]", category="", category_title="{}", digest="", same_as=None, **hidden))
+        if topic is not None:
+            talk.hide(nest, topic, True)
+            talk.retitle(nest, topic, "—", "—")
         track.part(db, KIND, number)
         track.hush(db, KIND, number)
-        if topic is not None:
-            talk.retitle(nest, topic, "—", "—")
-            talk.hide(nest, topic, True)
+        with db.session() as s, s.begin():  # last: one cut short is taken back again
+            s.execute(update(Problem).where(Problem.id == number).values(gone=True))
 
 
 def _ideas(host: Any, source: Any, ideas: list[One], broken: Collection[int]) -> None:
@@ -256,7 +263,7 @@ def life(db: Any, p: Problem) -> list[dict[str, Any]]:
 
 
 def again(db: Any, p: Problem, user_id: int, on: bool) -> None:
-    with db.session() as s, s.begin():
+    with contextlib.suppress(IntegrityError), db.session() as s, s.begin():  # (pressed twice at once: it is there)
         s.execute(delete(Again).where(Again.problem_id == p.id, Again.user_id == user_id, Again.version == p.fixed_in))
         if on:
             s.add(Again(problem_id=p.id, user_id=user_id, version=p.fixed_in))

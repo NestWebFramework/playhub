@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from nest_releases.form import line, paragraphs
@@ -60,11 +60,12 @@ def _said(value: Any, most: int) -> dict[str, str]:
 
 
 def _day(value: Any) -> str:
+    """A day that has come (tomorrow's too: the two clocks may differ): one to come would keep it first in every list."""
     try:
         d = date.fromisoformat(value) if isinstance(value, str) and len(value) == 10 else None
     except ValueError:
         return ""
-    return d.isoformat() if d and 2000 <= d.year <= 2200 else ""
+    return d.isoformat() if d and d.year >= 2000 and d <= date.today() + timedelta(days=1) else ""
 
 
 def _version(value: Any) -> str:
@@ -77,7 +78,7 @@ def _number(value: Any) -> int:
 
 def one(raw: dict[str, Any], number: int, categories: dict[str, dict[str, str]]) -> One | None:
     kind, status, title, sent = raw.get("kind"), raw.get("status"), _said(raw.get("title"), TITLE), _day(raw.get("sent"))
-    if kind not in PROBLEMS | IDEAS or not isinstance(status, str) or status not in STEPS or not title or not sent:
+    if not isinstance(kind, str) or kind not in PROBLEMS | IDEAS or not isinstance(status, str) or status not in STEPS or not title or not sent:
         return None
     days = raw.get("steps") if isinstance(raw.get("steps"), dict) else {}
     category = raw.get("category") if isinstance(raw.get("category"), str) and raw["category"] in categories else ""
@@ -115,6 +116,6 @@ def page(body: bytes) -> Page:
         found = one(x, number, categories)
         if found is not None:
             out.ones.append(found)
-        elif x.get("kind") in PROBLEMS | IDEAS:
+        elif isinstance(x.get("kind"), str) and x["kind"] in PROBLEMS | IDEAS:
             out.broken.add(number)
     return out
