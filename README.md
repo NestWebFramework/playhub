@@ -72,3 +72,5 @@ not encrypted end to end, and the privacy page says so.
 **Later:** push notifications (the `push` module; the forum takes it as it is).
 
 Running it on the server: [deploy/DEPLOY.md](deploy/DEPLOY.md).
+
+**Licence:** the program is MIT ([LICENSE](LICENSE)); the names, pictures and texts are not ([LICENSE-CONTENT.md](LICENSE-CONTENT.md)).

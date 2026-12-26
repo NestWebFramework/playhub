@@ -12,7 +12,7 @@ module:
   title: PlayHub · the site
   version: 0.1.0
   description: The home page, the games and one's own page.
-  license: Proprietary
+  license: MIT
   created: "2026-12-26"
 
 nest: ">=0.5,<1"

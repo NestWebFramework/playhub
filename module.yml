@@ -12,7 +12,7 @@ module:
   title: PlayHub
   version: 0.1.0
   description: "Locul de întâlnire al jucătorilor de Voievodate, Principate și Republici."
-  license: Proprietary
+  license: MIT
   created: "2026-12-26"
 
 application:

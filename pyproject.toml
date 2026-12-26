@@ -3,7 +3,7 @@ name = "playhub"
 version = "0.1.0"
 description = "PlayHub, the players' meeting place of Voievodate, Principate and Republici, an application on Nest."
 requires-python = ">=3.12"
-license = "LicenseRef-Proprietary"
+license = "MIT"
 dependencies = [
     # the versions module.yml's deps give, by ecosystem
     "nest-core>=0.5.4,<1",  # the host

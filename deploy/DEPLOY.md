@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| image | `miraur/nest-sites:playhub-latest` (private, beside the other sites) |
+| image | the name you pushed it under, written in `/etc/default/nest-playhub` |
 | service | `nest-playhub`: `deploy/nest-playhub.service` |
 | data | `/var/snap/docker/common/nest/playhub`, owned by the website's user: accounts, talk, forum |
 | port | `127.0.0.1:8540` |
@@ -35,6 +35,7 @@ Until both ends have it, "Voievodate" on the sign-in page is not open; the rest 
 ## 3. The service
 
 ```sh
+echo "IMAGE=<the image's name>" | sudo tee /etc/default/nest-playhub
 sudo install -m 0644 nest-playhub.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now nest-playhub
 curl -s 127.0.0.1:8540/healthz
