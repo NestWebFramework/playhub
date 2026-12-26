@@ -9,7 +9,7 @@ module:
   id: ro.playhub.team
   type: module
   title: The team
-  version: 0.1.0
+  version: 0.1.1
   description: "The team: roles, invitations, reports, the people kept from writing, news, and what each has done."
   license: Proprietary
   created: "2026-12-26"

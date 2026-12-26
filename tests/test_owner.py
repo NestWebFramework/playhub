@@ -62,8 +62,9 @@ def test_the_owners_name_is_nobody_elses(world):
 
 def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
     """Linked once, with the panel open: from then on the game leads into this account, its rights asleep until the panel's step."""
-    o = Browser(world.app).team(email="una@example.ro", name="Miraur")
+    o = Browser(world.app).team(email="una@example.ro", name="Ștefana")
     page = o.get("/eu").text
+    assert 'href="/cont/panel"' in page and 'href="/cont/account"' in page  # the panel's own step is found from here
     assert "/intra/linked" in page and "Leagă-ți contul dintr-un joc" in page and "Șterge contul meu" not in page
     state = parse_qs(urlsplit(o.get("/intra/start/voievodate-alfa", 303).headers["location"]).query)["state"][0]
     note = notes.make(KEY, iss="voievodate-alfa", aud="playhub", sub="M" * 43, state=state)
@@ -71,7 +72,7 @@ def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
     assert o.post("/intra/link", answer="yes").status_code == 303
     assert "Leagă-ți contul dintr-un joc" not in o.get("/eu").text
     there = Browser(world.app).player("M", "alt nume", role="keeper")  # (it has its name: none is asked)
-    assert there.me() == o.me() and "Miraur" in there.get("/").text
+    assert there.me() == o.me() and "Ștefana" in there.get("/").text
     assert held_by(o.db, o.me()) == {("admin", "")}  # what the game says of its owner makes them nothing else here
     assert there.get("/admin/", 303).headers["location"].startswith("/cont/panel?")
     assert there.post("/cont/panel/password", new="alta parola lunga", again="alta parola lunga").status_code in (303, 403, 404)

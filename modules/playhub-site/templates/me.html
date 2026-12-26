@@ -29,7 +29,8 @@
     <p class="acts"><button class="secondary">{{ _("Save") }}</button></p></form>{% endif %}
   {% else %}
   <h2>{{ _("The team") }}</h2>
-  <p class="acts">{% if admin_root is defined and admin_root is not none %}<a class="button secondary" href="{{ admin_root }}/">{{ _("The admin panel") }}</a>{% endif %} <a class="button secondary" href="{{ auth.account }}">{{ _("Your password") }}</a></p>
+  <p class="acts">{% if admin_root is defined and admin_root is not none %}<a class="button secondary" href="{{ admin_root }}/">{{ _("The admin panel") }}</a>{% endif %} <a class="button secondary" href="{{ auth.account }}">{{ _("Your name and password") }}</a>
+    <a class="button secondary" href="{{ auth.panel }}">{{ _("Fingerprint, face or PIN for the panel") }}</a></p>
   <h2>{{ _("Linked games") }}</h2>
   {% set sites = {} %}{% for s in vouch.sites() %}{% set _x = sites.update({s.slug: s}) %}{% endfor %}
   {% if playhub.linked() %}<ul class="ways">{% for i in playhub.linked() %}{% set s = sites.get(i.iss) %}<li><span class="is-{{ playhub.colour(s.title if s else i.iss) }}"><b>{{ s.title if s else i.iss }}</b><span>{{ _(s.note) if s }}</span></span></li>{% endfor %}</ul>{% else %}<p>{{ _("Link your account in a game, and you come in from there with this very account. The panel still asks for your password, fingerprint or face.") }}</p>{% endif %}

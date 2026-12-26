@@ -3,11 +3,12 @@ forum's boards (games.yml, places). Each once: what the team then changes, or ta
 written over. (To have one put in again, take its name out of the workspace's playhub-site.json.) A game that opens gets
 the boards it lacks at the next start.
 
-A draft nobody has touched follows its file; and a workspace of before the games' zones (three boards for all the
+A page nobody has touched in the admin panel follows its file, so an upgrade brings its new words; and a workspace of before the games' zones (three boards for all the
 games) has its topics moved to their game's boards, once."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,7 +45,7 @@ def run(host: Any, root: Path, levels: Any) -> None:
         if kind not in done:
             _entries(host, root, kind)
             noted(kind)
-    _drafts(host, root)
+    _follow(host, root, done, noted)
     for n, (at, p) in enumerate(levels.places.items()):
         if at.startswith("forum:") and at not in done and not p.get("page"):  # (one with pages of its own is made by the module that keeps it)
             _board(host, levels, n, at.partition(":")[2], p)
@@ -131,15 +132,25 @@ def _entries(host: Any, root: Path, kind: str) -> None:
         _english(host, root, kind, path.name, entry.id)
 
 
-def _drafts(host: Any, root: Path) -> None:
-    """A page that says it is a draft, and that nobody has changed in the admin panel, is as its file has it now."""
+def _follow(host: Any, root: Path, done: list[str], noted: Any) -> None:
+    """A page nobody has changed in the admin panel is as its file has it now. What was last put in place is noted by its
+    print: a page that no longer has it was changed by somebody, even one whose account is gone since."""
     db, registry = host.bound("nest.db"), host.host_of("content").state["types"]
     for path in sorted((root / "site" / "ro" / "pagina").glob("*.html")):
         e = content.entry_by_path(db, KINDS["pagina"].format(path.stem), include_unpublished=True)
-        if e is None or 'class="draft"' not in e.body or any(r.author_id for r in content.revisions(db, e.id)) or e.author_id:
+        if e is None or e.status != "published" or e.author_id or any(r.author_id for r in content.revisions(db, e.id)):
+            continue
+        mark = f"pagina:{path.stem}:"
+        known = next((d.removeprefix(mark) for d in reversed(done) if d.startswith(mark)), None)
+        if known is not None and known != _print(e.body):
             continue
         data = _data(path, "pagina")
-        if content.sanitize(data.body) != e.body:
+        if (new := content.sanitize(data.body)) != e.body:
             content.save_entry(db, host.bound("nest.search"), registry, data, existing_id=e.id)
             _english(host, root, "pagina", path.name, e.id)
-            host.log.info("the draft %s is as its file has it now", path.stem)
+        if known != _print(new):
+            noted(mark + _print(new))
+
+
+def _print(body: str) -> str:
+    return hashlib.sha256(body.encode()).hexdigest()[:16]

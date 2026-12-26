@@ -4,7 +4,8 @@
 <p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
 {% for g in helpers.from_games() %}<p class="muted">{{ _("Your role in {game} comes from the game's panel: it is given and taken away there. It goes from here if you unlink the game too.", game=g.title) }}{% if g.rests %} {{ _("The game does not answer now, so the role is at rest until it does.") }}{% endif %}</p>{% endfor %}
 <p class="muted">{{ _("Whoever reads what you write where you are of the team sees the word team beside your name, from the first time you open the panel.") if helpers.from_games() and not helpers.flagged else _("Whoever reads what you write where you are of the team sees the word team beside your name.") }}</p>
-<p class="acts"><a class="button" href="{{ helpers.panel }}">{{ _("The team's panel") }}</a></p>
+<p class="acts"><a class="button" href="{{ helpers.panel }}">{{ _("The team's panel") }}</a>
+  <a class="button secondary" href="{{ auth.panel }}">{{ _("How I come into the panel") }}</a></p>
 {% if helpers.flagged %}<details><summary>{{ _("Lay the role down") }}</summary>
   <form method="post" action="/eu/echipa/iesire">{{ csrf_field }}<p>{{ _("You are no longer PlayHub's keeper from now on, on every device. You stay a member of PlayHub, with all you wrote.") }}</p>
     <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>

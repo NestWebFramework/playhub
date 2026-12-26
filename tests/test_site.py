@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import pytest
 from conftest import KEY, Browser, make, propose, seeded, topic_of
 from nest_auth import icons_beside
+from nest_auth.sessions import create_user
 from nest_chat import service as chat
 from nest_chat.models import ChatMessage, ChatReport
 from nest_vouch import notes, service
@@ -90,17 +91,39 @@ def test_the_texts_are_the_approved_ones(site):
         assert en in words(english) and 'class="draft"' not in english and 'href="/en/scrie-ne/' in english
 
 
-def test_a_draft_nobody_changed_becomes_the_text_of_its_file(tmp_path):
+def test_a_page_nobody_changed_follows_its_file_and_one_changed_in_the_panel_never_does(tmp_path):
+    """An upgrade brings a page's new words; what was written in the admin panel stays, even after its author is gone."""
     from nest_content import service as content
 
     site = Browser(seeded(make(tmp_path)))
-    index, rules = site.nest.bindings.get("nest.search"), "/regulile-casei/"
-    e = content.entry_by_path(site.db, rules)
-    with site.db.session() as s, s.begin():
-        s.execute(text("UPDATE content_entry SET body = :b WHERE id = :i"), {"b": '<p class="draft">Ciornă.</p>', "i": e.id})
-    assert index is not None and "Crimele trecutului" not in site.get(rules).text
+    note, rules, privacy = tmp_path / "playhub-site.json", "/regulile-casei/", "/confidentialitate/"
+
+    def older(path, body, *, ours):  # as an older version put it there (its print noted), or as somebody wrote it since
+        import hashlib
+
+        e = content.entry_by_path(site.db, path)
+        with site.db.session() as s, s.begin():
+            s.execute(text("UPDATE content_entry SET body = :b WHERE id = :i"), {"b": body, "i": e.id})
+        if ours:
+            note.write_text(json.dumps([*json.loads(note.read_text()), f"pagina:{path.strip('/')}:{hashlib.sha256(body.encode()).hexdigest()[:16]}"]))
+        return e.id
+
+    older(rules, "<p>Un text mai vechi.</p>", ours=True)
+    number = older(privacy, "<p>Scris în panou.</p>", ours=False)
     seeded(site.app)
-    assert "Crimele trecutului" in site.get(rules).text and "Ciornă" not in site.get(rules).text
+    assert "Crimele trecutului" in site.get(rules).text and "Un text mai vechi" not in site.get(rules).text
+    assert "Scris în panou" in site.get(privacy).text
+    # a site of before the prints were noted: whose name is on it says
+    create_user(site.db, "redactor@example.ro", "correct horse battery")
+    note.write_text(json.dumps([d for d in json.loads(note.read_text()) if not d.startswith("pagina:")]))
+    with site.db.session() as s, s.begin():
+        s.execute(text("UPDATE content_entry SET author_id = (SELECT max(id) FROM auth_user) WHERE id = :i"), {"i": number})
+    seeded(site.app)
+    assert "Scris în panou" in site.get(privacy).text
+    with site.db.session() as s, s.begin():
+        s.execute(text("UPDATE content_entry SET author_id = NULL WHERE id = :i"), {"i": number})
+    seeded(site.app)
+    assert "un singur lucru" in site.get(privacy).text and "ce rol ai acolo" in site.get(privacy).text
 
 
 def test_who_answers_is_said_at_the_end_of_the_privacy_page(app, tmp_path):

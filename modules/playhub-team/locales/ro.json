@@ -318,5 +318,6 @@
  "playhub-team::Changed their role": "a schimbat rolul",
  "playhub-team::One who was already here when the game gave them a role has it once they come in from the game again, by its link to PlayHub.": "Cine era deja pe PlayHub când a primit rolul în joc îl are aici după ce intră încă o dată din joc, prin legătura de acolo spre PlayHub.",
  "playhub-team::Took their role away": "a luat rolul",
- "playhub-team::No longer tied to them, so the role is gone": "nu mai e legat de cont, așa că rolul s-a dus"
+ "playhub-team::No longer tied to them, so the role is gone": "nu mai e legat de cont, așa că rolul s-a dus",
+ "How I come into the panel": "Cum intru în panou"
 }

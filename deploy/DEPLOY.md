@@ -45,8 +45,7 @@ not open; the rest of the site works.
 NEST_PLAYHUB__VOUCH__KEYS=voievodate-alfa=<the key>
 ```
 
-**Before that line:** the page *Confidențialitate* tells players the game sends one thing only. It must say first, in both languages, that of a
-game's team PlayHub also learns the role, for as long as they have it, and that the word *echipă* stands beside their name.
+The page *Confidențialitate* already says, in both languages, that of a game's team PlayHub also learns the role, for as long as they have it.
 
 The world also says who is of its own team, once its environment has `ROLES_TO` (its README, "PlayHub"): they look after its part of PlayHub, for as
 long as they do it there. PlayHub's server asks it for that, at the world's address (`/playhub/role`), so it must reach it. Without that line the
