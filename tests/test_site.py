@@ -260,6 +260,7 @@ def test_two_games_one_name(tmp_path):
     assert "Legăm Principate de numele Vulturul?" in question and "Cu contul tău din Voievodate, aici ești Vulturul" in question
     assert "Link Principate to the name Vulturul?" in b.get("/en/intra/have").text
     assert b.c.post("/intra/have", data={"answer": "yes"}).status_code == 403
+    first = icons_beside(two.state.nest, [1, 2])
     chat.mute(b.db, 1, 24)  # kept from writing: the new game is no way around it
     assert b.post("/intra/have", answer="yes").status_code == 303
     eu = words(b.get("/eu").text)
@@ -267,6 +268,9 @@ def test_two_games_one_name(tmp_path):
     assert len(service.identities(b.db, 1)) == 2
     with b.db.session() as s:
         assert s.scalar(text("SELECT count(*) FROM auth_user")) == 1
+        # the name keeps its icon; the other account's is nobody's
+        assert list(s.scalars(text("SELECT user_id FROM avatars_motif WHERE user_id IS NOT NULL"))) == [1]
+    assert set(first) == {1, 2} and icons_beside(two.state.nest, [1, 2]) == {1: first[1]}
 
 
 def test_one_open_world_offers_no_other(app):
