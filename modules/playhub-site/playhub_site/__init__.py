@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from nest import ModuleHost
 
-from . import games, marks, seed
+from . import games, marks, seed, talks
 from .levels import Levels
 from .shown import Shown, poll_card
 from .web import day_of, held, router
@@ -32,9 +32,11 @@ def setup(host: ModuleHost) -> None:
     # who reads, writes and looks after each room and board, by whatever road (levels.py)
     host.answer("place.access", levels.access)
     host.answer("place.wider", levels.wider)
+    talks.setup(host, db, levels)  # the private messages
     # the games one chose to show beside one's name
     host.answer("people.marks", lambda ids: marks.beside(db, levels, ids))
     host.answer("account.forget", lambda user_id: marks.forget(db, int(user_id)))
+    host.answer("account.join", lambda ask: marks.join(ask["s"], ask["old"]))
 
     @host.background
     async def _ask_the_worlds() -> None:
@@ -68,6 +70,8 @@ def setup(host: ModuleHost) -> None:
     host.answer("hub.card", card)
     # one kept from writing does not take a game off to come back by it as a new account
     host.answer("vouch.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
+    # ... nor takes another icon, to be seen as somebody else
+    host.answer("avatars.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
     host.template_filter("day", day_of)
 
     @host.context

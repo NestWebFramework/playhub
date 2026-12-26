@@ -8,5 +8,12 @@
  "proposals::It is out, since {release}": "It is in the game, since {release}",
  "proposals::Those who read the proposals": "The members of PlayHub",
  "proposals::Then those who read the proposals read it.": "Then the members of PlayHub read it.",
- "proposals::The reviews, the discussion and the versions from before stay with those who read the proposals, whatever you choose here.": "Only members see the reviews, the discussion and the versions from before, whatever you choose here."
+ "proposals::The reviews, the discussion and the versions from before stay with those who read the proposals, whatever you choose here.": "Only members see the reviews, the discussion and the versions from before, whatever you choose here.",
+ "messages::Those I have something in common with": "Those who play my games",
+ "messages::Thank you. The moderators will look at it.": "Thank you. The PlayHub team will look at it.",
+ "messages::The moderators will see this message, your name and what you write below. They see nothing else of the conversation, except what you tick.": "Only the PlayHub team will see this message, your name and what you write below. Of the rest of the conversation it sees only what you tick.",
+ "messages::Send to the moderators": "Send to the team",
+ "messages::Hidden by a moderator.": "Hidden by the PlayHub team.",
+ "hub::You will no longer see their messages; they are not told.": "You will no longer see their messages in the rooms, and they can no longer write to you privately. They are not told.",
+ "hub::Show their messages again": "Take the block off"
 }
