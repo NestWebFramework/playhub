@@ -14,7 +14,8 @@ from test_site import words
 
 BOTH = {"NEST_PLAYHUB__FORUM__POSTS_PER_MINUTE": "99", "NEST_PLAYHUB__CHAT__PER_MINUTE": "99",
         "NEST_PLAYHUB__VOUCH__KEYS": f"voievodate-alfa={KEY}, principate={KEY}", "NEST_PLAYHUB__VOUCH__VOUCH_FROM": (
-    "voievodate-alfa | Voievodate | https://unu.example/playhub/ask | on; principate | Principate | https://doi.example/playhub/ask | on")}  # fmt: skip
+    "voievodate-alfa | Voievodate | https://unu.example/playhub/ask | on; principate | Principate | https://doi.example/playhub/ask | on"),
+        "NEST_PLAYHUB__VOUCH__ROLES_FROM": "voievodate-alfa | game:voievodate | keeper, moderator; principate | game:principate | keeper, moderator"}  # fmt: skip
 SITES = "https://voievodate.example | Voievodate; https://principate.example | Principate"
 ROOMS = {
     "anunturi": "public",

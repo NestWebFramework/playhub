@@ -2,14 +2,16 @@
 would send back: vouch's own tests have both ends)."""
 
 import re
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
-from nest_auth import let_enrol
-from nest_auth.permissions import grant
+from nest_auth import entrust, let_enrol
 from nest_auth.sessions import create_user
+from nest_releases import net
 from nest_vouch import notes
+from nest_vouch import service as vouch
 from paths import APPLICATION
 
 from nest import create_app
@@ -17,6 +19,37 @@ from nest import create_app
 KEY, PASSWORD, ADDRESS = "k" * 40, "a-long-passphrase-9", "https://playhub.ro"
 
 PANEL_PASSWORD = "o parola numai de panou"
+WORLDS = {"voievodate": "voievodate-alfa", "principate": "principate", "republici": "republici"}  # each game's site
+# The three games open, each with its key, and each one's word for its own team
+THREE = {
+    "NEST_PLAYHUB__VOUCH__KEYS": ", ".join(f"{w}={KEY}" for w in WORLDS.values()),
+    "NEST_PLAYHUB__VOUCH__VOUCH_FROM": "; ".join(f"{w} | {g.capitalize()} | https://{g}.example/ask | on" for g, w in WORLDS.items()),
+    "NEST_PLAYHUB__VOUCH__ROLES_FROM": "; ".join(f"{w} | game:{g} | keeper, moderator, editor" for g, w in WORLDS.items()),
+}  # fmt: skip
+TOLD: dict[tuple[str, str], str] = {}  # (world, member): the word its server answers with now; SILENT: none comes
+SILENT = "-"
+
+
+@pytest.fixture(autouse=True, scope="session")
+def games():
+    """The games' own servers, asked what somebody of their team is there: only by PlayHub's signed question about them."""
+    real = net.get
+
+    def get(address, *, also=None, **more):
+        member = (also or {}).get(notes.MEMBER)
+        if member is None:
+            return real(address, also=also, **more)
+        path = urlsplit(address).path
+        whose = [w for w in WORLDS.values() if notes.called(KEY, also[notes.HEADER], to=w, path=path, about=member)]
+        assert len(whose) == 1, address
+        said = TOLD.get((whose[0], member), "none")
+        if said == SILENT:
+            raise net.Refused("It is too slow.")
+        return SimpleNamespace(body=said.encode())
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(net, "get", get)
+        yield
 
 
 class Browser:
@@ -37,11 +70,16 @@ class Browser:
         self.c.get("/healthz")
         return self.c.post(url, data={"csrf_token": self.c.cookies["nest_csrf"], **data})
 
-    def player(self, number, name, world="voievodate-alfa", next="/"):
-        """In with an account of a game: its number there, and the name chosen here (once)."""
+    def player(self, number, name, world="voievodate-alfa", next="/", role=""):
+        """In with an account of a game: its number there, and the name chosen here (once). ``role``: the word the game
+        tells of them, now and when it is asked."""
+        self.letter = number
+        if role:
+            TOLD[world, str(number) * 43] = role
+        self.nest.module_state["vouch"]["starts"].clear("vouch-start|testclient")  # (all of them come from one address)
         begun = self.get(f"/intra/start/{world}?next={next}", 303).headers["location"]
         state = parse_qs(urlsplit(begun).query)["state"][0]
-        note = notes.make(KEY, iss=world, aud="playhub", sub=str(number) * 43, state=state)
+        note = notes.make(KEY, iss=world, aud="playhub", sub=str(number) * 43, state=state, role=role)
         r = self.get(f"/intra/back?t={note}", 303)
         if r.headers["location"] == "/intra/name":
             r = self.post("/intra/name", name=name)
@@ -54,13 +92,26 @@ class Browser:
         assert self.post("/cont/login", email=email, password=PASSWORD).status_code == 303
         return self
 
-    def helps(self, role, scope):
-        """Given a role in a part of the site, and the panel opened on this browser: without that step no right of the team holds."""
+    def helps(self, role, scope=""):
+        """In a role, and the panel opened on this browser: without that step no right of the team holds. In a game's zone it is the
+        game that tells it, as they come in from there; everywhere (PlayHub's keeper) it is given here."""
         me = self.me()
-        grant(self.db, me, role, scope)
-        self.nest.module_state["auth"]["matrix"].forget(me)
-        let_enrol(self.db, self.c.cookies["nest_session"])
-        assert self.post("/cont/panel/password", new=PANEL_PASSWORD, again=PANEL_PASSWORD).status_code == 303
+        if scope:
+            world = WORLDS[scope.removeprefix("game:")]
+            if vouch.account_of(self.db, world, self.letter * 43) is None:
+                vouch.link(self.db, world, self.letter * 43, me)
+            self.player(self.letter, "", world, role=role)
+        else:
+            entrust(self.nest, self.db, me, {(role, "")})
+            let_enrol(self.db, self.c.cookies["nest_session"])
+        return self.step()
+
+    def step(self):
+        """The panel's own step: its password set, or given where it has one."""
+        r = self.post("/cont/panel/password", new=PANEL_PASSWORD, again=PANEL_PASSWORD)
+        if r.status_code != 303:
+            r = self.post("/cont/panel", password=PANEL_PASSWORD)
+        assert r.status_code == 303, re.sub(r"<[^>]+>|\s+", " ", r.text)[-600:]
         return self
 
     def me(self):

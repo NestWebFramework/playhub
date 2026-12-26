@@ -4,8 +4,8 @@ import re
 
 import pytest
 from conftest import KEY, Browser, make, problem, propose, seeded, topic_of
-from nest_auth import AuditEntry, unjoined
-from nest_auth.permissions import grant
+from nest_auth import AuditEntry, entrust, unjoined
+from nest_auth.permissions import held_by
 from nest_chat import service as chat
 from nest_forum import moderation
 from nest_track import service as track
@@ -17,7 +17,8 @@ from sqlalchemy import select, text
 def two(tmp_path):
     return seeded(make(tmp_path / "ws", NEST_PLAYHUB__VOUCH__KEYS=f"voievodate-alfa={KEY}, principate={KEY}",
                        NEST_PLAYHUB__VOUCH__VOUCH_FROM="voievodate-alfa | Voievodate | https://a.example/ask | on | the Alfa world; "
-                                                       "principate | Principate | https://p.example/ask | on"))  # fmt: skip
+                                                       "principate | Principate | https://p.example/ask | on",
+                       NEST_PLAYHUB__VOUCH__ROLES_FROM="voievodate-alfa | game:voievodate | moderator; principate | game:principate | moderator"))  # fmt: skip
 
 
 @pytest.fixture
@@ -165,9 +166,9 @@ def test_the_proposals_and_the_problems_go_on(two, pair):
 def test_an_invitation_into_the_team_waits_for_the_account_that_stays(two, pair):
     v, c = pair
     people = two.state.nest.module_state["playhub-team"]["people"]
-    people.call(c.me(), {("moderator", "game:principate")}, 0, 7)
+    people.call(c.me(), {("keeper", "")}, 0, 7)
     assert back(v).status_code == 303 and sure(v).status_code == 303
-    assert people.invitation(v.me()).held == "moderator@game:principate" and "Ești chemat în echipă" in v.get("/eu").text
+    assert people.invitation(v.me()).held == "keeper" and "Ești chemat în echipă" in v.get("/eu").text
 
 
 def test_a_letter_signed_goes_on_with_the_account(two, pair):
@@ -181,12 +182,23 @@ def test_a_letter_signed_goes_on_with_the_account(two, pair):
 
 
 @pytest.mark.parametrize("which", [0, 1])
-def test_a_games_team_is_not_joined(pair, which):
+def test_a_keeper_of_playhub_is_not_joined(pair, which):
     v = pair[0]
     assert back(v).status_code == 303
-    grant(v.db, pair[which].me(), "moderator", "game:principate")
+    entrust(v.nest, v.db, pair[which].me(), {("keeper", "")})
     r = sure(v)
     assert r.status_code == 403 and "doar echipa le poate uni" in r.text and accounts(v) == 2
+
+
+def test_a_role_from_a_game_does_not_keep_two_accounts_apart(pair):
+    """It goes as they are made one, and is told again when they come in from that game."""
+    v, c = pair
+    c.helps("moderator", "game:principate")
+    assert back(v).status_code == 303 and sure(v).status_code == 303 and accounts(v) == 1
+    assert held_by(v.db, v.me()) == set()
+    v.get("/admin/", 404)
+    v.player("b", "", world="principate", role="moderator")
+    assert held_by(v.db, v.me()) == {("moderator", "game:principate")} and v.step().get("/admin/")
 
 
 @pytest.mark.parametrize("bad", ["Corbul", "CORBUL.", "Corbúl", "C0rbul", "Cor-bul", "Vultúrul", "Vulturul\u200b", "Vu\u2223turul", "Vultur\u05e1l"])

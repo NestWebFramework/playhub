@@ -1,27 +1,35 @@
-"""The team: calling somebody, taking up a role, the panel opened apart, each with their own part of it, what they decide and
+"""The team: PlayHub's keepers called and taking it up, the roles a game tells of, the panel opened apart, each with their own part of it, what they decide and
 what they may not, the history, leaving. Every road is tried, not only the pages' own buttons."""
 
+import asyncio
 import json
 import re
+from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from conftest import PANEL_PASSWORD as SECRET
-from conftest import Browser, make, problem, propose, seeded, topic_of
+from conftest import SILENT, THREE, TOLD, Browser, make, problem, propose, seeded, topic_of
+from nest_auth import entrust, session_rights, token_id
+from nest_auth.models import Grant
 from nest_auth.permissions import held_by
 from nest_chat import service as chat
-from sqlalchemy import text
+from nest_vouch import service as vouch
+from nest_vouch.models import Identity
+from sqlalchemy import select, text
 from test_site import words
 
 BUSY = {"NEST_PLAYHUB__FORUM__POSTS_PER_MINUTE": "99", "NEST_PLAYHUB__CHAT__PER_MINUTE": "99", "NEST_PLAYHUB__AUTH__ADDRESS_ATTEMPTS": "500",
         "NEST_PLAYHUB__VOUCH__NEW_ACCOUNTS_PER_DAY": "500"}  # fmt: skip
 PANEL, WAY = "/admin/playhub-team", "/cont/panel"
-NAMES = {"keeper": "Vlaicu", "game": "Neagoe", "common": "Dochia", "moderator": "Stoica", "editor": "Ilinca"}
+KEEPER = {("keeper", "")}  # PlayHub's: the one role given here
+NAMES = {"keeper": "Vlaicu", "game": "Neagoe", "other": "Dochia", "moderator": "Stoica", "editor": "Ilinca"}
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPRSTUVXY0123456789"
 
 
 @pytest.fixture(scope="module")
 def app(tmp_path_factory):
-    return seeded(make(tmp_path_factory.mktemp("team"), **BUSY))
+    return seeded(make(tmp_path_factory.mktemp("team"), **BUSY, **THREE))
 
 
 @pytest.fixture(scope="module")
@@ -31,20 +39,20 @@ def owner(app):
 
 @pytest.fixture
 def new(app):
-    """A new member, each of another name."""
+    """A new member, each of another name; ``role``: what their game tells of them."""
     count = app.state.__dict__.setdefault("members", iter(LETTERS))
 
-    def one(name=None):
+    def one(name=None, role=""):
         letter = next(count)
-        b = Browser(app).player(letter, name or f"Omul {ord(letter)}")
-        b.id, b.letter = b.me(), letter
+        b = Browser(app).player(letter, name or f"Omul {ord(letter)}", role=role)
+        b.id = b.me()
         return b
 
     return one
 
 
-def call(owner, b, role, *where):
-    r = owner.post(f"{PANEL}/echipa/numeste", nume=name_of(b), role=role, where=list(where))
+def call(owner, b):
+    r = owner.post(f"{PANEL}/echipa/numeste", nume=name_of(b))
     assert r.status_code == 303, words(r.text)[-600:]
 
 
@@ -66,14 +74,36 @@ def open_first(b):
 
 
 @pytest.fixture
-def helper(owner, new):
-    def one(role, *where, name=None):
-        b = new(name)
-        call(owner, b, role, *where)
+def keeper(owner, new):
+    """PlayHub's: called by the owner."""
+
+    def one(role=""):
+        b = new(role=role)
+        call(owner, b)
         assert accept(b).headers["location"].startswith(WAY)
         return open_first(b)
 
     return one
+
+
+@pytest.fixture
+def helper(new):
+    """One of Voievodate's team, come in from it, their panel open."""
+    return lambda role: open_first(new(role=role))
+
+
+def told(b, word, after=6):
+    """What the game says of them from now on, and the next look at it, so many minutes later."""
+    TOLD["voievodate-alfa", b.letter * 43] = word
+    state, gone = b.nest.module_state, timedelta(minutes=after)
+    with b.db.session() as s, s.begin():
+        for g in s.scalars(select(Grant).where(Grant.user_id == b.id, Grant.source != "")):
+            g.until -= gone
+        for i in s.scalars(select(Identity).where(Identity.user_id == b.id, Identity.role_at.is_not(None))):
+            i.role_at -= gone
+    state["vouch"]["helpers"]._waits.clear()
+    state["auth"]["matrix"].forget(b.id)
+    state["vouch"]["helpers"].round()
 
 
 def say(b, room, body):
@@ -109,7 +139,7 @@ def seen(b):
     return set(re.findall(r"/sesizari/(\w+/\d+)", r.text)) if r.status_code == 200 else r.status_code
 
 
-# --- calling, taking up, leaving --------------------------------------------------------------------
+# --- PlayHub's keeper: called, taking up, leaving --------------------------------------------------------
 
 
 def test_one_is_called_by_their_exact_name_and_takes_up_the_role_once(app, owner, new):
@@ -117,39 +147,40 @@ def test_one_is_called_by_their_exact_name_and_takes_up_the_role_once(app, owner
     for near in ("Măriuc", "Mariuca", "%", "Omul"):
         page = words(owner.get(f"{PANEL}/echipa/numeste?nume={near}").text)
         assert "Nu e niciun membru cu acest nume" in page and "Toader" not in page
-    page = words(owner.get(f"{PANEL}/echipa/numeste?nume=măriuca").text)  # large and small letters alike
-    assert "Pe PlayHub de azi" in page and "Joacă" not in page  # what they do not show, the owner is not told either
-    assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="moderator").status_code == 400  # no place
-    assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="ingrijitor-joc", where="comun").status_code == 400
-    assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="admin", where="comun").status_code == 400
-    call(owner, b, "moderator", "voievodate")
+    page = owner.get(f"{PANEL}/echipa/numeste?nume=măriuca").text  # large and small letters alike
+    assert "Pe PlayHub de azi" in words(page) and "Joacă" not in words(page)  # what they do not show, the owner is not told either
+    assert 'name="role"' not in page and 'name="where"' not in page and "Îngrijitor PlayHub" in page  # one role is given here
+    # whatever else a form asks for, it is that role alone
+    assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="admin", where="voievodate").status_code == 303
+    assert b.nest.module_state["playhub-team"]["people"].invitation(b.id).held == "keeper"
     assert "Ești chemat în echipă" in b.get("/eu").text and "Ești chemat în echipă" in b.get("/forum/notices").text
     assert "Ești chemat" not in other.get("/eu").text
     other.get("/eu/chemare", 404)
     assert Browser(app).get("/eu/chemare", 303)
     page = b.get("/eu/chemare").text
-    assert "Moderator, Voievodate" in words(page) and "Ascunzi mesaje" in page and "Nu dai roluri" in page
+    assert "Îngrijitor PlayHub" in words(page) and "Ascunzi mesaje, oriunde" in page and "Nu dai roluri și nu schimbi setările" in page, words(page)
     number = re.search(r'name="number" value="(\d+)"', page)[1]
     assert other.post("/eu/chemare", number=number, answer="yes").headers["location"] == "/eu"  # another's: nothing
     assert held_by(b.db, other.id) == set() == held_by(b.db, b.id)
     r = b.post("/eu/chemare", number=number, answer="yes")
-    assert r.headers["location"].startswith(WAY) and held_by(b.db, b.id) == {("moderator", "game:voievodate")}
+    assert r.headers["location"].startswith(WAY) and held_by(b.db, b.id) == KEEPER
     b.post("/eu/chemare", number=number, answer="yes")  # used
     b.get("/eu/chemare", 404)
+    assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca").status_code == 400  # already
 
 
 def test_an_invitation_is_refused_withdrawn_replaced_or_too_old(app, owner, new):
     b = new()
-    call(owner, b, "redactor", "comun")
+    call(owner, b)
     assert accept(b, "no").status_code == 303 and held_by(b.db, b.id) == set()
-    call(owner, b, "redactor", "comun")
+    call(owner, b)
     old = re.search(r'name="number" value="(\d+)"', b.get("/eu/chemare").text)[1]
-    call(owner, b, "moderator", "comun")  # in its place
+    call(owner, b)  # in its place
     b.post("/eu/chemare", number=old, answer="yes")
     assert held_by(b.db, b.id) == set()
     assert owner.post(f"{PANEL}/echipa/{b.id}/retrage").status_code == 303
     b.get("/eu/chemare", 404)
-    call(owner, b, "moderator", "comun")
+    call(owner, b)
     page = b.get("/eu/chemare").text
     with b.db.session() as s, s.begin():
         s.execute(text("UPDATE playhub_team_invite SET expires_at = '2026-01-01 00:00:00.000000' WHERE user_id = :i"), {"i": b.id})
@@ -157,10 +188,18 @@ def test_an_invitation_is_refused_withdrawn_replaced_or_too_old(app, owner, new)
     assert held_by(b.db, b.id) == set()
 
 
-def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper):
-    b, writer = new(), new()
-    call(owner, b, "moderator", "voievodate")
-    accept(b)
+def test_a_role_in_a_game_is_the_games_and_nobody_gives_it_here(app, owner, new):
+    """No road of the panel's gives one by hand: not the team's pages, not the account's own."""
+    b = new()
+    page = owner.get(f"/admin/auth/{b.id}").text
+    assert f'action="/admin/auth/{b.id}/grant"' not in page
+    for path, said in ((f"{PANEL}/echipa/{b.id}", {"moderator": "voievodate"}), (f"/admin/auth/{b.id}/grant", {"role": "moderator", "scope": "game:voievodate"})):
+        assert owner.post(path, **said).status_code in (400, 403, 404, 405), path
+    assert held_by(b.db, b.id) == set()
+
+
+def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new):
+    b, writer = new(role="moderator"), new()
     bad = say(writer, "voievodate", "o vorba")
     report(new(), bad)
     # in the team, the panel not open: led to its step, and no right on any road
@@ -175,13 +214,14 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper
     open_first(b)
     assert seen(b) == {f"room/{bad}"} and b.get("/discutii/cancelaria-voievodate")
     # the same account from another device: its game's sign-in is not enough, nor may it set a way of its own
-    again = Browser(app)
-    again.player(b.letter, "x")
-    assert again.get("/admin/", 303).headers["location"].startswith(WAY)
-    assert again.post(f"{WAY}/password", new="alta parola lunga", again="alta parola lunga").status_code == 403
-    assert again.post(WAY, password="gresita de tot").status_code == 400
-    assert again.post(WAY, password=SECRET).status_code == 303
-    again.get(f"{PANEL}/")
+    for role in ("", "moderator"):
+        again = Browser(app)
+        again.player(b.letter, "x", role=role)
+        assert again.get("/admin/", 303).headers["location"].startswith(WAY)
+        assert again.post(f"{WAY}/password", new="alta parola lunga", again="alta parola lunga").status_code == 403
+        assert again.post(WAY, password="gresita de tot").status_code == 400
+        assert again.post(WAY, password=SECRET).status_code == 303
+        again.get(f"{PANEL}/")
     # a member of no team finds no panel at all
     for url in ("/admin/", f"{PANEL}/", f"{PANEL}/echipa", WAY):
         writer.get(url, 404)
@@ -191,19 +231,14 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper
     assert "Panoul echipei" in head and "Înapoi pe PlayHub" in head
 
 
-def test_taken_away_at_once_changed_and_left(app, owner, new, helper):
-    b = helper("moderator", "voievodate")
+def test_the_flag_taken_away_at_once_and_laid_down(app, owner, new, keeper):
+    b = keeper()
     assert seen(b) is not None and b.get("/admin/")
-    assert owner.post(f"{PANEL}/echipa/{b.id}", redactor="principate", moderator="voievodate").status_code == 303
-    assert held_by(b.db, b.id) == {("moderator", "game:voievodate"), ("editor", "game:principate")}
-    b.get(f"{PANEL}/", 303)  # opened anew after a change
-    assert b.post(WAY, password=SECRET).status_code == 303
-    b.get(f"{PANEL}/")
     assert owner.post(f"{PANEL}/echipa/{b.id}/scoate").status_code == 303
     b.get("/admin/", 404)
     b.get(WAY, 404)
     assert held_by(b.db, b.id) == set() and "Omul" in b.get("/eu").text  # still signed in, as a member
-    c = helper("redactor", "comun")
+    c = keeper()
     assert "Ești în echipă" in c.get("/eu").text
     assert c.post("/eu/cont", sure="da").status_code == 409  # the team is left first
     assert c.post("/eu/echipa/iesire").headers["location"] == "/eu#echipa" and held_by(c.db, c.id)
@@ -213,8 +248,27 @@ def test_taken_away_at_once_changed_and_left(app, owner, new, helper):
     assert c.post("/eu/cont", sure="da").status_code == 303
 
 
-def test_a_lost_device_the_way_in_is_set_again(app, owner, helper):
-    b = helper("moderator", "comun")
+def test_both_the_flag_and_a_role_from_a_game_each_goes_alone(app, owner, new, keeper):
+    b = keeper(role="editor")
+    both = KEEPER | {("editor", "game:voievodate")}
+    assert held_by(b.db, b.id) == both
+    page = words(owner.get(f"{PANEL}/echipa/{b.id}").text)
+    assert "Îngrijitor PlayHub" in page and "Redactor, Voievodate din Voievodate" in page
+    assert owner.post(f"{PANEL}/echipa/{b.id}/scoate").status_code == 303
+    assert held_by(b.db, b.id) == both - KEEPER
+    assert b.get("/admin/", 303).headers["location"].startswith(WAY)  # opened anew after a change, as before
+    assert b.post(WAY, password=SECRET).status_code == 303
+    b.get(f"{PANEL}/noutati"), b.get(f"{PANEL}/opriti", 404)
+    assert owner.post(f"{PANEL}/echipa/{b.id}/scoate").status_code == 303  # what the game gave is not taken here
+    assert held_by(b.db, b.id) == both - KEEPER
+    own = words(b.get("/eu").text)
+    assert "vine din panoul jocului" in own and "Renunță la rol" not in own, own
+    b.post("/eu/echipa/iesire", sure="da")
+    assert held_by(b.db, b.id) == both - KEEPER
+
+
+def test_a_lost_device_the_way_in_is_set_again(app, owner, keeper):
+    b = keeper()
     owner.post(f"{PANEL}/echipa/{b.id}/din-nou")
     lost, b = b, Browser(b.app)  # they come in again through their game, on another device
     b.player(lost.letter, "x")
@@ -226,10 +280,127 @@ def test_a_lost_device_the_way_in_is_set_again(app, owner, helper):
     assert "Pune-ți din nou intrarea în panou" in own and "Ești chemat în echipă" not in own
     assert "Intrarea ta în panou, din nou" in b.get("/eu/chemare").text
     log = owner.get(f"{PANEL}/istoric").text
-    assert "@zone:common" not in log and "→" not in re.search(r'(?s)<ol class="log">.*?</li>', log)[0]  # the role in words, once
+    assert "→" not in re.search(r'(?s)<ol class="log">.*?</li>', log)[0]  # the role in words, once
     accept(b)
     open_first(b).get(f"{PANEL}/")
-    assert held_by(b.db, b.id) == {("moderator", "zone:common")}
+    assert held_by(b.db, b.id) == KEEPER
+
+
+# --- the roles from the games ------------------------------------------------------------------------------
+
+
+def _from(owner, b):
+    """Their card in Echipa."""
+    page = owner.get(f"{PANEL}/echipa").text
+    return next((words(x) for x in re.findall(r'(?s)<article class="who">.*?</article>', page) if name_of(b) in x), "")
+
+
+def test_the_game_says_who_is_of_its_team_and_the_panel_shows_whose_word_it_is(app, owner, helper):
+    b = helper("moderator")
+    assert held_by(b.db, b.id) == {("moderator", "game:voievodate")}
+    card = _from(owner, b)
+    assert "Moderator, Voievodate din Voievodate" in card and "nu răspunde" not in card, card
+    page = owner.get(f"{PANEL}/echipa/{b.id}").text
+    assert "/scoate" not in page and "/din-nou" in page and "<select" not in page and 'type="radio"' not in page
+    assert "se dă și se ia în panoul jocului" in words(page)
+    said = words(owner.get(f"{PANEL}/echipa").text)
+    assert "se dau și se iau în panoul jocului" in said
+    # who gave it, in the history: the game; and it is the owner's to read, not theirs nor PlayHub's keeper's
+    log = _deeds(owner, "?ce=roluri&unde=voievodate")
+    assert "Voievodate" in log and name_of(b) in log
+    assert "Voievodate a dat un rol" in log and "a dat un rol" not in _deeds(b, "?ce=roluri")
+
+
+def test_changed_and_taken_away_in_the_game(app, owner, helper):
+    b = helper("moderator")
+    b.get(f"{PANEL}/opriti")
+    told(b, "editor")
+    b.get(f"{PANEL}/opriti", 303)  # shut: opened anew after a change
+    assert b.post(WAY, password=SECRET).status_code == 303
+    b.get(f"{PANEL}/opriti", 404), b.get(f"{PANEL}/noutati")
+    told(b, "none")
+    b.get("/admin/", 404), b.get(WAY, 404)
+    assert held_by(b.db, b.id) == set() and _from(owner, b) == "" and "Ești în echipă" not in b.get("/eu").text
+    assert b.post(f"{WAY}/password", new=SECRET, again=SECRET).status_code in (403, 404)
+
+
+def test_the_open_live_page_of_the_teams_room_closes_with_the_role(app, helper):
+    """What they hear is shut at the next asking, the page itself still open; a member's rooms they may read go on."""
+    b = helper("moderator")
+    live, find, room = app.state.nest.module_state["hub"]["live"], app.state.nest.broker.find, "hub.live.cancelaria-voievodate"
+    request = lambda: SimpleNamespace(app=app, cookies=dict(b.c.cookies), headers={}, state=SimpleNamespace(user=session_rights(app, token_id(b.c.cookies["nest_session"]))))  # noqa: E731
+
+    async def go():
+        heard = []
+        page = await find(room).connect(request(), room, lambda event, _data: heard.append(event))
+        assert page in live.pages and "cancelaria-voievodate" in page.rooms
+        await asyncio.to_thread(told, b, "none")
+        for _ in range(500):
+            if page not in live.pages:
+                break
+            await asyncio.sleep(0.01)
+        assert page not in live.pages and heard[-1] == "closed"
+        assert not find(room).authorize(request(), room)
+
+    asyncio.run(go())
+    assert b.c.get(f"/_nest/events?topic={room}").status_code == 403
+    b.get("/discutii/cancelaria-voievodate", 404), b.get("/discutii/taverna")
+
+
+def test_a_word_playhub_does_not_know_and_the_administrators_are_no_roles(app, new):
+    for word in ("admin", "gamemaster", "observer", "owner"):
+        b = new(role=word)
+        assert held_by(b.db, b.id) == set(), word
+        b.get("/admin/", 404)
+
+
+def test_a_silent_game_is_told_of_plainly(app, owner, helper):
+    b = helper("keeper")
+    told(b, SILENT, after=10)
+    assert b.get("/admin/") and "Voievodate nu răspunde din" in words(owner.get(f"{PANEL}/echipa").text)
+    told(b, SILENT, after=55)
+    assert "în așteptare: jocul nu răspunde" in _from(owner, b), _from(owner, b)
+    b.get(f"{PANEL}/", 303)
+    assert "Jocul nu răspunde acum" in words(b.get("/eu").text)
+    page = words(b.get(WAY, 503).text)  # nothing to open until the game answers
+    assert "Voievodate" in page and "nu răspunde" in page, page
+    told(b, "keeper")
+    b.get("/admin/")  # awake, and the panel open as it was
+    assert "nu răspunde" not in words(owner.get(f"{PANEL}/echipa").text)
+
+
+def test_a_helper_deletes_the_account_and_the_role_goes_with_it(app, owner, helper):
+    b = helper("moderator")
+    r = b.post("/eu/cont", sure="da")
+    assert r.status_code == 303, words(r.text)[-400:]
+    with owner.db.session() as s:
+        assert not s.scalar(text("SELECT count(*) FROM auth_grant WHERE user_id = :i"), {"i": b.id})
+        assert not s.scalar(text("SELECT count(*) FROM vouch_identity WHERE user_id = :i"), {"i": b.id})
+
+
+def test_the_link_with_the_game_undone_takes_the_role_away(app, owner, helper):
+    b = helper("moderator")
+    vouch.link(b.db, "principate", "y" * 43, b.id)  # another way in, so that this one may go
+    (here,) = [i.id for i in vouch.identities(b.db, b.id) if i.iss == "voievodate-alfa"]
+    r = b.post("/intra/unlink", identity=here)
+    assert r.status_code == 303 and held_by(b.db, b.id) == set(), words(r.text)[-400:]
+    b.get("/admin/", 404)
+
+
+def test_a_role_given_by_hand_before_goes_at_the_start_and_the_history_says_so(app, owner, new):
+    b, c = new(role="editor"), new()
+    people = app.state.nest.module_state["playhub-team"]["people"]
+    entrust(app.state.nest, b.db, b.id, KEEPER | {("moderator", "zone:common"), ("moderator", "game:voievodate")})
+    entrust(app.state.nest, c.db, c.id, {("editor", "zone:common")})
+    waits = new()
+    people.call(waits.id, {("moderator", "zone:common")}, owner.me(), 7)
+    people.only_from_games(app.state.nest)
+    assert held_by(b.db, b.id) == KEEPER | {("editor", "game:voievodate")} and held_by(c.db, c.id) == set()
+    assert people.invitation(waits.id) is None
+    log = _deeds(owner, "?ce=roluri")
+    assert log.count("Rolurile într-un joc vin acum din joc.") == 3, log
+    people.only_from_games(app.state.nest)  # nothing left to do
+    assert _deeds(owner, "?ce=roluri") == log
 
 
 # --- each with their own part ----------------------------------------------------------------------
@@ -239,22 +410,23 @@ def test_a_lost_device_the_way_in_is_set_again(app, owner, helper):
 def team(app, owner):
     """One of each kind, their panel open."""
     out = {"owner": owner}
-    for letter, (key, role, *where) in {
-        "_": ("keeper", "ingrijitor"), "-": ("game", "ingrijitor-joc", "voievodate"), "W": ("moderator", "moderator", "voievodate"),
-        "Q": ("common", "moderator", "comun"), "Z": ("editor", "redactor", "voievodate"),
+    for letter, (key, role, world) in {
+        "_": ("keeper", "", "voievodate-alfa"), "-": ("game", "keeper", "voievodate-alfa"), "W": ("moderator", "moderator", "voievodate-alfa"),
+        "Q": ("other", "moderator", "principate"), "Z": ("editor", "editor", "voievodate-alfa"),
     }.items():  # fmt: skip
-        b = Browser(app).player(letter, NAMES[key])
+        b = Browser(app).player(letter, NAMES[key], world, role=role)
         b.id = b.me()
-        call(owner, b, role, *where)
-        accept(b)
+        if key == "keeper":
+            call(owner, b)
+            accept(b)
         out[key] = open_first(b)
     return out
 
 
 PAGES = {
-    "": {"owner", "keeper", "game", "moderator", "common"},
-    "opriti": {"owner", "keeper", "game", "moderator", "common"},
-    "istoric": {"owner", "keeper", "game", "moderator", "common", "editor"},
+    "": {"owner", "keeper", "game", "moderator", "other"},
+    "opriti": {"owner", "keeper", "game", "moderator", "other"},
+    "istoric": {"owner", "keeper", "game", "moderator", "other", "editor"},
     "propuneri": {"owner", "keeper", "game"},
     "noutati": {"owner", "keeper", "game", "editor"},
     "noutati/nou": {"owner", "keeper", "game", "editor"},
@@ -273,8 +445,8 @@ def test_each_finds_only_their_pages(team):
     for key, b in team.items():
         if key == "owner":
             continue
-        for path in (f"echipa/{b.id}", f"echipa/{b.id}/scoate", f"echipa/{b.id}/din-nou", f"echipa/{b.id}/retrage", "echipa/numeste"):
-            assert b.post(f"{PANEL}/{path}", nume=name_of(b), role="ingrijitor", ingrijitor="peste-tot").status_code == 404, (key, path)
+        for path in (f"echipa/{b.id}/scoate", f"echipa/{b.id}/din-nou", f"echipa/{b.id}/retrage", "echipa/numeste"):
+            assert b.post(f"{PANEL}/{path}", nume=name_of(b)).status_code == 404, (key, path)
         menu = words(re.search(r'(?s)<nav class="admin-nav".*?</nav>', b.get("/admin/").text)[0])
         assert "Numai tu" not in menu and "Setări" not in menu and "Echipa" not in menu, (key, menu)
         assert ("Mesaje private" in menu) is ("Semne" in menu) is (key == "keeper") and ("Propuneri" in menu) is (key in PAGES["propuneri"]), (key, menu)
@@ -328,7 +500,7 @@ def test_reports_wait_for_those_of_the_place_with_the_messages_around(app, team,
     post = _first_post(dan, t)
     assert watcher.post(f"/forum/p/{post}/report", reason="reclama").status_code == 303
     here, common = f"room/{bad}", f"forum/{post}"
-    for key, wanted in {"owner": {here, common}, "keeper": {here, common}, "game": {here}, "moderator": {here}, "common": {common}}.items():
+    for key, wanted in {"owner": {here, common}, "keeper": {here, common}, "game": {here}, "moderator": {here}, "other": set()}.items():
         assert seen(team[key]) & {here, common} == wanted, key
     page = team["moderator"].get(f"{PANEL}/sesizari/{here}").text
     said = words(page)
@@ -338,7 +510,7 @@ def test_reports_wait_for_those_of_the_place_with_the_messages_around(app, team,
     assert "O lună" in words(team["game"].get(f"{PANEL}/sesizari/{here}").text)
     team["moderator"].get(f"{PANEL}/sesizari/{common}", 404)
     assert judge(team["moderator"], *common.split("/"), what="hide", why="x").status_code == 404  # not theirs: nothing done
-    assert not hidden(dan, bad) and seen(team["common"]) >= {common}
+    assert not hidden(dan, bad) and seen(team["keeper"]) >= {common}
     assert judge(team["editor"], *here.split("/"), what="hide", why="x").status_code == 404
     # why, how long: asked for
     m = team["moderator"]
@@ -359,7 +531,7 @@ def test_reports_wait_for_those_of_the_place_with_the_messages_around(app, team,
     for write, said in (("/forum/voievodate-ghiduri/new", {"title": "Iar", "body": "eu"}),
                         ("/jocuri/voievodate/propuneri/new", {"title": "Iar", "body": "eu", "anyway": "1"})):
         assert dan.post(write, **said).status_code in (400, 403)
-    assert judge(team["common"], "forum", post, what="nothing").status_code == 303 and common not in seen(team["owner"])
+    assert judge(team["keeper"], "forum", post, what="nothing").status_code == 303 and common not in seen(team["owner"])
 
 
 def _first_post(b, address):
@@ -400,8 +572,8 @@ def test_a_moderators_week_is_not_made_longer(app, team, new):
     m.post(f"{PANEL}/opriti/{dan.id}", scope="game:voievodate")
     assert chat.muted_until(dan.db, dan.id, scope="game:voievodate") > until
     assert "Lasă-l să scrie" not in _row(m, dan) and "Lasă-l să scrie" in _row(team["game"], dan)
-    assert name_of(dan) not in words(team["common"].get(f"{PANEL}/opriti").text)
-    assert team["common"].post(f"{PANEL}/opriti/{dan.id}", scope="game:voievodate").status_code == 404
+    assert name_of(dan) not in words(team["other"].get(f"{PANEL}/opriti").text)
+    assert team["other"].post(f"{PANEL}/opriti/{dan.id}", scope="game:voievodate").status_code == 404
 
 
 def _row(b, member):
@@ -437,8 +609,8 @@ def test_a_report_passed_up_waits_for_those_above(app, team, new):
     judge(team["keeper"], "room", here, up="1")
     assert f"room/{here}" not in seen(team["keeper"]) and f"room/{here}" in seen(team["owner"])
     assert judge(team["owner"], "room", here, up="1").status_code == 400  # nobody above
-    judge(team["common"], "room", common, up="1")
-    assert f"room/{common}" not in seen(team["common"]) and f"room/{common}" in seen(team["keeper"])
+    judge(team["keeper"], "room", common, up="1")  # the common places have PlayHub's keepers, then the owner
+    assert f"room/{common}" not in seen(team["keeper"]) and f"room/{common}" in seen(team["owner"])
     judge(team["owner"], "room", here, what="nothing")
     assert f"room/{here}" not in seen(team["owner"])
 
@@ -450,7 +622,7 @@ def test_an_idea_somebody_reported_is_judged_with_the_others(app, team, new):
     first, second = (_first_post(dan, f"/t/{topic_of(dan, x)}") for x in (page, other))
     for number in (first, second):
         assert watcher.post(f"/forum/p/{number}/report", reason="urât").status_code == 303
-    for key, wanted in {"owner": True, "keeper": True, "game": True, "moderator": True, "common": False}.items():
+    for key, wanted in {"owner": True, "keeper": True, "game": True, "moderator": True, "other": False}.items():
         assert (f"forum/{first}" in seen(team[key])) is wanted, key
     m = team["moderator"]
     said = words(m.get(f"{PANEL}/sesizari/forum/{first}").text)
@@ -481,7 +653,7 @@ def test_a_private_message_somebody_reported(app, team, new):
 
     ana.post("/mesaje/settings", who="anyone")
     shown(dan, ana, "vorba din privat"), shown(team["keeper"], ana, "vorba ingrijitorului")
-    for key in ("game", "moderator", "common", "editor"):
+    for key in ("game", "moderator", "other", "editor"):
         assert "Mesaj privat" not in words(team[key].get("/admin/").text) and "privat semnalat" not in words(team[key].c.get(f"{PANEL}/").text)
         for r in (team[key].c.get("/admin/messages/"), team[key].post("/admin/messages/1", do="hide")):
             assert r.status_code in (403, 404)
@@ -510,16 +682,16 @@ def test_the_history_as_far_as_each_may_read_it(app, team, new):
     here, common = say(new(), "voievodate", "text ascuns unu"), say(new(), "taverna", "text ascuns doi")
     report(new(), here), report(new(), common)
     judge(team["moderator"], "room", here, what="hide", why="motivul unu")
-    judge(team["common"], "room", common, what="hide", why="motivul doi")
-    for key, wanted in {"owner": (1, 1, 1), "keeper": (1, 1, 0), "game": (1, 0, 0), "moderator": (1, 0, 0), "common": (0, 1, 0), "editor": (0, 0, 0)}.items():
+    judge(team["keeper"], "room", common, what="hide", why="motivul doi")
+    for key, wanted in {"owner": (1, 1, 1), "keeper": (1, 1, 0), "game": (1, 0, 0), "moderator": (1, 0, 0), "other": (0, 0, 0), "editor": (0, 0, 0)}.items():
         said = _deeds(team[key])
-        got = tuple(int(x in said) for x in ("motivul unu", "motivul doi", "a chemat în echipă"))
+        got = (*(int(x in said) for x in ("motivul unu", "motivul doi")), int("a chemat în echipă" in _deeds(team[key], "?ce=roluri")))
         assert got == wanted, (key, got)
         assert "text ascuns" not in said
     owner = team["owner"]
     assert "motivul doi" not in _deeds(owner, "?unde=voievodate") and "motivul doi" in _deeds(owner, "?unde=comun")
     assert "a chemat" not in _deeds(owner, "?ce=ascunse") and "motivul" not in _deeds(owner, "?ce=roluri")
-    assert "motivul unu" not in _deeds(owner, f"?cine={team['common'].id}")
+    assert "motivul unu" not in _deeds(owner, f"?cine={team['keeper'].id}")
     for odd in ("?cine=x&unde=%27&ce=zz&older=zz", "?cine=99999999999999999", "?unde=" + "a" * 500):
         team["moderator"].get(f"{PANEL}/istoric{odd}")
     assert "a chemat" not in _deeds(team["keeper"], "?ce=roluri")
@@ -549,9 +721,9 @@ def test_news_are_written_in_ones_own_zone_in_both_languages(app, team):
     assert team["moderator"].post(f"{PANEL}/noutati/{number}/scoate").status_code == 404
     assert editor.post(f"{PANEL}/noutati/{number}/scoate").status_code == 303
     assert "Târg" not in editor.get("/jocuri/voievodate/noutati/").text and "a scris noutăți" in _deeds(owner)
-    # word in Anunțuri: the common zone's editors, not a game's, nor a moderator
+    # word in Anunțuri: PlayHub's keepers and the owner, nobody of a game's team
     assert editor.post("/discutii/anunturi", body="vești").status_code in (400, 403, 404)
-    assert team["common"].post("/discutii/anunturi", body="vești").status_code in (400, 403, 404)
+    assert team["other"].post("/discutii/anunturi", body="vești").status_code in (400, 403, 404)
     assert team["keeper"].post("/discutii/anunturi", body="vești de la îngrijitor").status_code in (200, 303)
 
 
@@ -594,9 +766,9 @@ def test_one_whose_name_looks_like_another_is_not_called_by_mistake(app, owner, 
         s.execute(text("UPDATE auth_user SET name = 'Sórinel' WHERE id = :i"), {"i": other.id})
     page = owner.get(f"{PANEL}/echipa/numeste?nume=Sorinel").text
     assert "Mai este un nume care seamănă" in page and 'name="sure"' in page and 'name="sure"' not in owner.get(f"{PANEL}/echipa/numeste?nume={name_of(new())}").text
-    r = owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel", role="moderator", where="comun")
+    r = owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel")
     assert r.status_code == 400 and "Spune că te-ai uitat" in r.text
-    assert owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel", role="moderator", where="comun", sure="1").status_code == 303
+    assert owner.post(f"{PANEL}/echipa/numeste", nume="Sorinel", sure="1").status_code == 303
     assert "member-icon" in owner.get(f"{PANEL}/echipa").text and "Ești chemat" in b.get("/eu").text and "Ești chemat" not in other.get("/eu").text
 
 
@@ -607,14 +779,14 @@ def test_the_table_says_what_was_approved_and_what_is_so(app, team):
     page = team["owner"].get(f"{PANEL}/drepturi").text
     rows = {words(re.search(r"(?s)<th scope=\"row\">(.*?)</th>", tr)[1]).strip(): [words(x).strip() for x in re.findall(r"(?s)<td[^>]*><span>(.*?)</span>", tr)]
             for tr in re.findall(r"(?s)<tr>(.*?)</tr>", page) if 'scope="row"' in tr}  # fmt: skip
-    every, game, where = "peste tot", "la jocul lui", "unde a primit"
+    every, game = "peste tot", "la jocul lui"
     assert rows == {
-        "Răspunde la sesizări": [every, every, game, where, "nu"],
-        "Ascunde mesaje": [every, every, game, where, "nu"],
+        "Răspunde la sesizări": [every, every, game, game, "nu"],
+        "Ascunde mesaje": [every, every, game, game, "nu"],
         "Oprește din scris": [every, every, game, "cel mult 7 zile", "nu"],
         "Închide un cont PlayHub": ["da", "nu", "nu", "nu", "nu"],
-        "Scrie noutăți și ghiduri": [every, every, game, "nu", where],
-        "Pune sondaje": [every, every, game, "nu", where],
+        "Scrie noutăți și ghiduri": [every, every, game, "nu", game],
+        "Pune sondaje": [every, every, game, "nu", game],
         "Propuneri: pasul următor": [every, every, game, "nu", "nu"],
         "Propuneri: documentele nepublicate": [every, every, game, "nu", "nu"],
         "Probleme: răspuns și pas": [every, every, game, "nu", "nu"],
@@ -651,3 +823,5 @@ def test_every_word_of_the_team_is_in_romanian():
         found |= {m.replace('\\"', '"') for m in re.findall(r'(?<!\w)(?:_|_words\(request\)|ngettext)\(\s*"((?:[^"\\]|\\.)*)"', p.read_text(encoding="utf-8"))}
     assert len(found) > 100
     assert not {w for w in found if w not in have and f"playhub-team::{w}" not in have}
+    mine = re.findall(r'_\("((?:[^"\\]|\\.)*)"', (module / "templates/_mine.html").read_text(encoding="utf-8"))
+    assert len(mine) > 5 and not {w for w in mine if w not in have}  # shown on the site's own page: looked up without the module's name

@@ -8,13 +8,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from nest_auth import ONE, find_named, held_by, move_rows, name_taken, told
+from nest_auth import ONE, AccountError, entrust, find_named, held_by, move_rows, name_taken, record, told
 from nest_auth.models import Grant, User, utcnow
 from nest_vouch import service as vouch
 from sqlalchemy import delete, select, update
 
 from .models import Invite, Raised
-from .roles import COMMON, Held, parse, role_of
+from .roles import COMMON, FLAG, Held, parse, role_of
 
 MOST = 2**31  # a number past this is no row's
 KEPT = 20  # seconds what is asked on every page is remembered, in each process
@@ -24,7 +24,8 @@ KEPT = 20  # seconds what is asked on every page is remembered, in each process
 class Person:
     id: int
     name: str
-    held: frozenset[Held]
+    held: frozenset[Held]  # all their roles
+    by_hand: frozenset[Held]  # those given here, not by a game
     owner: bool
     seen: datetime | None  # last in the panel
 
@@ -50,16 +51,20 @@ class People:
         """Everybody with a role: the owner first, the others by name."""
         with self._db.session() as s:
             granted: dict[int, set[Held]] = defaultdict(set)
-            for uid, role, scope in s.execute(select(Grant.user_id, Grant.role, Grant.scope)):
+            given: dict[int, set[Held]] = defaultdict(set)
+            for uid, role, scope, source in s.execute(select(Grant.user_id, Grant.role, Grant.scope, Grant.source)):
                 granted[uid].add((role, scope))
+                if not source:
+                    given[uid].add((role, scope))
             rows = s.scalars(select(User).where(User.active.is_(True), (User.roles != "") | User.id.in_(granted))).all()
             out = []
             for u in rows:
                 everywhere = {r for r in (u.roles or "").split(",") if r}
                 held = frozenset(h for h in {(r, "") for r in everywhere} | granted[u.id] if role_of(h))
+                by_hand = frozenset(h for h in {(r, "") for r in everywhere} | given[u.id] if role_of(h))
                 owner = "admin" in everywhere
                 if owner or held:
-                    out.append(Person(u.id, u.name or "?", held, owner, u.panel_at))
+                    out.append(Person(u.id, u.name or "?", held, by_hand, owner, u.panel_at))
         return sorted(out, key=lambda p: (not p.owner, p.name.casefold()))
 
     def beside(self, scope: str) -> set[int]:
@@ -164,7 +169,38 @@ class People:
             return u
 
     def held(self, user_id: int) -> set[Held]:
+        """All their roles, given here or told by a game."""
         return {h for h in held_by(self._db, user_id) if role_of(h)}
+
+    def by_hand(self, user_id: int) -> set[Held]:
+        """Those given here: what is changed and taken away here."""
+        return {h for h in held_by(self._db, user_id, by_hand=True) if role_of(h)}
+
+    def only_from_games(self, nest: Any) -> None:
+        """A role in a part of the site given by hand, before the games told theirs, is taken away; so is an invitation
+        to one. What the same person has everywhere, or from a game, stays."""
+        with self._db.session() as s:
+            old = set(s.scalars(select(Grant.user_id).where(Grant.source == "")))
+            asked = [(i.id, i.user_id, i.held) for i in s.scalars(select(Invite)) if i.held and not parse(i.held) <= FLAG]
+        for user_id in old:
+            was = held_by(self._db, user_id, by_hand=True)
+            left = {h for h in was if not h[1]}
+            record(self._db, None, "team.change", f"account:{user_id}", before=told(was), after=told(left), level="danger",
+                   reason="Rolurile într-un joc vin acum din joc.")
+            try:
+                entrust(nest, self._db, user_id, left)
+            except AccountError:  # the owner's own account, or a closed one: the rows alone go
+                with self._db.session() as s, s.begin():
+                    s.execute(delete(Grant).where(Grant.user_id == user_id, Grant.source == ""))
+        for number, user_id, held in asked:
+            left = parse(held) & FLAG
+            record(self._db, None, "team.withdraw", f"account:{user_id}", before=held, after=told(left),
+                   reason="Rolurile într-un joc vin acum din joc.")
+            with self._db.session() as s, s.begin():
+                mine = Invite.id == number
+                s.execute(update(Invite).where(mine).values(held=told(left)) if left else delete(Invite).where(mine))
+        if old or asked:
+            self.changed()
 
     def from_a_game(self, user_id: int) -> bool:
         return bool(vouch.identities(self._db, user_id))

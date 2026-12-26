@@ -1,9 +1,10 @@
-{#- On a helper's own page: their roles, the way into the panel, and out of the team. -#}
+{#- On a helper's own page: their roles, the way into the panel, whose word a role is, and laying down the one given here. -#}
 {% set chips = helpers.mine() if helpers is defined else [] %}{% if chips %}{% import "playhub-team/_bits.html" as b with context %}
 <h2 id="echipa">{{ _("You are in the team") }}</h2>
 <p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
+{% for g in helpers.from_games() %}<p class="muted">{{ _("Your role in {game} comes from the game's panel: it is given and taken away there. It goes from here if you unlink the game too.", game=g.title) }}{% if g.rests %} {{ _("The game does not answer now, so the role is at rest until it does.") }}{% endif %}</p>{% endfor %}
 <p class="acts"><a class="button" href="{{ helpers.panel }}">{{ _("The team's panel") }}</a></p>
-<details><summary>{{ _("Leave the team") }}</summary>
-  <form method="post" action="/eu/echipa/iesire">{{ csrf_field }}<p>{{ _("Your roles end now, on every device. You stay a member of PlayHub, with all you wrote.") }}</p>
+{% if helpers.flagged %}<details><summary>{{ _("Lay the role down") }}</summary>
+  <form method="post" action="/eu/echipa/iesire">{{ csrf_field }}<p>{{ _("You are no longer PlayHub's keeper from now on, on every device. You stay a member of PlayHub, with all you wrote.") }}</p>
     <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
-    <p class="acts"><button class="secondary">{{ _("Leave the team") }}</button></p></form></details>{% endif %}
+    <p class="acts"><button class="secondary">{{ _("Lay the role down") }}</button></p></form></details>{% endif %}{% endif %}

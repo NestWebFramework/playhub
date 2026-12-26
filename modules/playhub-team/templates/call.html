@@ -3,6 +3,7 @@
 {% block title %}{{ _("Call somebody") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
 <div class="team"><h1>{{ _("Call somebody") }}</h1>
+<p class="muted">{{ _("You call them to be PlayHub's keeper. The roles in a game are given in the game's panel.") }}</p>
 {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
 {% if not found %}
 <form class="team-stack team-narrow" method="get"><p><label for="nume">{{ _("The name on PlayHub") }}</label>
@@ -17,16 +18,11 @@
       {% if chips %}<p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>{% endif %}
       {% if waits %}<p class="muted">{{ _("An invitation waits for them already: this one takes its place.") }}</p>{% endif %}</div>
     <a class="button secondary" href="{{ base }}/echipa/numeste">{{ _("Somebody else") }}</a></article></div>
-  <fieldset><legend>{{ _("The role") }}</legend>{% for r in roles %}
-    <label class="pick"><input type="radio" name="role" value="{{ r.key }}"{% if r.key == chosen or (not chosen and r.key == "moderator") %} checked{% endif %} required><span><b>{{ _(r.name) }}</b><small>{{ _(r.about) }}</small></span></label>{% endfor %}</fieldset>
-  <fieldset class="places"><legend>{{ _("Where") }}</legend>
-    <label class="pick common"><input type="checkbox" name="where" value="comun"{% if "comun" in where %} checked{% endif %}><span>{{ _("The common zone") }}</span></label>
-    {% for g in games %}<label class="pick is-{{ g }}"><input type="checkbox" name="where" value="{{ g }}"{% if g in where %} checked{% endif %}><span>{{ helpers.game(g) }}</span></label>{% endfor %}</fieldset>
   {% if alike %}<p class="notice">{{ _("Another member's name looks like this one. See when this one came and what they play, before you call them.") }}</p>
   <label class="check"><input type="checkbox" name="sure" value="1" required> {{ _("I looked: it is this one") }}</label>{% endif %}
   <p class="acts"><button>{{ _("Send the invitation") }}</button> <a class="button secondary" href="{{ base }}/echipa">{{ _("Give up") }}</a></p>
   <p class="muted">{{ ngettext("They have one day to answer.", "They have {n} days to answer.", days) }}</p>
 </div>
-<div class="summaries">{% for r in roles %}<div class="card for-{{ r.key }}"><h2>{{ _(r.name) }}</h2>{{ b.can(r) }}</div>{% endfor %}</div></div></form>
+<div class="summaries"><div class="card"><h2>{{ _("PlayHub keeper") }}</h2><p>{{ _("Looks after all of PlayHub, together with you.") }}</p>{{ b.can() }}</div></div></div></form>
 {% endif %}</div>
 {% endblock %}

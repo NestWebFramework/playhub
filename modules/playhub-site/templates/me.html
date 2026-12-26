@@ -47,7 +47,7 @@
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete everything I wrote") }}</button></p></form></details>
   {% if own %}<details><summary>{{ _("Delete my account here") }}</summary>
-    {% if helps %}<p>{{ _("You are in the team: leave it first, above. Then the account can be deleted.") }}</p>
+    {% if helps %}<p>{{ _("You are PlayHub's keeper: lay the role down first, above. Then the account can be deleted.") }}</p>
     {% elif stops %}<p>{{ _("The account can be deleted after {when}, when you may write again.", when=stops[-1].until) }}</p>
     {% else %}<form method="post" action="/eu/cont">{{ csrf_field }}
       <p>{{ _("The account goes with the name, the links to the games, everything you wrote and your copies of the private messages. Those you wrote to keep their copies, without your name. Your account in the game stays as it is.") }}</p>

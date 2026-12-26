@@ -10,5 +10,7 @@
 {#- "until 2 January", and a word alone for today -#}
 {% macro till(at) %}{% set d = at | day %}{% if d.near %}{{ _(d.near) }}{% else %}{{ _("till:{day}", day=x.day(at)|trim) }}{% endif %}{% endmacro %}
 {% macro when(at) %}{{ x.day(at) }}, {{ at | clock }}{% endmacro %}
-{% macro can(role, whom="") %}<ul class="can">{% for w in helpers.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in helpers.cannot(role) %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
+{#- what a member has from a game: the roles, whose word it is, and that the game is silent -#}
+{% macro from_game(g) %}<p class="chips from-game">{% for c in g.chips %}{{ chip(c) }}{% endfor %} <span class="muted">{{ _("from {game}", game=g.title) }}{% if g.rests %} · {{ _("at rest: the game does not answer") }}{% endif %}</span></p>{% endmacro %}
+{% macro can(whom="") %}<ul class="can">{% for w in helpers.can() %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in helpers.cannot() %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
 {% macro lasts(h) %}{% if h == 24 %}{{ _("One day") }}{% elif h == 72 %}{{ _("Three days") }}{% elif h == 168 %}{{ _("One week") }}{% elif h == 720 %}{{ _("One month") }}{% else %}{{ ngettext("{n} hour", "{n} hours", h) }}{% endif %}{% endmacro %}

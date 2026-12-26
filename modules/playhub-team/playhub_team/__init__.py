@@ -15,7 +15,7 @@ from nest import ModuleHost, admin_url, translator
 
 from . import history, reports, roles
 from .news import News, zones
-from .panel import admin, chips
+from .panel import admin, chips, sources
 from .people import People
 from .roles import scope_of
 from .web import router
@@ -41,7 +41,7 @@ ROWS = (
     ("Gives and takes away roles", "team.roles"),
     ("Changes the settings", "panel.settings"),
 )
-# held for all of PlayHub or not at all: a role held in a game or in the common zone does not open them
+# held for all of PlayHub or not at all: a role that comes from a game does not open them
 WHOLE = ("auth.accounts", "contact.private", "messages.judge", "avatars.change", "team.roles", "panel.settings")
 
 
@@ -62,7 +62,7 @@ def setup(host: ModuleHost) -> None:
 
     def table() -> dict[str, Any]:
         """The table, read from the rights as they are: ``heads``, ``rows`` (the words, the subjects they name, and for the owner and
-        each role "yes", "no", "everywhere", "game" (their game), "zone" (where they are asked to), "days", "all", "but-roles",
+        each role "yes", "no", "everywhere", "game" (their game), "days", "all", "but-roles",
         "own"), and ``most_days``, the longest a moderator stops somebody."""
         out, most_days = [], int(host.host_of("auth").settings.get("stop_most_days") or 0)
         for words, permission in ROWS:
@@ -80,9 +80,14 @@ def setup(host: ModuleHost) -> None:
                 elif permission == "forum.mute" and most_days and not holds(r.role, "auth.stop_longer"):
                     cells.append("days")
                 else:
-                    cells.append({"everywhere": "everywhere", "games": "game", "zones": "zone"}[r.where])
+                    cells.append(r.where)
             out.append((words, apart() if permission == "contact.private" else [], cells))
         return {"heads": [roles.OWNER, *(r.name for r in roles.ROLES)], "rows": out, "most_days": most_days}
+
+    @host.on_startup
+    def _of_the_games() -> None:
+        """Roles in a game or in the common zone were given by hand once: those left are taken away, and the log says so."""
+        people.only_from_games(host._nest)
 
     host.state.update(
         people=people, news=News(host), days=days, table=table, shown=lambda request: Shown(request, host, people, holds)
@@ -176,6 +181,17 @@ class Shown:
         return chips(self._request, self._people.held(user.id)) if user is not None and user.entrusted and not user.staff else []
 
     @property
+    def flagged(self) -> bool:
+        """Whether the reader has a role given here, which they may lay down here."""
+        user = self._user
+        return user is not None and bool(self._people.by_hand(user.id))
+
+    def from_games(self) -> list[dict[str, Any]]:
+        """The games the reader has a role from: {"title", "silent"}."""
+        user = self._user
+        return sources(self._request, user.id) if user is not None else []
+
+    @property
     def panel(self) -> str:
         """Where their part of the panel begins."""
         return f"{self._request.app.state.nest.admin_root}/playhub-team/"
@@ -191,10 +207,10 @@ class Shown:
         games = self._request.app.state.nest.module_state["playhub-site"]["levels"].games
         return games[slug]["title"] if slug in games else ""
 
-    def can(self, role: roles.Role) -> list[str]:
-        """What a role may do, in words: only what the matrix gives it now."""
-        return [words for words, permission in role.can if self._holds(role.role, permission)]
+    def can(self) -> list[str]:
+        """What PlayHub's keeper may do, in words: only what the matrix gives them now."""
+        return [words for words, permission in roles.CAN if self._holds("keeper", permission)]
 
-    def cannot(self, role: roles.Role) -> list[str]:
-        """What it may not, in words: only while it is so."""
-        return [words for words, permissions in role.cannot if not any(self._holds(role.role, p) for p in permissions.split())]
+    def cannot(self) -> list[str]:
+        """What they may not, in words: only while it is so."""
+        return [words for words, permissions in roles.CANNOT if not any(self._holds("keeper", p) for p in permissions.split())]

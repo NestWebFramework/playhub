@@ -20,7 +20,7 @@ class Invite(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, unique=True)
-    held: Mapped[str] = mapped_column(String(1000))  # "moderator@game:voievodate, editor@zone:common"; "": only a way in, anew
+    held: Mapped[str] = mapped_column(String(1000))  # "keeper"; "": only a way in, anew
     by: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     expires_at: Mapped[datetime] = mapped_column(DateTime)

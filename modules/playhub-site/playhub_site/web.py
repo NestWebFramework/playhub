@@ -105,8 +105,8 @@ def _own(user: CurrentUser) -> bool:
 
 
 def _helps(user: CurrentUser) -> bool:
-    """Whether they have a role in the team: it is left first, before the account goes."""
-    return bool(user.roles or user.scoped)
+    """Whether they are PlayHub's keeper: that is laid down first, before the account goes. (A role from a game goes with it.)"""
+    return bool(user.roles)
 
 
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:

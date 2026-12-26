@@ -1,0 +1,14 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ found.name }} · {{ _("The team") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1 class="with-face">{{ b.face(found.id, found.name) }} <span dir="auto">{{ found.name }}</span></h1>
+{% if chips %}<p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>{% endif %}
+{% for g in games %}{{ b.from_game(g) }}{% endfor %}
+{% if games %}<p class="muted">{{ _("A role from a game is given and taken away in the game's panel; here it follows by itself.") }}</p>{% endif %}
+<details class="ask-first"><summary class="button secondary">{{ _("They lost their device") }}</summary>
+  <form method="post" action="{{ base }}/echipa/{{ found.id }}/din-nou">{{ csrf_field }}<p>{{ _("They are signed out of PlayHub everywhere, and the fingerprints, PINs and the password they set for the panel are deleted.") }} {% if chips %}{{ _("They come in again through their game, and on their page they find how to set one again. The roles stay.") }}{% else %}{{ _("They come in again through their game, and set one as they open the panel. The roles stay.") }}{% endif %}</p><button>{{ _("Let them set it again") }}</button></form></details>
+{% if chips %}<details class="ask-first"><summary class="button danger">{{ _("No longer PlayHub's keeper") }}</summary>
+  <form method="post" action="{{ base }}/echipa/{{ found.id }}/scoate">{{ csrf_field }}<p>{{ _("The role ends now, and the panel is shut wherever they have it open. They stay a member of PlayHub.") }}{% if games %} {{ _("What they have from their game stays.") }}{% endif %}</p><button class="danger">{{ _("Take the role away") }}</button></form></details>{% endif %}
+<p class="acts"><a class="button secondary" href="{{ base }}/echipa">{{ _("Back to the team") }}</a></p></div>
+{% endblock %}

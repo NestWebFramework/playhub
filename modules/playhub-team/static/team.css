@@ -53,12 +53,8 @@
 .can li.no::before { content: "–"; color: var(--muted); }
 .team h2 { margin: 0; font-size: 1.35rem; }
 .called { gap: 18px; } .called .card p { margin-top: 8px; }
-/* only the chosen role is told of, without a script; a browser that knows no :has() shows them all */
+/* for how long is asked only of who is stopped, without a script; a browser that knows no :has() shows it always */
 @supports selector(:has(a)) {
-  .calling .summaries > .card { display: none; }
-  .calling:has([value="ingrijitor"]:checked) .for-ingrijitor, .calling:has([value="ingrijitor-joc"]:checked) .for-ingrijitor-joc,
-  .calling:has([value="moderator"]:checked) .for-moderator, .calling:has([value="redactor"]:checked) .for-redactor { display: block; }
-  .calling:has([value="ingrijitor"]:checked) .places, .calling:has([value="ingrijitor-joc"]:checked) .places .common { display: none; }
   form:has([name="what"]) .for-stop { display: none; }
   form:has([name="what"][value="stop"]:checked) .for-stop { display: block; }
 }
@@ -86,7 +82,7 @@
 .may-do td.no span { color: var(--muted); font-weight: 400; }
 @media (max-width: 900px) {
   .team-two { display: flex; flex-direction: column; align-items: stretch; }
-  /* calling somebody: who, the role, where, then what they may do, and only then the button */
+  /* calling somebody: who, then what they may do, and only then the button */
   .calling .team-stack { display: contents; } .calling .summaries { order: 1; } .calling .team-stack > p { order: 2; }
 }
 @media (max-width: 1100px) {

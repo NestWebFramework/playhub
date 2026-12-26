@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from conftest import KEY, PASSWORD, Browser, problem
+from nest_auth.permissions import held_by
 from nest_vouch import notes
 from test_access import World
 
@@ -69,8 +70,11 @@ def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
     assert o.get(f"/intra/back?t={note}", 303).headers["location"] == "/intra/link"
     assert o.post("/intra/link", answer="yes").status_code == 303
     assert "Leagă-ți contul dintr-un joc" not in o.get("/eu").text
-    there = Browser(world.app).player("M", "alt nume")  # (it has its name: none is asked)
+    there = Browser(world.app).player("M", "alt nume", role="keeper")  # (it has its name: none is asked)
     assert there.me() == o.me() and "Miraur" in there.get("/").text
+    assert held_by(o.db, o.me()) == {("admin", "")}  # what the game says of its owner makes them nothing else here
     assert there.get("/admin/", 303).headers["location"].startswith("/cont/panel?")
+    assert there.post("/cont/panel/password", new="alta parola lunga", again="alta parola lunga").status_code in (303, 403, 404)
+    there.get("/admin/", 303)
     assert there.post("/discutii/taverna", body="Din joc").status_code in (200, 303)
     assert there.post("/cont/panel", password=PASSWORD).status_code == 303 and there.get("/admin/")

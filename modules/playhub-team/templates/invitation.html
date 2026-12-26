@@ -8,7 +8,7 @@
 {% if chips %}
   <h1>{{ _("You are called into the team") }}</h1>
   <p>{{ _("Would you like to be") }}</p><p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
-  {% for r in roles %}<div class="card"><h2>{{ _("What you will be able to do") }}{% if roles|length > 1 %}: {{ _(r.name) }}{% endif %}</h2>{{ b.can(r, "you: ") }}</div>{% endfor %}
+  <div class="card"><h2>{{ _("What you will be able to do") }}</h2>{{ b.can("you: ") }}</div>
   <div class="card"><h2>{{ _("What you promise us") }}</h2><p>{{ _("What you learn as one of the team stays in the team.") }} {{ _("The house rules are the same for you too.") }} {{ _("All you do in the team's name is written in the history.") }}</p></div>
   <div class="card"><h2>{{ _("Your way into the panel") }}</h2><p>{{ _("You enter the team's panel separately, with this device's fingerprint, face or PIN. The account of the game is not enough for the panel.") }} {{ _("If the device has none of these, you choose a password for the panel alone.") }}</p></div>
 {% else %}
@@ -17,6 +17,6 @@
 {% endif %}
   <form method="post" action="/eu/chemare">{{ csrf_field }}<input type="hidden" name="number" value="{{ invite.id }}">
     <p class="acts"><button name="answer" value="yes">{{ _("I accept") if chips else _("Set it now") }}</button>{% if chips %} <button class="secondary" name="answer" value="no">{{ _("Not now") }}</button>{% endif %}</p></form>
-  <p class="muted">{{ _("The invitation holds until {until}.", until=b.till(invite.expires_at)|trim) }}{% if chips %} {{ _("You may leave the team whenever you like, from your page.") }}{% endif %}</p>
+  <p class="muted">{{ _("The invitation holds until {until}.", until=b.till(invite.expires_at)|trim) }}{% if chips %} {{ _("You may lay the role down whenever you like, from your page.") }}{% endif %}</p>
 </section>
 {% endblock %}

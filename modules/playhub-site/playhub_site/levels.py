@@ -5,9 +5,9 @@ answers for it, whatever road one comes by (Nest's rooms and forum ask it: ``pla
     members        whoever has come in, from any game
     game:<game>    those with an account of that game linked (its team too)
     team:<game>    the game's own keepers and moderators
-    team           PlayHub's keepers, and the moderators of the common zone
+    team           PlayHub's keepers
 
-A role is held everywhere (PlayHub's keeper), in the common zone (``zone:common``) or in a game's (``game:<game>``);
+A role is held everywhere (PlayHub's keeper) or in a game's zone (``game:<game>``: told by that game);
 what each may do is the matrix's (module.yml, auth; the module playhub-team names the people). Whoever has any role in a
 game's zone reads its players' places.
 
@@ -35,7 +35,7 @@ from nest_vouch import identities
 from nest.host import HostError
 
 log = logging.getLogger("playhub")
-COMMON = "zone:common"  # the scope of a role held in the common places
+COMMON = "zone:common"  # the scope of the common places: nobody holds a role in it alone, PlayHub's keepers hold theirs everywhere
 Text = dict[str, str]
 
 PUBLIC: Text = {"ro": "Public", "en": "Public"}

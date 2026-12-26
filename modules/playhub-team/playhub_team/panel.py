@@ -22,7 +22,7 @@ from nest import admin_url, bound, render, toast, translator
 from nest.host import module_state
 
 from . import history, news, reports, roles
-from .roles import BY_KEY, ROLES, in_order, role_of
+from .roles import in_order, role_of
 
 admin = APIRouter()
 WHY = 500
@@ -196,31 +196,34 @@ def chips(request: Request, held: Any) -> list[dict[str, str]]:
     return [{"name": role_of(h).name, "zone": roles.zone_of(h[1]) or ("comun" if h[1] else "")} for h in in_order(held, _games(request))]
 
 
+def sources(request: Request, user_id: int | None = None) -> list[dict[str, Any]]:
+    """The games that told a role of a member (or of everyone): whose it is, the game, the roles, and since when the game
+    does not answer, with whether the roles rest for it already."""
+    found = request.app.state.nest.lookup("vouch.roles", user_id) or []
+    return [{"user": r["user"], "title": r["title"], "chips": chips(request, r["roles"]), "silent": r["silent_since"], "rests": r["rests"]}
+            for r in found]
+
+
 @admin.get("/echipa")
 def team_page(request: Request, user: CurrentUser = Depends(owner)):
-    people = _state(request)["people"]
+    people, theirs = _state(request)["people"], sources(request)
     called = [{"id": i.user_id, "at": i.created_at, "until": i.expires_at, "chips": chips(request, roles.parse(i.held)),
                "name": u.name if (u := people.member(i.user_id)) else "?"} for i in people.called()]  # fmt: skip
     there = people.all()
-    return _page(request, "team", faces=[*(p.id for p in there), *(c["id"] for c in called)], called=called,
-                 people=[{"p": p, "chips": chips(request, p.held)} for p in there])  # fmt: skip
+    rows = [{"p": p, "chips": chips(request, p.by_hand), "games": [g for g in theirs if g["user"] == p.id]} for p in there]
+    rows.sort(key=lambda r: (not r["p"].owner, not r["chips"]))  # the owner, PlayHub's keepers, those of the games
+    silent = {g["title"]: g["silent"] for g in theirs if g["silent"]}
+    return _page(request, "team", faces=[*(p.id for p in there), *(c["id"] for c in called)], called=called, people=rows, silent=silent)
 
 
-def _asked(form: Any, games: list[str]) -> set[roles.Held]:
-    """The role chosen and its places; nothing when they do not go together."""
-    role = BY_KEY.get(str(form.get("role") or ""))
-    return roles.held(role, [str(x) for x in form.getlist("where")], games) if role else set()
-
-
-def _call_page(request: Request, name: str, status: int = 200, error: str = "", form: Any = None) -> Any:
-    people, games = _state(request)["people"], _games(request)
+def _call_page(request: Request, name: str, status: int = 200, error: str = "") -> Any:
+    people = _state(request)["people"]
     found = people.named(name) if name.strip() else None
     plays = request.app.state.nest.lookup("people.marks", [found.id]) if found else None  # only what they show others too
     return _page(
-        request, "call", status, faces=[found.id] if found else (), name=name, found=found, alike=people.alike(found) if found else False, error=error, roles=ROLES, games=games, days=_state(request)["days"](),
+        request, "call", status, faces=[found.id] if found else (), name=name, found=found, alike=people.alike(found) if found else False, error=error, days=_state(request)["days"](),
         plays=[m["text"] for m in (plays or {}).get(found.id, ())] if found else [], chips=chips(request, people.held(found.id)) if found else [],
-        waits=people.invitation(found.id) if found else None, chosen=str(form.get("role") or "") if form else "moderator",
-        where=[str(x) for x in form.getlist("where")] if form else [],
+        waits=people.invitation(found.id) if found else None,
     )  # fmt: skip
 
 
@@ -235,20 +238,18 @@ async def call(request: Request, user: CurrentUser = Depends(owner)):
 
 
 def _call(request: Request, user: Any, form: Any) -> Any:
-    _, people, games = _words(request), _state(request)["people"], _games(request)
+    """Somebody called to be PlayHub's keeper: the one role given here."""
+    _, people, held = _words(request), _state(request)["people"], set(roles.FLAG)
     name = str(form.get("nume") or "")[:80]
     found = people.named(name)
     if found is None or found.id == user.id:
-        return _call_page(request, name, 400, form=form)
+        return _call_page(request, name, 400)
     if form.get("cine") not in (None, str(found.id)):  # the name went to another since the page was opened
-        return _call_page(request, name, 400, _("This name is another member's now. Look who it is before you call them."), form)
+        return _call_page(request, name, 400, _("This name is another member's now. Look who it is before you call them."))
     if people.alike(found) and form.get("sure") != "1":
-        return _call_page(request, name, 400, _("Another member's name looks like this one. Say that you looked who it is."), form)
-    held = _asked(form, games)
-    if not held:
-        return _call_page(request, name, 400, _("Choose the role, and where."), form)
-    if held <= people.held(found.id):
-        return _call_page(request, name, 400, _("They have this role there already."), form)
+        return _call_page(request, name, 400, _("Another member's name looks like this one. Say that you looked who it is."))
+    if held <= people.by_hand(found.id):
+        return _call_page(request, name, 400, _("They are PlayHub's keeper already."))
     with act(request, user, "team.invite", f"account:{found.id}", after=told(held), scope=zone_scope(held), ask_why=False):
         people.call(found.id, held, user.id, _state(request)["days"]())
     toast(request, _("The invitation is sent. {name} finds it on their page.", name=found.name))
@@ -285,41 +286,14 @@ def _take_back(request: Request, user: Any, waits: Any) -> None:
         _state(request)["people"].forget(waits.user_id)
 
 
-def _change_page(request: Request, found: Any, status: int = 200, error: str = "") -> Any:
-    people, games = _state(request)["people"], _games(request)
-    held = people.held(found.id)
-    grid = [{"role": r, "places": [{"place": p or "peste-tot", "on": roles.held(r, [p] if p else [], games) <= held} for p in roles.places_of(r, games)]}
-            for r in ROLES]  # fmt: skip
-    return _page(request, "change", status, faces=[found.id], found=found, grid=grid, error=error, chips=chips(request, held), waits=people.invitation(found.id))
-
-
 @admin.get("/echipa/{user_id:int}")
-def change_page(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
-    found = _member(request, user, user_id)
-    if not _state(request)["people"].held(user_id):
+def person_page(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
+    """One of the team: what they have from here and from their games, a lost device, and out of being PlayHub's keeper."""
+    found, people = _member(request, user, user_id), _state(request)["people"]
+    if not people.held(user_id):
         return _to(request, "echipa")  # called, not come yet
-    return _change_page(request, found)
-
-
-@admin.post("/echipa/{user_id:int}")
-async def change(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
-    return await run_in_threadpool(_change, request, user, user_id, await _form(request))
-
-
-def _change(request: Request, user: Any, user_id: int, form: Any) -> Any:
-    found, _, games = _member(request, user, user_id), _words(request), _games(request)
-    held: set[roles.Held] = set()
-    for r in ROLES:
-        asked = [str(x) for x in form.getlist(r.key)]
-        if asked:
-            held |= roles.held(r, asked, games)
-    if not held:
-        return _change_page(request, found, 400, _("Choose at least one role, or take them out of the team below."))
-    was = _state(request)["people"].held(user_id)
-    if held != was:
-        _give(request, user, user_id, "team.change", held, was)
-        toast(request, _("Saved. {name} opens the panel anew.", name=found.name))
-    return _to(request, "echipa")
+    return _page(request, "person", faces=[found.id], found=found, chips=chips(request, people.by_hand(user_id)),
+                 games=sources(request, user_id), waits=people.invitation(user_id))  # fmt: skip
 
 
 def _give(request: Request, user: Any, user_id: int, code: str, held: set[roles.Held], was: set[roles.Held], **more: Any) -> None:
@@ -338,25 +312,30 @@ def _give(request: Request, user: Any, user_id: int, code: str, held: set[roles.
 
 @admin.post("/echipa/{user_id:int}/scoate")
 def remove(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
-    """Out of the team at once: the roles, the open panel, the ways into it, and an invitation that waits."""
+    """No longer PlayHub's keeper, at once: the panel shut, the ways into it ended (but for one who still has a role from a
+    game), and an invitation that waits. What a game gave is taken away there."""
     found, people = _member(request, user, user_id), _state(request)["people"]
     if waits := people.invitation(user_id):
         _take_back(request, user, waits)
-    if was := people.held(user_id):
+    if was := people.by_hand(user_id):
         _give(request, user, user_id, "team.remove", set(), was)
-    toast(request, _words(request)("{name} is no longer in the team.", name=found.name))
+    toast(request, _words(request)("{name} is no longer PlayHub's keeper.", name=found.name))
     return _to(request, "echipa")
 
 
 @admin.post("/echipa/{user_id:int}/din-nou")
 def renew(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
-    """A lost device: they are signed out everywhere, their ways into the panel end, and an invitation lets them set one
-    again. The roles stay; one they were called to and did not answer yet waits with it."""
+    """A lost device: they are signed out everywhere and their ways into the panel end. The roles stay. PlayHub's keeper sets
+    a way again by an invitation (one they did not answer yet waits with it); one with a role from a game alone, as they
+    come in from that game again (vouch, role_enrol_hours)."""
     found, people = _member(request, user, user_id), _state(request)["people"]
-    held = people.held(user_id)
-    if not held:
+    held = people.by_hand(user_id)
+    if not people.held(user_id):
         raise HTTPException(404)
     _give(request, user, user_id, "team.renew", held, held, renew=True)
+    if not held:
+        toast(request, _words(request)("{name} sets the way into the panel again as they come in from their game.", name=found.name))
+        return _to(request, "echipa")
     waits = people.invitation(user_id)
     people.call(user_id, roles.parse(waits.held) if waits else set(), user.id, _state(request)["days"]())
     toast(request, _words(request)("{name} finds on their page how to set the way into the panel again.", name=found.name))

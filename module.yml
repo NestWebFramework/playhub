@@ -138,6 +138,13 @@ modules:
         voievodate-alfa | Voievodate | https://alfa.voievodate.ro/playhub/ask | on | the Alfa world
         principate | Principate | https://principate.ro/playhub/ask | off | in the works
         republici | Republici | https://republici.ro/playhub/ask | off | in the works
+      # Whoever keeps, moderates or writes for a game in its own admin is that here too, in the zone of that game, while they
+      # are it there: the game says so as they come in, and is asked again as they open the panel and every few minutes. The
+      # game must be told to say it (its own vouch: roles_to); until then nobody has a role from it.
+      roles_from: |
+        voievodate-alfa | game:voievodate | keeper, moderator, editor
+      #  principate | game:principate | keeper, moderator, editor
+      #  republici | game:republici | keeper, moderator, editor
   - name: avatars         # each member's icon, a stitched motif, by itself; another by a button on one's own page
     route: /semn
   # Scrie-ne: one form, for a visitor, a member, and one kept from writing. No address is here nor on any page: they are
@@ -205,9 +212,10 @@ modules:
     core: true
     route: /cont
     config:
-      # The roles. Îngrijitor (keeper) is held everywhere or in one game (game:<game>), Moderator and Redactor (editor) in the
-      # common zone (zone:common) or in a game; the owner is the administrator. Who is given one, and what each may do in
-      # words: the module playhub-team (its page "Ce poate fiecare" reads the rights from here). A keeper has the editor's
+      # The roles. PlayHub's keeper (keeper, held everywhere) is the one role given here, by the owner, who is the
+      # administrator. A game's keeper, moderator and editor hold theirs in game:<game>, by the game's own word (vouch,
+      # roles_from). What each may do in words: the module playhub-team (its page "Ce poate fiecare" reads the rights from
+      # here). A keeper has the editor's
       # rights one by one, not the role: Nest opens the search engines' and the translations' pages to that role.
       implies: "keeper: moderator"
       # A moderator judges what was written and moves nothing along: a proposal's step and a topic's status are the keepers', and so are the
@@ -223,6 +231,7 @@ modules:
       # by a passkey, or where the device has none by a password kept for the panel alone; for panel_hours
       panel_step: true
       panel_hours: 12
+      part_roles: false  # no role in a game is given by hand on an account's page: they come from the games
       handoff_roles: admin
       allow_registration: false
       first_account_admin: "no"  # nest auth create-user makes it

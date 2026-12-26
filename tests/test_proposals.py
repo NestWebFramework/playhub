@@ -63,7 +63,7 @@ def test_playhub_has_proposals_of_its_own(app):
     assert '<a href="/forum/">Forum</a> · PlayHub' in other.get(at).text and re.search(r'href="/forum/" aria-current="page"', other.get(idea).text)
     assert "Forum</a> · PlayHub" not in other.get("/jocuri/voievodate/propuneri/").text
     assert keeper.post(idea + "step", step="seen").status_code == 404
-    one.helps("keeper", "zone:common")
+    one.helps("keeper")
     assert one.post(idea + "step", step="seen").status_code == 303 and "Văzută" in words(other.get(idea).text)
     assert "Un calendar comun" not in other.get("/jocuri/voievodate/propuneri/").text
 

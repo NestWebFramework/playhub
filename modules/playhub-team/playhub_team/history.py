@@ -51,6 +51,11 @@ ACTS: dict[str, Any] = {
     "team.remove": ("Taken out of the team", _roles),
     "team.leave": ("Left the team", _roles),
     "team.renew": ("Let set the way into the panel anew", _roles),
+    # what the games told (nest_auth.sourced): who did it is the game
+    "auth.role_given": ("Gave them a role", _roles),
+    "auth.role_changed": ("Changed their role", _roles),
+    "auth.role_ended": ("Took their role away", _roles),
+    "auth.role_left": ("No longer tied to them, so the role is gone", _roles),
     "team.pass_up": "Passed a report up",
     "team.news": "Wrote news",
 }

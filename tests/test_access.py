@@ -1,18 +1,23 @@
 """Who opens what: every address of the site, for every role in every zone. The table below was written from what was approved
 (the drawings' "Ce poate fiecare"), not from the code: each line is allowed to some and, to the others, not there (404 in the
 panel and for a place they may not read; 403 for an act on what they do read). An address of the application with no line here
-fails, so that whoever adds one says who it is for."""
+fails, so that whoever adds one says who it is for.
+
+The roles in a game are those the game tells of, as in life: each such person comes in by a note of that game. Only the owner
+and PlayHub's keeper are made here. Two more stand for how such a role ends: the game took it away, the game is silent."""
 
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 import nest_admin.settings
 import nest_auth.web
 import nest_contact.web
 import pytest
-from conftest import PANEL_PASSWORD, PASSWORD, Browser, make, problem, seeded
-from nest_auth import entrust, let_enrol
+from conftest import PASSWORD, SILENT, THREE, TOLD, Browser, make, problem, seeded
+from nest_auth import held_by
+from nest_auth.models import Grant
 from nest_auth.sessions import create_user
 from nest_chat import service as chat
 from nest_contact.models import Message
@@ -22,7 +27,8 @@ from nest_messages import pairs
 from nest_messages.models import Conversation, Shown
 from nest_proposals import service as proposals
 from nest_vouch import service as vouch
-from sqlalchemy import func, select
+from nest_vouch.models import Identity
+from sqlalchemy import func, select, update
 from test_team import BUSY, words
 
 PANEL = "/admin/playhub-team"
@@ -36,15 +42,19 @@ PEOPLE = {
     "proprietar": {("proprietar", ALL)},
     "ingrijitor": {("ingrijitor", ALL)},
     **{f"ingrijitor-joc la {z}": {("ingrijitor-joc", z)} for z in ZONES[1:]},
-    **{f"moderator la {z}": {("moderator", z)} for z in ZONES},
-    **{f"redactor la {z}": {("redactor", z)} for z in ZONES},
+    **{f"moderator la {z}": {("moderator", z)} for z in ZONES[1:]},
+    **{f"redactor la {z}": {("redactor", z)} for z in ZONES[1:]},
     "moderator la voievodate, redactor la principate": {("moderator", "voievodate"), ("redactor", "principate")},
     "ingrijitor, panoul nedeschis": set(),  # a role, but not the panel's own step on this device: a member's rights
-    "proprietar, venit din joc": set(),  # the owner's account, come in by the game alone: the same
+    "proprietar, venit din joc": set(),  # the owner's account, come in by the game alone, which says they keep it: the same
+    "ingrijitor-joc, panoul nedeschis": set(),  # the game told the role, the panel's step was not taken: the same
+    "ingrijitor-joc, jocul tace": set(),  # it was open; the game has not answered for longer than the role holds
+    "ingrijitor-joc, luat din joc": set(),  # it was open; the game took the role away: a member like any
 }
 ASLEEP = "ingrijitor, panoul nedeschis"
 FROM_A_GAME = "proprietar, venit din joc"
-SHUT = (ASLEEP, FROM_A_GAME)
+TOLD_ASLEEP, SILENCE, ENDED = "ingrijitor-joc, panoul nedeschis", "ingrijitor-joc, jocul tace", "ingrijitor-joc, luat din joc"
+SHUT = (ASLEEP, FROM_A_GAME, TOLD_ASLEEP, SILENCE)
 IN_AUTH = {"ingrijitor": "keeper", "ingrijitor-joc": "keeper", "moderator": "moderator", "redactor": "editor"}
 
 # --- what each role may ------------------------------------------------------------------------------------------------
@@ -134,7 +144,6 @@ ROADS = [
     Road("GET /admin/playhub-team/echipa/numeste", OWNER),
     Road("POST /admin/playhub-team/echipa/numeste", OWNER),
     Road("GET /admin/playhub-team/echipa/{user_id:int}", OWNER, "helper"),
-    Road("POST /admin/playhub-team/echipa/{user_id:int}", OWNER, "helper"),
     Road("POST /admin/playhub-team/echipa/{user_id:int}/retrage", OWNER, "called", used=True),
     Road("POST /admin/playhub-team/echipa/{user_id:int}/din-nou", OWNER, "helper"),
     Road("POST /admin/playhub-team/echipa/{user_id:int}/scoate", OWNER, "helper", used=True),
@@ -242,8 +251,9 @@ POST /jocuri/{shelf}/propuneri/{number:int}/support | POST /jocuri/{shelf}/propu
 GET /jocuri/{game}/probleme/ | POST /jocuri/{game}/probleme/{number:int}/si-eu | POST /jocuri/{game}/probleme/{number:int}/din-nou
 """
 
-# By a token of the server's, whoever is signed in.
+# By a token of the server's, or another site's signed question, whoever is signed in.
 BY_TOKEN = """
+GET /intra/role
 GET /_agent/v1/status | GET /_agent/v1/events | GET /_agent/v1/check | GET /_agent/v1/actions | POST /_agent/v1/actions/{name}
 GET /_agent/v1/backups | GET /_agent/v1/backups/{name} | GET /_agent/v1/
 """
@@ -270,7 +280,7 @@ class World:
     """The site with somebody of each kind, and what they ask for: made in a zone when first asked, again once used up."""
 
     def __init__(self, tmp):
-        self.app = seeded(make(tmp, **BUSY))
+        self.app = seeded(make(tmp, **BUSY, **THREE))
         self.nest = self.app.state.nest
         self.db = self.nest.bindings.get("nest.db")
         self.kept, self.n = {}, 0
@@ -295,19 +305,33 @@ class World:
             letter = next(self.letters)
             number = create_user(self.db, "alta@example.ro", PASSWORD, name="Stapanul", roles=("admin",))
             vouch.link(self.db, "voievodate-alfa", letter * 43, getattr(number, "id", number))
-            return Browser(self.app).player(letter, "Stapanul")
+            return Browser(self.app).player(letter, "Stapanul", role="keeper")
         b = self.member(f"Omul {n}")
-        if key == ASLEEP:
-            held = {("ingrijitor", ALL)}
-        if held:
-            self.give(b.me(), held)
-            if key != ASLEEP:
-                let_enrol(self.db, b.c.cookies["nest_session"])
-                assert b.post("/cont/panel/password", new=PANEL_PASSWORD, again=PANEL_PASSWORD).status_code == 303
+        if key in (ASLEEP, TOLD_ASLEEP, SILENCE, ENDED):
+            held = {("ingrijitor", ALL)} if key == ASLEEP else {("ingrijitor-joc", "voievodate")}
+        self.give(b, held)
+        if key in (ASLEEP, TOLD_ASLEEP):  # come in again, on another device
+            return Browser(self.app).player(b.letter, "", role="" if key == ASLEEP else "keeper")
+        if key in (SILENCE, ENDED):
+            assert b.get("/admin/")
+            TOLD["voievodate-alfa", b.letter * 43] = SILENT if key == SILENCE else "none"
+            self.later(b.me(), 61)
         return b
 
-    def give(self, number, held):
-        entrust(self.nest, self.db, number, {(IN_AUTH[role], "" if zone == ALL else self.scope(zone)) for role, zone in held})
+    def give(self, b, held):
+        """Their roles, each from where it comes: the games' by their notes, PlayHub's keeper here."""
+        for role, zone in sorted(held):
+            b.helps(IN_AUTH[role], "" if zone == ALL else self.scope(zone))
+
+    def later(self, number, minutes):
+        """The games not asked about somebody for so long, then asked."""
+        with self.db.session() as s, s.begin():
+            for g in s.scalars(select(Grant).where(Grant.user_id == number)):
+                s.execute(update(Grant).where(Grant.id == g.id).values(until=g.until - timedelta(minutes=minutes)))
+            for i in s.scalars(select(Identity).where(Identity.user_id == number, Identity.role_at.is_not(None))):
+                i.role_at -= timedelta(minutes=minutes)
+        self.nest.module_state["auth"]["matrix"].forget(number)
+        self.nest.module_state["vouch"]["helpers"].opened({"user": number, "now": True})
 
     @staticmethod
     def scope(zone):
@@ -410,9 +434,9 @@ class World:
             self.kept[name] = self.member(f"Ajutorul {len(self.kept)}")
         number = self.kept[name].me()
         if what == "helper":
-            self.give(number, {("moderator", zone)})
+            self.give(self.kept[name], {("ingrijitor", ALL) if zone == "comun" else ("moderator", zone)})
         else:
-            called = self.owner.post(f"{PANEL}/echipa/numeste", nume=self.kept[name].name, role="moderator", where=[zone])
+            called = self.owner.post(f"{PANEL}/echipa/numeste", nume=self.kept[name].name)
             assert called.status_code == 303, words(called.text)[-400:]
         return {"user_id": number}, {}
 
@@ -471,8 +495,9 @@ def test_each_road_opens_to_those_it_is_for_and_to_nobody_else(world, road):
             method, path, form = world.ask(road, zone)
             r, may = asked(world.who[key], method, path, form), allowed(held, road, zone)
             if key in SHUT and road.line == "GET /cont/panel":
-                may = True  # there they open it
-            if not (opened(r) if may else refused(key, r, road, path.startswith("/admin"))):
+                may = key != SILENCE  # there they open it; or read that their game does not answer
+            silent = key == SILENCE and road.line == "GET /cont/panel" and r.status_code == 503
+            if not (opened(r) if may else silent or refused(key, r, road, path.startswith("/admin"))):
                 wrong.append(f"{key}, {zone or 'oriunde'}: {'allowed' if may else 'refused'} was expected, {r.status_code} {r.headers.get('location', '')} came")
             if may and road.used:
                 world.kept.pop((road.at, zone), None)
@@ -506,6 +531,23 @@ def test_the_other_pages_of_the_panel_are_the_owners(world, monkeypatch):
             if not refused(key, r, panel=True) or (held and len(told) == before):
                 wrong.append(f"{line}, {key}: {r.status_code}, {'refused for the role' if len(told) > before else 'not by the role'}")
     assert not wrong, "\n".join(wrong)
+
+
+def test_the_people_of_the_table_have_their_roles_from_where_they_come(world):
+    """As the table is asked with them: a game's by its word, in its zone alone; and what became of the two whose game is silent, or
+    took it away."""
+    in_auth = lambda held: {(IN_AUTH.get(r, "admin"), "" if z == ALL else world.scope(z)) for r, z in held}  # noqa: E731
+    with world.db.session() as s:
+        told = {(u, r, sc) for u, r, sc in s.execute(select(Grant.user_id, Grant.role, Grant.scope).where(Grant.source != ""))}
+        assert not s.scalar(select(func.count(Grant.id)).where(Grant.source == ""))
+    for key, held in PEOPLE.items():
+        if held is None:
+            continue
+        number = world.who[key].me()
+        theirs = {FROM_A_GAME: {("admin", "")}, ASLEEP: {("keeper", "")}, TOLD_ASLEEP: {("keeper", "game:voievodate")},
+                  SILENCE: {("keeper", "game:voievodate")}}.get(key, in_auth(held))  # fmt: skip
+        assert held_by(world.db, number) == theirs, key
+        assert {(r, sc) for u, r, sc in told if u == number} == {h for h in theirs if h[1]}, key
 
 
 def test_the_servers_own_addresses_open_to_nobody_signed_in(world):

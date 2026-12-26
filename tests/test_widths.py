@@ -136,9 +136,9 @@ def of_the_team(served):
     import re
 
     app, topic = served[7], served[2]
-    owner, called, helper = Browser(app).team("proprietar@example.ro", "Proprietara"), Browser(app).player("e", "Altnumelungdetotcaresaincapa"), Browser(app).player("f", "Ajutorulcunumelungdetotsaincapa")
-    for name, role in (("Altnumelungdetotcaresaincapa", "redactor"), ("Ajutorulcunumelungdetotsaincapa", "moderator")):
-        assert owner.post(f"{PANEL}/echipa/numeste", nume=name, role=role, where=["comun", "voievodate", "principate"]).status_code == 303
+    owner, called, helper = Browser(app).team("proprietar@example.ro", "Proprietara"), Browser(app).player("e", "Altnumelungdetotcaresaincapa"), Browser(app).player("f", "Ajutorulcunumelungdetotsaincapa", role="moderator")
+    for name in ("Altnumelungdetotcaresaincapa", "Ajutorulcunumelungdetotsaincapa"):  # (one of them of a game's team too)
+        assert owner.post(f"{PANEL}/echipa/numeste", nume=name).status_code == 303
     number = re.search(r'name="number" value="(\d+)"', helper.get("/eu/chemare").text)[1]
     helper.post("/eu/chemare", number=number, answer="yes")
     helper.post("/cont/panel/password", new="o parola numai de panou", again="o parola numai de panou")

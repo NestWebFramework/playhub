@@ -1,11 +1,13 @@
-"""The roles as the team knows them: the four one may be given, where each may be held, what it may do, in words.
+"""The roles as the team knows them, and where each comes from.
 
-In auth a role is ``keeper``, ``moderator`` or ``editor``, held everywhere (scope "") or in a zone (``zone:common``,
-``game:<game>``). PlayHub's keeper holds ``keeper`` everywhere; a game's, in that game. The owner is the administrator."""
+PlayHub gives one role itself: its keeper (auth's ``keeper``, held everywhere), called by the owner. The others are the
+games': whoever is keeper, moderator or editor in a game's own admin is that here too, in the zone of their game
+(``game:<game>``), for as long as they are it there (vouch's roles_from; nest_auth.sourced). The common places
+(``zone:common``) are looked after by PlayHub's keepers and the owner, who is the administrator."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,38 +22,26 @@ def scope_of(zone: str) -> str:
 
 @dataclass(frozen=True)
 class Role:
-    key: str  # its word in the forms
+    key: str
     role: str  # auth's
     name: str
-    about: str
-    where: str  # everywhere | games | zones (the common one and the games)
-    # what it may do: (words, the permission that gives it), and what it may not: (words, the permissions it lacks; "" for
-    # what no permission gives). Each line is shown only while the matrix says so
-    can: tuple[tuple[str, str], ...]
-    cannot: tuple[tuple[str, str], ...]
+    where: str  # everywhere | game (in the game it comes from)
 
 
-PRIVATE = ("Does not read private messages", "")  # no page shows them, but for one somebody reported (messages.judge)
 ROLES = (
-    Role("ingrijitor", "keeper", "PlayHub keeper", "Looks after all of PlayHub, together with you.", "everywhere",
-         (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
-          ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
-          ("Writes news and polls", "team.news"), ("Moves the proposals to the next step", "proposals.manage"),
-          ("Decides about the private messages somebody reported", "messages.judge")),
-         (("Gives no roles and changes no settings", "team.roles panel.settings"), PRIVATE)),
-    Role("ingrijitor-joc", "keeper", "Game keeper", "Answers for the zone of a game.", "games",
-         (("Answers the reports of the game's zone", "chat.moderate"), ("Hides messages in the game's zone", "chat.moderate"),
-          ("Keeps somebody from writing, there alone", "forum.mute"), ("Reads the letters about the game", "contact.manage"),
-          ("Writes the game's news", "team.news"), ("Moves the game's proposals to the next step", "proposals.manage")),
-         (("Does not see another game's team zone", ""), ("Gives no roles", "team.roles"), PRIVATE)),
-    Role("moderator", "moderator", "Moderator", "Keeps the peace where they are asked to.", "zones",
-         (("Answers the reports from there", "chat.moderate"), ("Hides messages", "chat.moderate"),
-          ("Keeps somebody from writing, for a week at most", "forum.mute")),
-         (("Writes no news", "team.news"), ("Gives no roles", "team.roles"), PRIVATE)),
-    Role("redactor", "editor", "Editor", "Writes news, guides and polls.", "zones",
-         (("Writes news and guides", "team.news"), ("Puts up polls", "team.news"), ("Writes the texts in English", "team.news")),
-         (("Does not see the reports", "chat.moderate"), ("Does not hide others' messages", "chat.moderate"), PRIVATE)),
-)  # fmt: skip
+    Role("ingrijitor", "keeper", "PlayHub keeper", "everywhere"),
+    Role("ingrijitor-joc", "keeper", "Game keeper", "game"),
+    Role("moderator", "moderator", "Moderator", "game"),
+    Role("redactor", "editor", "Editor", "game"),
+)
+FLAG: frozenset[Held] = frozenset({("keeper", "")})  # the one role given here: PlayHub's keeper
+# what PlayHub's keeper may do: (words, the permission that gives it), and what they may not: (words, the permissions they
+# lack; "" for what no permission gives). Each line is shown only while the matrix says so
+CAN = (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
+       ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
+       ("Writes news and polls", "team.news"), ("Moves the proposals to the next step", "proposals.manage"),
+       ("Decides about the private messages somebody reported", "messages.judge"))
+CANNOT = (("Gives no roles and changes no settings", "team.roles panel.settings"), ("Does not read private messages", ""))
 BY_KEY = {r.key: r for r in ROLES}
 OWNER = "Owner"
 
@@ -67,22 +57,6 @@ def parse(text: str) -> set[Held]:
         if role:
             out.add((role, scope))
     return out
-
-
-def places_of(role: Role, games: Iterable[str]) -> list[str]:
-    """Where a role may be held, as the forms say it: "comun" and the games' slugs; [""] for one held everywhere."""
-    if role.where == "everywhere":
-        return [""]
-    return [*(["comun"] if role.where == "zones" else []), *games]
-
-
-def held(role: Role, places: Collection[str], games: Collection[str]) -> set[Held]:
-    """What the role is in auth, in these places; empty when one is not a place of its."""
-    if role.where == "everywhere":
-        return {(role.role, "")}
-    if not places or not set(places) <= set(places_of(role, games)):
-        return set()
-    return {(role.role, scope_of("" if p == "comun" else p)) for p in places}
 
 
 def role_of(one: Held) -> Role | None:

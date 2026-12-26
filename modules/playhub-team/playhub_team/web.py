@@ -29,10 +29,9 @@ def invitation(request: Request, user: CurrentUser = Depends(require_user)):
     waits = _state(request)["people"].invitation(user.id)
     if waits is None:
         raise HTTPException(404)
-    held = roles.parse(waits.held)
+    held = roles.parse(waits.held) & roles.FLAG
     page = render(
         request, "playhub-team/invitation.html", invite=waits, chips=chips(request, held), helpers=_state(request)["shown"](request),
-        roles=[r for r in roles.ROLES if any(roles.role_of(h) is r for h in held)],
     )  # fmt: skip
     page.headers["Cache-Control"] = "no-store"
     return page
@@ -56,8 +55,9 @@ def answer(
             pass
         toast(request, _("All right. Nothing changes for you."))
         return RedirectResponse("/eu", status_code=303)
-    was = people.held(user.id)
-    if not (held or was):
+    held &= roles.FLAG  # (nothing else is given here)
+    was = people.by_hand(user.id)
+    if not (held or people.held(user.id)):
         raise HTTPException(404)
     if held:
         try:
@@ -74,9 +74,10 @@ def answer(
 
 @router.post("/eu/echipa/iesire")
 def leave(request: Request, sure: str = Form(""), user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
-    """Out of the team, by oneself: everything of it ends, the account stays a member's."""
+    """No longer PlayHub's keeper, by one's own will; the account stays a member's. A role from a game is laid down in the
+    game, or goes with the link to it."""
     _, people = translator(request).scoped("playhub-team")[0], _state(request)["people"]
-    was = people.held(user.id)
+    was = people.by_hand(user.id)
     if not was or people.member(user.id) is None:
         raise HTTPException(404)
     if sure != "da":
@@ -85,5 +86,5 @@ def leave(request: Request, sure: str = Form(""), user: CurrentUser = Depends(re
     with act(request, user, "team.leave", f"account:{user.id}", before=told(was), scope=zone_scope(was), level="danger", ask_why=False):
         entrust(request.app.state.nest, db, user.id, set(), user.id)
     people.changed()
-    toast(request, _("You are no longer in the team. Thank you for the help."))
+    toast(request, _("You are no longer PlayHub's keeper. Thank you for the help."))
     return RedirectResponse("/eu", status_code=303)

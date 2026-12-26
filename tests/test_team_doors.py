@@ -15,6 +15,7 @@ from test_team import (  # noqa: F401
     call,
     helper,
     judge,
+    keeper,
     line,
     name_of,
     new,
@@ -38,8 +39,8 @@ def number(b):
     return re.search(r'name="number" value="(\d+)"', b.get("/eu/chemare").text)[1]
 
 
-def test_a_lost_device_is_signed_out_before_the_way_in_is_set_again(app, owner, helper):  # noqa: F811
-    lost = helper("moderator", "comun")
+def test_a_lost_device_is_signed_out_before_the_way_in_is_set_again(app, owner, keeper):  # noqa: F811
+    lost = keeper()
     assert owner.post(f"{PANEL}/echipa/{lost.id}/din-nou").status_code == 303
     assert lost.get("/eu/chemare", 303).headers["location"].startswith("/intra/")  # nobody is signed in on it
     assert lost.post(f"{WAY}/password", new=SECRET, again=SECRET).status_code in (303, 401)
@@ -49,22 +50,34 @@ def test_a_lost_device_is_signed_out_before_the_way_in_is_set_again(app, owner, 
     open_first(now).get(f"{PANEL}/")
 
 
+def test_a_lost_device_of_one_from_a_game(app, owner, helper):  # noqa: F811
+    """No invitation: they set the way in anew as they come in from the game that tells of their role."""
+    lost = helper("moderator")
+    assert owner.post(f"{PANEL}/echipa/{lost.id}/din-nou").status_code == 303
+    assert lost.get("/eu", 303).headers["location"].startswith("/intra/")
+    now = Browser(app).player(lost.letter, "x")  # a note that says no role (a session too weak there): it opens nothing
+    now.get("/eu/chemare", 404)
+    assert now.post(WAY, password=SECRET).status_code == 400
+    assert now.post(f"{WAY}/password", new=SECRET, again=SECRET).status_code == 403
+    open_first(Browser(app).player(lost.letter, "x", role="moderator")).get(f"{PANEL}/")
+
+
 def test_a_role_not_answered_yet_is_not_lost_with_the_device(app, owner, helper):  # noqa: F811
-    b = helper("moderator", "comun")
-    call(owner, b, "redactor", "voievodate")
+    b = helper("editor")
+    call(owner, b)
     owner.post(f"{PANEL}/echipa/{b.id}/din-nou")
     now = Browser(app)
     now.player(b.letter, "x")
     accept(now)
-    assert held_by(b.db, b.id) == {("moderator", "zone:common"), ("editor", "game:voievodate")}
+    assert held_by(b.db, b.id) == {("keeper", ""), ("editor", "game:voievodate")}
 
 
 def test_an_invitation_dropped_with_the_person_is_in_the_history(owner, new):  # noqa: F811
     b = new()
-    call(owner, b, "moderator", "voievodate")
+    call(owner, b)
     owner.post(f"{PANEL}/echipa/{b.id}/scoate")
     b.get("/eu/chemare", 404)
-    assert log(b, "team.withdraw")[-1] == (b.id, "moderator@game:voievodate", "", "game:voievodate")
+    assert log(b, "team.withdraw")[-1] == (b.id, "keeper", "", "")
 
 
 def test_a_name_that_changed_hands_calls_nobody(owner, new):  # noqa: F811
@@ -77,12 +90,12 @@ def test_a_name_that_changed_hands_calls_nobody(owner, new):  # noqa: F811
     with owner.db.session() as s, s.begin():  # which has passed
         s.execute(text("DELETE FROM auth_held_name"))
     assert other.post("/cont/account/name", name="Voicu Bun").status_code == 303 and name_of(other) == "Voicu Bun"
-    r = owner.post(f"{PANEL}/echipa/numeste", role="ingrijitor", **said)
+    r = owner.post(f"{PANEL}/echipa/numeste", **said)
     assert r.status_code == 400 and "îl poartă acum alt membru" in words(r.text)
     other.get("/eu/chemare", 404)
     b.get("/eu/chemare", 404)
     assert f'name="cine" value="{other.id}"' in r.text  # it shows who has it now: sent again, it is them
-    assert owner.post(f"{PANEL}/echipa/numeste", role="redactor", where="comun", nume="Voicu Bun", cine=other.id).status_code == 303
+    assert owner.post(f"{PANEL}/echipa/numeste", nume="Voicu Bun", cine=other.id).status_code == 303
 
 
 def test_what_was_passed_up_is_not_decided_below_on_any_road(team, new):  # noqa: F811
@@ -127,7 +140,7 @@ def test_a_number_no_row_has_is_not_found(owner, team, new):  # noqa: F811
         assert b.post("/eu/chemare", number=n, answer="yes").headers["location"] == "/eu"
         for path in (f"echipa/{n}", f"sesizari/room/{n}", f"sesizari/forum/{n}", f"noutati/{n}"):
             owner.get(f"{PANEL}/{path}", 404)
-        for path in (f"echipa/{n}", f"echipa/{n}/scoate", f"echipa/{n}/din-nou", f"noutati/{n}", f"noutati/{n}/scoate", f"sesizari/room/{n}"):
+        for path in (f"echipa/{n}/scoate", f"echipa/{n}/din-nou", f"noutati/{n}", f"noutati/{n}/scoate", f"sesizari/room/{n}"):
             assert owner.post(f"{PANEL}/{path}", what="nothing", role="moderator").status_code == 404, path
         assert owner.post(f"{PANEL}/echipa/{n}/retrage").status_code == 303
         assert team["game"].post(f"{PANEL}/opriti/{n}", scope="game:voievodate").status_code == 404
