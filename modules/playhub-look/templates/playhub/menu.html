@@ -4,8 +4,9 @@
   <li><a href="{{ admin_root }}/" aria-current="page">{{ _("The team's panel") }}</a></li>
   <li><a href="/">{{ _("Back to PlayHub") }}</a></li>
 </ul>{% else %}<ul>
+{%- set at = "/forum/" if request.url.path.startswith("/jocuri/playhub/") else request.url.path %}{# PlayHub's own ideas: no game's, but listed in the forum -#}
 {%- for item in theme_setting("menu").split(";") if "=" in item %}{% set label, _sep, path = item.partition("=") %}{% set path = path.strip() %}
-  <li><a href="{{ path }}"{% if request.url.path == path or (path != "/" and request.url.path.startswith(path)) %} aria-current="page"{% endif %}>{{ _(label.strip()) }}</a></li>
+  <li><a href="{{ path }}"{% if at == path or (path != "/" and at.startswith(path)) %} aria-current="page"{% endif %}>{{ _(label.strip()) }}</a></li>
 {%- endfor %}
 {%- if user is defined and user and playhub is defined %}{% set unread = playhub.unread() %}
   <li><a href="/mesaje/"{% if request.url.path.startswith("/mesaje") %} aria-current="page"{% endif %}>{{ _("Messages") }}<span class="badge new" data-unread{% if not unread %} hidden{% endif %}><b>{{ unread if unread < 100 else "99+" }}</b><span class="visually-hidden"> {{ _("unread") }}</span></span></a></li>

@@ -36,6 +36,7 @@
     {% if zone %}{% include "playhub/zone.html" %}{% endif %}
   </header>
   <main id="main">
+    {% if shelf is defined and shelf and not zone and not in_admin %}<p class="muted"><a href="/forum/">{{ _("Forum") }}</a> · {{ app.title }}</p>{% endif %}
     {% block content %}{% endblock %}
     {%- set who = playhub.answers(entry) if playhub is defined and entry is defined and entry and not in_admin else "" %}
     {% if who %}<p class="entry">{{ _("The one who answers for PlayHub:") }} <strong dir="auto">{{ _(who) }}</strong>. {{ _("You can write to us through the page") }} <a href="/scrie-ne/">{{ _("Write to us") }}</a>.</p>{% endif %}
