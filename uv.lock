@@ -784,7 +784,7 @@ requires-dist = [{ name = "nest-core", editable = "../nest/packages/nest-core" }
 
 [[package]]
 name = "nest-pwa"
-version = "0.2.1"
+version = "0.3.0"
 source = { editable = "../nest/modules/pwa" }
 dependencies = [
     { name = "nest-core" },
