@@ -24,7 +24,7 @@ ExecStartPre=-/snap/bin/docker pull ${IMAGE}
 ExecStartPre=-/snap/bin/docker rm -f nest-playhub
 ExecStart=/bin/sh -c 'exec /snap/bin/docker run --rm --name nest-playhub \
     --user "$$(stat -c %%u:%%g ${DATA})" -e HOME=/data \
-    -e NEST_ALLOWED_HOSTS=playhub.ro -e "NEST_TRUSTED_PROXIES=*" -e NEST_WORKERS=1 -e NEST_THREADS=16 \
+    -e NEST_ALLOWED_HOSTS=playhub.ro -e NEST_TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16 -e NEST_WORKERS=1 -e NEST_THREADS=16 \
     -v ${DATA}:/data -p 127.0.0.1:8540:8000 --memory 512m \
     --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
     ${IMAGE}'

@@ -45,9 +45,13 @@ curl -s 127.0.0.1:8540/healthz
 
 ## 4. The address
 
-The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Two things for a proxy of one's own (nginx):
+The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things for a proxy of one's own (nginx):
 
 - `/_nest/events` is a long answer: `proxy_buffering off; proxy_read_timeout 1h;`
+- `X-Forwarded-For`: the limits by address (sign-ins, new accounts) count the last one in it that is not of this machine or
+  network (`NEST_TRUSTED_PROXIES` in the service; never `*`, which believes whatever a visitor writes there). A tunnel's is right
+  as it comes. With nginx behind Cloudflare's proxy, set the visitor's address first (`set_real_ip_from`, `real_ip_header
+  CF-Connecting-IP`), or all visitors share Cloudflare's;
 - the address of `/intra/back` carries the note that signs a player in, good once and for a minute: keep what
   follows the `?` out of its access log (`log_format` with `$uri` in place of `$request`). Nest's own log leaves it out.
 
