@@ -49,8 +49,11 @@ Where the messages of *Scrie-ne* go, and the account that sends them. The genera
 own (the keys are in `module.yml`, `contact`, `topics`):
 
 ```sh
-sudo nest-site mail playhub NEST_SMTP_URL='smtp://<user>:<password>@<server>:587' NEST_MAIL_FROM='PlayHub <<the sender>>' CONTACT='<the general address>'
+sudo nest-site mail playhub NEST_SMTP_URL='smtp://<user>:<password>@<server>:587' NEST_MAIL_FROM='PlayHub <<the sender>>'
 ```
+
+The addresses are set in the panel: *Settings*, *Contact*, "Mail new messages to" and "Mail by subject". They may be said in the
+server's file instead, and then the panel shows them but cannot change them:
 
 ```
 NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES=voievodate = <address>; principate = <address>
