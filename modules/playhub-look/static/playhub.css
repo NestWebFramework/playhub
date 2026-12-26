@@ -105,6 +105,8 @@ main .tabs-row > .tabs-more.left { left: 0; } main .tabs-row > .tabs-more.right 
 .admin-nav.admin-nav.admin-nav summary { color: var(--muted); font-size: .93rem; letter-spacing: 0; text-transform: none; }
 .admin-nav.admin-nav.admin-nav .admin-group-links { gap: 2px; margin: 0; padding: 0; border: 0; }
 .admin-nav.admin-nav.admin-nav .count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: auto; padding: 0 7px; border-radius: 13px; background: #a8231c; color: #fff; font-size: .88rem; font-weight: 700; }
+.toasts .toast-close { min-width: var(--tap); min-height: var(--tap); margin: -.7rem -.8rem -.7rem 0; }
+.toasts .toast { align-items: center; }
 .in-panel .admin-site { display: none; } /* the way back stands in the header */
 .in-panel .admin-menu-button { min-height: var(--tap); }
 @media (max-width: 48rem) {
