@@ -17,7 +17,7 @@ from nest_auth import act, check_anothers, known_as, may_judge, place_access, pl
 from nest_auth.audit import ActRefused
 from nest_chat import judge_message, lift_mute, mute_author
 from nest_chat import service as chat
-from nest_forum import finding, judging, moderation
+from nest_forum import community, finding, judging, moderation
 from nest_forum import service as forum
 from nest_forum.places import name_of
 from nest_hub.lines import face
@@ -182,6 +182,18 @@ def pass_up(request: Any, user: Any, r: Report, why: str) -> None:
     request.state.team_reports = None
 
 
+def above_them(request: Any, user: Any, target: str, scope: str) -> str | None:
+    """audit.may_not: what was passed up is decided by nobody below, in the rooms and on the forum either."""
+    kind, _sep, number = target.partition(":")
+    if kind not in ("chat.message", "forum.post", "forum.topic") or not number.isdecimal():
+        return None
+    db, item = _nest(request)[1], int(number)
+    if kind == "forum.topic":  # by the message it opens with
+        item = community.opening_of(db, item)
+    level = people.raised_to(db, ROOM if kind == "chat.message" else BOARD, item)
+    return "This one was passed to somebody above you: it waits for them." if roles.rank(user, scope) < level else None
+
+
 # --- those kept from writing -----------------------------------------------------------------------
 
 
@@ -231,7 +243,7 @@ def let(request: Any, user: Any, uid: int, scope: str, why: str) -> None:
     """They may write again there: in the rooms and on the forum."""
     db = _nest(request)[1]
     mine = scopes(user)
-    if mine is not None and scope not in mine:
+    if not 0 < uid < people.MOST or mine is not None and scope not in mine:
         raise HTTPException(404)
     lifts = []
     if chat.muted_until(db, uid, scope=scope):

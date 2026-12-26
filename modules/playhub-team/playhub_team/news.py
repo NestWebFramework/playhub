@@ -58,7 +58,7 @@ class News:
         return [e for e in rows if self.zone(e) in mine][:most]
 
     def one(self, number: int, mine: list[str]) -> Any:
-        e = content.entry(self._db, number)
+        e = content.entry(self._db, number) if number < 2**31 else None
         if e is None or e.type != KIND or e.status != "published" or self.zone(e) not in mine:
             raise HTTPException(404)
         return e

@@ -17,6 +17,7 @@ from sqlalchemy import delete, select
 from .models import Invite, Raised
 from .roles import COMMON, Held, parse, role_of
 
+MOST = 2**31  # a number past this is no row's
 KEPT = 20  # seconds what is asked on every page is remembered, in each process
 
 
@@ -92,6 +93,8 @@ class People:
         return ends.get(user_id, datetime.min) > utcnow()
 
     def invitation(self, user_id: int) -> Invite | None:
+        if not 0 < user_id < MOST:
+            return None
         with self._db.session() as s:
             row = s.scalar(select(Invite).where(Invite.user_id == user_id, Invite.expires_at > utcnow()))
             if row is not None:
@@ -109,6 +112,8 @@ class People:
     def take(self, user_id: int, number: int) -> set[Held] | None:
         """The invitation used up, by one request alone; what it gave, or None when it is no more (used, withdrawn,
         too old, another in its place)."""
+        if not 0 < number < MOST:
+            return None
         with self._db.session() as s, s.begin():
             mine = (Invite.id == number, Invite.user_id == user_id, Invite.expires_at > utcnow())
             held = s.scalar(select(Invite.held).where(*mine))
@@ -140,6 +145,8 @@ class People:
 
     def member(self, user_id: int) -> User | None:
         """One who may have a role from here."""
+        if not 0 < user_id < MOST:
+            return None
         with self._db.session() as s:
             u = s.get(User, user_id)
             if u is None or not u.active or u.staff or "admin" in (u.roles or "").split(","):
@@ -162,6 +169,12 @@ def raised(db: Any) -> dict[tuple[str, int], Raised]:
         rows = list(s.scalars(select(Raised)))
         s.expunge_all()
         return {(r.kind, r.item): r for r in rows}
+
+
+def raised_to(db: Any, kind: str, item: int) -> int:
+    """The step one of them waits for; 0: for nobody above."""
+    with db.session() as s:
+        return s.scalar(select(Raised.level).where(Raised.kind == kind, Raised.item == item)) or 0
 
 
 def lift(db: Any, kind: str, item: int, level: int, by: int, why: str) -> None:

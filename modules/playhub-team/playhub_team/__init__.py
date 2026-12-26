@@ -100,6 +100,8 @@ def setup(host: ModuleHost) -> None:
     host.answer("reports.open", reported)
     host.answer("admin.waiting", lambda request: {"playhub-team": n} if (n := (reported(request) or {}).get("count")) else None)
 
+    host.answer("audit.may_not", lambda asked: reports.above_them(*asked))
+
     def home(request: Any) -> dict[str, Any] | None:
         """admin.dashboard: a helper's first page says what waits, and leads to their own."""
         user = current_user(request)
@@ -151,8 +153,6 @@ class Shown:
         user = self._user
         return user is not None and self._people.waits(user.id)
 
-    def mine(self) -> list[dict[str, str]]:
-        """The reader's own roles, as chips."""
     @property
     def renewing(self) -> bool:
         """Whether what waits is only the way into the panel, to be set again (panel.renew)."""
@@ -160,6 +160,8 @@ class Shown:
         waits = self._people.invitation(user.id) if user is not None else None
         return waits is not None and not waits.held
 
+    def mine(self) -> list[dict[str, str]]:
+        """The reader's own roles, as chips."""
         user = self._user
         return chips(self._request, self._people.held(user.id)) if user is not None and user.entrusted and not user.staff else []
 

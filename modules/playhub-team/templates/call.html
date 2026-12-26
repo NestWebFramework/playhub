@@ -10,7 +10,7 @@
   {% if name %}<p id="nume-no" class="notice danger" role="alert">{{ _("There is no member of this name. Write it whole, as it is shown on PlayHub.") }}</p>{% endif %}
   <p class="acts"><button>{{ _("Look") }}</button> <a class="button secondary" href="{{ base }}/echipa">{{ _("Give up") }}</a></p></form>
 {% else %}
-<form method="post"><div class="team-two calling">{{ csrf_field }}<input type="hidden" name="nume" value="{{ found.name }}">
+<form method="post"><div class="team-two calling">{{ csrf_field }}<input type="hidden" name="nume" value="{{ found.name }}"><input type="hidden" name="cine" value="{{ found.id }}">
 <div class="team-stack">
   <div><p class="team-label">{{ _("The name on PlayHub") }}</p><article class="who"><span class="face" aria-hidden="true">{{ playhub.letter(found.name) }}</span>
     <div><b dir="auto">{{ found.name }}</b><p class="muted">{% set since = found.created_at | day %}{{ _("On PlayHub since today.") if since.near == "today" else _("On PlayHub since yesterday.") if since.near else _("On PlayHub since {day}.", day=b.day(found.created_at)|trim) }}{% for g in plays %} {{ _("Plays {game}.", game=g) }}{% endfor %}</p>

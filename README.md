@@ -74,7 +74,8 @@ private messages.
 - **The panel opens apart.** Being signed in with a game's account gives no right of the team, on any road: rooms, forum, the panel, the live
   pages. Each device takes a step of its own: a passkey (fingerprint, face, PIN: Nest's `keys` module, `panel_only`), or, where it has none,
   a password kept for the panel alone, which signs nobody in. It holds twelve hours (`panel_hours`). Somebody who lost the device is let
-  to set it anew by the owner, on their page in *Echipa*.
+  to set it anew by the owner, on their page in *Echipa*: that signs them out everywhere first. (Whoever holds the lost device and the game's
+  account on it may come in again: such a one is taken out of the team until they have their game account back.)
 - **The owner** signs in at `/cont/login`, linked from nowhere, with an account made by `nest auth create-user`: its password is the step
   itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`.
 - **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game.

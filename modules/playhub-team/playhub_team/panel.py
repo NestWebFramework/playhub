@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from nest_auth import CurrentUser, act, entrust, require_user, told
 from nest_auth.audit import ActRefused
-from nest_auth.sessions import AccountError
+from nest_auth.sessions import AccountError, close_all_sessions
 from nest_content.service import ContentError
 from nest_db import Database
 from starlette.concurrency import run_in_threadpool
@@ -217,6 +217,8 @@ def _call(request: Request, user: Any, form: Any) -> Any:
     found = people.named(name)
     if found is None or found.id == user.id:
         return _call_page(request, name, 400, form=form)
+    if form.get("cine") not in (None, str(found.id)):  # the name went to another since the page was opened
+        return _call_page(request, name, 400, _("This name is another member's now. Look who it is before you call them."), form)
     held = _asked(form, games)
     if not held:
         return _call_page(request, name, 400, _("Choose the role, and where."), form)
@@ -246,12 +248,16 @@ def _member(request: Request, user: Any, user_id: int) -> Any:
 @admin.post("/echipa/{user_id:int}/retrage")
 def withdraw(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
     people = _state(request)["people"]
-    waits = people.invitation(user_id)
-    if waits is not None:
-        with act(request, user, "team.withdraw", f"account:{user_id}", before=waits.held, scope=zone_scope(roles.parse(waits.held)), ask_why=False):
-            people.forget(user_id)
+    if waits := people.invitation(user_id):
+        _take_back(request, user, waits)
         toast(request, _words(request)("The invitation is taken back."))
     return _to(request, "echipa")
+
+
+def _take_back(request: Request, user: Any, waits: Any) -> None:
+    scope = zone_scope(roles.parse(waits.held))
+    with act(request, user, "team.withdraw", f"account:{waits.user_id}", before=waits.held, scope=scope, ask_why=False):
+        _state(request)["people"].forget(waits.user_id)
 
 
 def _change_page(request: Request, found: Any, status: int = 200, error: str = "") -> Any:
@@ -297,6 +303,8 @@ def _give(request: Request, user: Any, user_id: int, code: str, held: set[roles.
     try:
         with act(request, user, code, f"account:{user_id}", before=told(was), after=told(held), scope=zone_scope(held or was),
                  level="danger", ask_why=False):  # fmt: skip
+            if more.get("renew"):  # the lost device is signed in still: it would find the invitation too
+                close_all_sessions(db, user_id)
             entrust(nest, db, user_id, held, user.id, **more)
     except AccountError as e:
         raise HTTPException(400, _said(request, e)) from None
@@ -307,7 +315,8 @@ def _give(request: Request, user: Any, user_id: int, code: str, held: set[roles.
 def remove(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
     """Out of the team at once: the roles, the open panel, the ways into it, and an invitation that waits."""
     found, people = _member(request, user, user_id), _state(request)["people"]
-    people.forget(user_id)
+    if waits := people.invitation(user_id):
+        _take_back(request, user, waits)
     if was := people.held(user_id):
         _give(request, user, user_id, "team.remove", set(), was)
     toast(request, _words(request)("{name} is no longer in the team.", name=found.name))
@@ -316,13 +325,15 @@ def remove(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
 
 @admin.post("/echipa/{user_id:int}/din-nou")
 def renew(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
-    """A lost device: their ways into the panel end, and an invitation lets them set one again. The roles stay."""
+    """A lost device: they are signed out everywhere, their ways into the panel end, and an invitation lets them set one
+    again. The roles stay; one they were called to and did not answer yet waits with it."""
     found, people = _member(request, user, user_id), _state(request)["people"]
     held = people.held(user_id)
     if not held:
         raise HTTPException(404)
     _give(request, user, user_id, "team.renew", held, held, renew=True)
-    people.call(user_id, set(), user.id, _state(request)["days"]())
+    waits = people.invitation(user_id)
+    people.call(user_id, roles.parse(waits.held) if waits else set(), user.id, _state(request)["days"]())
     toast(request, _words(request)("{name} finds on their page how to set the way into the panel again.", name=found.name))
     return _to(request, "echipa")
 
