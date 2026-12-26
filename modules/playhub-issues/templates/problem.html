@@ -3,32 +3,32 @@
 {% set g = playhub.game(game) %}{% set p = x.p %}
 {% block title %}{{ x.title }} · {{ g.title }} · {{ app.title }}{% endblock %}
 {% block head %}<script src="{{ asset('forum', 'forum.js') }}" defer></script>{% endblock %}
-{% macro team(a) %}<article class="post"><p class="post-meta"><strong>{{ _("The {game} team", game=g.title) }}</strong> <span class="forum-staff">{{ _("team") }}</span> · {{ rows.day(a.day) }}</p><div class="post-body problem-text" dir="auto">{{ a.text }}</div></article>{% endmacro %}
+{% macro team(a) %}<article class="post"><p class="post-meta"><strong>{{ _("The {game} team", game=g.title) }}</strong> <span class="forum-staff">{{ _("team") }}</span> · {{ rows.day(a.day) }}</p><div class="post-body track-text" dir="auto">{{ a.text }}</div></article>{% endmacro %}
 {% block content %}
 {% set at = "/jocuri/" ~ game ~ "/probleme/" ~ p.id ~ "/" %}
-<p class="problem-top">{% if x.category %}<span class="problem-tag" dir="auto">{{ x.category }}</span>{% endif %} {% from "auth/place.html" import readers %}{{ readers(place) }} <span class="muted">{{ _("Problem {n}", n=p.id) }}</span></p>
+<p class="track-head">{% if x.category %}<span class="track-tag" dir="auto">{{ x.category }}</span>{% endif %} {% from "auth/place.html" import readers %}{{ readers(place) }} <span class="muted">{{ _("Problem {n}", n=p.id) }}</span></p>
 <h1 dir="auto">{{ x.title }}</h1>
 <p class="muted">{{ _("Sent from the game") }}, {{ rows.day(p.sent) }}</p>
 {% if hidden %}<p class="notice">{{ _("Hidden: only the team sees it.") }}</p>{% endif %}
-{% with labels = {"sent": _("Sent"), "seen": _("Seen"), "working": _("Being worked on"), "fixed": _("Mended"), "no_fault": _("It is not a fault"), "duplicate": _("Known already")}, day = rows.day %}{% include "track/_life.html" %}{% endwith %}
-<div class="problem">
-  <div class="problem-do card">
+{% with labels = {"sent": _("Sent"), "seen": _("Seen"), "working": _("Being worked on"), "fixed": _("Mended"), "no_fault": _("It is not a fault"), "duplicate": _("Known already")}, day = rows.day, since = rows.since %}{% include "track/_life.html" %}{% endwith %}
+<div class="track-page">
+  <div class="track-do">
     {% with action = at ~ "si-eu", words = {"on": _("I have it too"), "off": _("You have it too"), "n": ngettext("has it", "have it", support.n)} %}{% include "track/_support.html" %}{% endwith %}
     {% if user %}<form method="post" action="/forum/t/{{ talk.topic.id }}/follow">{{ csrf_field }}<input type="hidden" name="on" value="{{ '0' if talk.following else '1' }}"><button class="secondary" aria-pressed="{{ 'true' if talk.following else 'false' }}">{{ _("You follow it") if talk.following else _("Follow") }}</button></form>{% endif %}
     {% if p.step == "fixed" and writes %}<form method="post" action="{{ at }}din-nou">{{ csrf_field }}<input type="hidden" name="on" value="{{ '0' if i_said else '1' }}"><button class="secondary" aria-pressed="{{ 'true' if i_said else 'false' }}">{{ _("You said it happens again") if i_said else _("It happens to me again") }}</button></form>{% endif %}
     {% if judge and came_back %}<p class="notice">{{ ngettext("{n} member says that it happens again.", "{n} members say that it happens again.", came_back) }}</p>{% endif %}
     {% if judge %}<form method="post" action="{{ at }}ascunde">{{ csrf_field }}<input type="hidden" name="on" value="{{ '0' if hidden else '1' }}">{% if asks_why %}<input name="why" required maxlength="300" placeholder="{{ _("Why") }}" aria-label="{{ _("Why") }}">{% endif %}<button class="secondary">{{ _("Show it again") if hidden else _("Hide it") }}</button></form>{% endif %}
   </div>
-  {% if p.found_in or p.fixed_in %}<dl class="problem-in card">{% if p.found_in %}<dt>{{ _("Found in") }}</dt><dd>{{ p.found_in }}</dd>{% endif %}{% if p.fixed_in %}<dt>{{ _("Mended in") }}</dt><dd>{{ p.fixed_in }}</dd>{% endif %}</dl>{% endif %}
-  <div class="problem-main">
-    {% if p.step == "fixed" %}{% set news = playhub.release(game, p.fixed_in) if p.fixed_in else "" %}<div class="problem-end"><h2>{{ _("Mended in {version}", version=g.title ~ " " ~ p.fixed_in) if p.fixed_in else _("Mended") }}</h2>{% if news %}<a class="button" href="{{ news }}">{{ _("See the news") }}</a>{% endif %}</div>
-    {% elif p.step == "no_fault" %}<div class="problem-end"><h2>{{ _("It is not a fault") }}</h2>{% if p.reason %}<p dir="auto">{{ p.reason }}</p>{% endif %}</div>
-    {% elif p.step == "duplicate" %}<div class="problem-end"><h2>{{ _("Known already") }}</h2>{% if same %}<p><a href="/jocuri/{{ game }}/probleme/{{ same.p.id }}/" dir="auto">{{ same.title }}</a></p>{% endif %}</div>{% endif %}
-    {% if p.text %}<div class="card problem-text" dir="auto">{{ p.text }}</div>{% endif %}
+  <div class="track-main">
+    {% if p.step == "fixed" %}{% set news = playhub.release(game, p.fixed_in) if p.fixed_in else "" %}<div class="track-note is-end"><h2>{{ _("Mended in {version}", version=g.title ~ " " ~ p.fixed_in) if p.fixed_in else _("Mended") }}</h2>{% if news %}<a class="button" href="{{ news }}">{{ _("See the news") }}</a>{% endif %}</div>
+    {% elif p.step == "no_fault" %}<div class="track-note"><h2>{{ _("It is not a fault") }}</h2>{% if p.reason %}<p dir="auto">{{ p.reason }}</p>{% endif %}</div>
+    {% elif p.step == "duplicate" %}<div class="track-note"><h2>{{ _("Known already") }}</h2>{% if same %}<p><a href="/jocuri/{{ game }}/probleme/{{ same.p.id }}/" dir="auto">{{ same.title }}</a></p>{% endif %}</div>{% endif %}
+    {% if p.text %}<div class="card track-text" dir="auto">{{ p.text }}</div>{% endif %}
     {% set total = talk.n + x.answers|length %}
     <section class="problem-said"><h2>{{ _("Answers") }}{% if total %} <span class="muted">{{ total }}</span>{% endif %}</h2>
       {% for a in x.answers %}{{ team(a) }}{% endfor %}
       {{ talk.html }}</section>
   </div>
+  {% if p.found_in or p.fixed_in %}<div class="track-side"><dl class="problem-in card">{% if p.found_in %}<dt>{{ _("Found in") }}</dt><dd>{{ p.found_in }}</dd>{% endif %}{% if p.fixed_in %}<dt>{{ _("Mended in") }}</dt><dd>{{ p.fixed_in }}</dd>{% endif %}</dl></div>{% endif %}
 </div>
 {% endblock %}

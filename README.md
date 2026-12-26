@@ -55,7 +55,9 @@ let the others see it, the game's team reads it and shows it, and this site asks
 the key the two share for coming in, so no other key is needed; the world names this site in its `feed_to`. Nothing of who wrote
 one comes. The last good answer is kept while a world is away. One taken back there is hidden here with what was said under it,
 and its words are deleted. Members say that they have it too, follow it, answer; its steps are the game's alone. A moderator
-may hide one here. The version that mended it links to its news, and the news to what it mended.
+may hide one here. The version that mended it links to its news, and the news to what it mended: what the game itself says was
+mended in a version, and what the release names (`issues: [7]` in the portal's feed, the numbers they have here), which counts as
+mended while the game still has it open. A report that is an idea goes to the proposals instead, with the team's answers.
 
 After the first start the texts, the news and the boards are the team's, in the admin panel (`/admin`): the files in
 `site/` are not read again, but for a page still marked as a draft that nobody has changed. **The house rules and the privacy page are drafts**, and say so at their top, until the

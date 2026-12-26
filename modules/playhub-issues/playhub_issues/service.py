@@ -7,7 +7,7 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable, Collection
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, datetime, time
 from types import SimpleNamespace
 from typing import Any
@@ -16,7 +16,6 @@ from nest_forum import service as forum
 from nest_forum import talk
 from nest_forum.models import Topic
 from nest_track import service as track
-from nest_track.models import Step
 from sqlalchemy import delete, func, select, update
 
 from .models import Again, Problem
@@ -25,6 +24,7 @@ from .told import One
 log = logging.getLogger("playhub.issues")
 KIND, OWNER = "issues", "playhub-issues"
 STEPS = ("sent", "seen", "working", "fixed")
+OPEN = STEPS[:3]
 IDEA_STEPS = {"sent": "proposed", "seen": "seen", "working": "progress", "fixed": "released", "no_fault": "not_now"}
 WORDS = {"seen": "Seen", "working": "Being worked on", "fixed": "Mended", "no_fault": "It is not a fault", "duplicate": "Known already"}
 PAGE = 20
@@ -55,11 +55,14 @@ def take(host: Any, source: Any, ones: list[One], broken: Collection[int] = (), 
     withdraw(host, source.site, keep={x.number for x in problems} | set(broken))  # first: what is taken back does not wait
     _ideas(host, source, ideas, broken)
     with db.session() as s:
-        had = {n: (d, gone) for n, d, gone in s.execute(select(Problem.number, Problem.digest, Problem.gone).where(Problem.source == source.site))}
-    board = None
+        rows = s.execute(select(Problem.number, Problem.id, Problem.digest, Problem.gone).where(Problem.source == source.site)).all()
+    had, ids = {n: (d, gone) for n, _i, d, gone in rows}, {n: i for n, i, _d, _gone in rows}
+    board, mended = None, _mended(host, source.game)
     for x in problems:
         if stop():
             return
+        if (by := mended.get(ids.get(x.number, 0))) and x.step in OPEN:
+            x = replace(x, step="fixed", fixed_in=by[0], days={**x.days, "fixed": by[1]})  # noqa: PLW2901
         digest = hashlib.sha256(json.dumps(asdict(x), sort_keys=True).encode()).hexdigest()
         if had.get(x.number) == (digest, False):
             continue
@@ -67,6 +70,15 @@ def take(host: Any, source: Any, ones: list[One], broken: Collection[int] = (), 
             board = make_board(db, host.state["games"][source.game])
         _one(host, source, board, x, digest)
     _join(db, source.site)
+
+
+def _mended(host: Any, game: str) -> dict[int, tuple[str, str]]:
+    """What the game's releases say they mend (``issues: [12, 40]`` in their file: the numbers the problems have here): the
+    version and its day. It counts while the game itself has not said more of a problem than that it is open."""
+    told = host.lookup("releases.of", host.default_language)
+    said = {n: (r.version, r.date.isoformat()) for r in told.all(host.state["games"][game]["title"]) for n in r.issues} if told is not None else {}
+    into = track.joined(host.bound("nest.db"), KIND, said)
+    return {into.get(n, n): by for n, by in said.items()}
 
 
 def _one(host: Any, source: Any, board: Any, x: One, digest: str) -> None:
@@ -143,8 +155,7 @@ def withdraw(host: Any, source: str, keep: Collection[int] = ()) -> None:
             s.execute(update(Problem).where(Problem.id == number).values(
                 gone=True, title="{}", text="", reason="", answers="[]", category="", category_title="{}", digest="", same_as=None))
         track.part(db, KIND, number)
-        with db.session() as s, s.begin():
-            s.execute(update(Step).where(Step.kind == KIND, Step.item == number).values(note=""))
+        track.hush(db, KIND, number)
         if topic is not None:
             talk.retitle(nest, topic, "—", "—")
             talk.hide(nest, topic, True)
@@ -155,16 +166,17 @@ def _ideas(host: Any, source: Any, ideas: list[One], broken: Collection[int]) ->
     if not host.answered("proposals.take"):
         return
     prefix = f"issues:{source.site}:"
-    host.lookup("proposals.withdraw", {"prefix": prefix, "keep": [f"{prefix}{n}" for n in {x.number for x in ideas} | set(broken)]})
-    for x in ideas:
-        if x.step in IDEA_STEPS:
-            host.lookup("proposals.take", {
-                "key": f"{prefix}{x.number}", "place": source.game, "title": x.title, "text": x.text, "day": x.sent, "step": IDEA_STEPS[x.step],
-                "version": x.fixed_in, "reason": x.reason, "answers": list(x.answers)})  # fmt: skip
+    there = {x.number for x in ideas}
+    host.lookup("proposals.withdraw", {"prefix": prefix, "keep": [f"{prefix}{n}" for n in there | set(broken)]})
+    for x in sorted(ideas, key=lambda x: x.same_as is not None):  # (one the same as another after that one)
+        host.lookup("proposals.take", {
+            "key": f"{prefix}{x.number}", "place": source.game, "title": x.title, "text": x.text, "day": x.sent, "step": IDEA_STEPS.get(x.step, "seen"), "since": x.days.get(x.step, ""),
+            "version": x.fixed_in, "reason": x.reason, "answers": list(x.answers), "same_as": f"{prefix}{x.same_as}" if x.same_as in there else ""})  # fmt: skip
 
 
 def keep_only(host: Any, listed: Collection[str]) -> None:
     """A source taken out of games.yml: what it told goes."""
+    host.lookup("proposals.withdraw", {"prefix": "issues:", "keep_under": [f"issues:{site}:" for site in listed]})
     with host.bound("nest.db").session() as s:
         there = set(s.scalars(select(Problem.source).where(Problem.gone.is_(False)).distinct()))
     for source in there - set(listed):
@@ -203,7 +215,7 @@ def listing(db: Any, game: str, *, step: str = "", category: str = "", newest: b
     q = select(Problem).where(Problem.game == game, Problem.gone.is_(False), Problem.topic_id.is_not(None),
                               talk.shown_topics(Problem.topic_id), track.not_joined(KIND, Problem.id))  # fmt: skip
     if step == "open":
-        q = q.where(Problem.step.in_(("sent", "seen", "working")))
+        q = q.where(Problem.step.in_(OPEN))
     elif step == "again":
         q = q.where(_again_n() > 0)
     elif step in ("working", "fixed"):

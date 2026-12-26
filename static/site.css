@@ -157,42 +157,9 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .entry .draft { padding: 10px 14px; border-left: 8px solid #b4530a; border-radius: var(--radius); background: #fdeedd; }
 .toasts { bottom: calc(var(--bottom) + 12px); }
 
-/* problems: the list, and a problem's page (playhub-issues) */
-.problem-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
-.problem-filter :is(label, select, button) { margin: 0; }
-.problem-filter select { width: auto; max-width: 100%; min-height: var(--tap); }
-.problem-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; margin-top: 8px; padding: 12px 16px; border-radius: var(--radius); background: var(--surface); }
-.problem-row p { margin: 0; }
-.problem-n { display: grid; place-content: center; justify-items: center; min-height: 56px; border: 1.5px solid var(--edge); border-radius: var(--radius); font-size: .88rem; line-height: 1.2; }
-.problem-n b { font-size: 1.25rem; }
-.problem-n.mine { border-color: var(--c, var(--accent)); background: var(--c, var(--accent)); color: #fff; }
-.problem-what > a { display: inline-flex; align-items: center; min-height: var(--tap); color: inherit; font-size: 1.08rem; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
-.problem-what > a:hover { text-decoration: underline; }
-.problem-what > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); }
-.problem-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 6px; background: var(--t, var(--bg)); color: var(--text); font-size: .92rem; }
-.problem-step { font-weight: 500; }
-.problem-step::before { content: ""; display: inline-block; box-sizing: border-box; width: 12px; height: 12px; margin-right: 7px; border: 3px solid var(--c, var(--accent)); border-radius: 50%; }
-.problem-step.step-fixed::before { background: var(--c, var(--accent)); }
-.problem-step:is(.step-no_fault, .step-duplicate)::before { border-color: var(--muted); background: var(--muted); }
-.problem-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
-.problem { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px 24px; align-items: start; }
-.problem-main { grid-column: 1; grid-row: 1 / span 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.problem-do, .problem-in { grid-column: 2; }
-.problem > *, .problem-main > * { margin-top: 0; margin-bottom: 0; }
-.problem-do { display: grid; gap: 10px; }
-.problem-do :is(form, p) { margin: 0; } .problem-do :is(button, input) { width: 100%; min-height: var(--tap); }
+/* a problem's page, and what a version brought (the list, the steps and the page's columns are track's: track.css) */
 .problem-in { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 .problem-in dt { color: var(--muted); } .problem-in dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
-.problem-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 14px 18px; border-left: 8px solid var(--c, var(--accent)); border-radius: var(--radius); background: var(--surface); }
-.problem-end :is(h2, p) { margin: 0; } .problem-end > p { flex-basis: 100%; }
-.problem-end > p a { display: inline-flex; align-items: center; min-height: var(--tap); }
-.problem-text { white-space: pre-line; overflow-wrap: anywhere; }
-.mended a { display: inline-flex; align-items: center; min-height: var(--tap); }
-@media (max-width: 900px) {
-  .problem { display: flex; flex-direction: column; align-items: stretch; }
-  .problem-in { order: 1; }
-}
-@media (max-width: 640px) {
-  .problem-row { grid-template-columns: 70px minmax(0, 1fr); }
-  .problem-row > .problem-step { grid-column: 2; }
-}
+.track-main > .card { margin: 0; border: 0; border-radius: 12px; }
+.problem-said { min-width: 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); } .problem-said h2 { margin-top: 0; } .problem-said .post { padding-inline: 0; }
+.track-note p a, .mended a { display: inline-flex; align-items: center; min-height: var(--tap); }

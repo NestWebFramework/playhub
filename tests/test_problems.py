@@ -57,7 +57,7 @@ def words(page):
 
 
 def rows(page):
-    return re.findall(r'<p class="problem-what"><a href="([^"]+)"[^>]*>([^<]*)', page.text)
+    return re.findall(r'<div class="track-what"><a href="([^"]+)"[^>]*>([^<]*)', page.text)
 
 
 @pytest.fixture(scope="module")
@@ -244,12 +244,15 @@ def test_a_proposal_goes_to_where_proposals_are_kept(app):
 
     asked = []
     host = SimpleNamespace(answered=lambda name: True, lookup=lambda name, ask: asked.append((name, ask)))
-    raw = told(5, "Un pod", kind="idea", status="planned", text="Peste râu.")
-    got = reader.page(json.dumps({"format": 1, "issues": [raw, told(6, "", kind="idea")]}).encode())
+    same = [told(4, "Tot un pod", kind="idea", status="duplicate", duplicate_of=5), told(7, "Alt pod", kind="idea", status="duplicate", duplicate_of=99)]
+    raw = told(5, "Un pod", kind="idea", status="planned", text="Peste râu.", steps={"planned": "2026-12-22"})
+    got = reader.page(json.dumps({"format": 1, "issues": [*same, raw, told(6, "", kind="idea")]}).encode())
     service._ideas(host, SimpleNamespace(site="w", game="voievodate"), [x for x in got.ones if x.kind == "idea"], got.broken)
-    assert asked[0] == ("proposals.withdraw", {"prefix": "issues:w:", "keep": ["issues:w:5", "issues:w:6"]})
+    assert asked[0][0] == "proposals.withdraw" and set(asked[0][1]["keep"]) == {f"issues:w:{n}" for n in (4, 5, 6, 7)}
     assert asked[1][1] == {"key": "issues:w:5", "place": "voievodate", "title": {"ro": "Un pod"}, "text": "Peste râu.", "day": "2026-12-20",
-                           "step": "progress", "version": "", "reason": "", "answers": []}  # fmt: skip
+                           "step": "progress", "since": "2026-12-22", "version": "", "reason": "", "answers": [], "same_as": ""}  # fmt: skip
+    # one the same as another comes after it; one whose other is not shown comes on its own
+    assert [(a["key"], a["step"], a["same_as"]) for _name, a in asked[2:]] == [("issues:w:4", "seen", "issues:w:5"), ("issues:w:7", "seen", "")]
 
 
 def test_hidden_here_by_a_moderator_whatever_the_game_says(two, ana, paznic):
@@ -365,6 +368,30 @@ def test_the_news_of_a_version_says_what_it_mends(two, app, ana, monkeypatch):
     assert f'id="{way.partition("#")[2]}"' in page and f'<a href="{at["Reparat acum"]}" dir="auto">Reparat acum</a>' in page
     assert "Vezi noutatea" not in ana.get(at["Reparat cândva"]).text
     assert "Reparat acum" not in Browser(app).get(way.partition("#")[0]).text  # the news is for anyone, its problems are not
+
+
+def test_a_release_that_names_a_problem_mends_it(two, app, ana, monkeypatch):
+    """releases.yml, issues: the numbers they have here; until the game itself says more of them than that they are open."""
+    from nest_releases import Release  # noqa: PLC0415
+
+    two.issues = [told(121, "Numită de ediție", status="planned"), told(122, "Tot aceea", status="seen"), told(123, "Nu e greșeală", status="wontfix", reason="Așa e.")]
+    two.round()
+    at = {t: h for h, t in rows(ana.get(LIST))}
+    numbers = tuple(int(h.rstrip("/").rsplit("/", 1)[1]) for h in at.values())
+    nest, asked = app.state.nest, app.state.nest.lookup
+    news = [Release("0.232.13", date(2026, 12, 24), "Ediția", "", "", (), "Voievodate", "voievodate", "", (), numbers)]
+    monkeypatch.setattr(nest, "lookup", lambda name, *a: SimpleNamespace(all=lambda name="": news) if name == "releases.of" else asked(name, *a))
+    two.round()
+    page = words(ana.get(at["Numită de ediție"]))
+    assert "Reparată în Voievodate 0.232.13" in page and "24 dec." in page.lower() and "Vezi noutatea" in page
+    said = ana.get("/jocuri/voievodate/noutati/").text
+    assert "Numită de ediție" in said and "Tot aceea" in said and "Nu e greșeală" not in said
+    two.issues[0].update(status="fixed", fixed_in="0.232.14")  # the game's own word
+    two.round()
+    assert "Reparată în 0.232.14" in words(ana.get(LIST))
+    news.clear()  # the release says it no more
+    two.round()
+    assert "Văzută" in words(ana.get(at["Tot aceea"])) and "Reparată în Voievodate" not in words(ana.get(at["Tot aceea"]))
 
 
 def test_the_forum_has_no_other_road_to_them(app, ana):

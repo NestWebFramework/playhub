@@ -4,6 +4,7 @@
   {% set ends = varargs | select | list %}{% if ends %}<span class="end">{% for e in ends %}<i>{{ e }}</i>{% endfor %}</span>{% endif %}</a>
 {% endmacro %}
 {% macro day(at) %}{% set d = at | day %}{% if d.near %}{{ _(d.near) }}{% elif d %}{{ d.day }} {{ _(d.month) }}{% if d.year %} {{ d.year }}{% endif %}{% endif %}{% endmacro %}
+{% macro since(at) %}{% set d = at | day %}{{ day(at) if d.near else _("since {day}", day=day(at)) }}{% endmacro %}
 {#- a few news as leaves; the first that has a picture shows it -#}
 {% macro news(rows) %}{% set shown = namespace(one=false) %}{% for n in rows %}
 {% if n.pictures and not shown.one %}{% set shown.one = true %}<a class="leaf pictured is-{{ n.game }}" href="{{ n.href }}"><img class="shot" src="{{ n.pictures[0].src }}" width="1600" height="900" alt="{{ n.pictures[0].caption }}" loading="lazy" decoding="async"><span><b dir="auto">{{ n.title }}</b><small dir="auto">{{ n.text | join(" ") | truncate(200) }}</small></span><span class="end">{% if n.version %}<i>{{ n.version }}</i>{% endif %}<i>{{ day(n.day) }}</i></span></a>
