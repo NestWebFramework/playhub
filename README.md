@@ -90,26 +90,34 @@ show the name they have by coming in with the first, and after a question both g
 **Two accounts already made** become one from one's own page, *Mai am un cont aici* (`/intra/join`): signed in as the one that stays, one
 shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
 block of either holds; their private conversations with the same member become one; so do two
-words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. An invitation into the team and the letters signed go on with the account that stays. Every
+words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. PlayHub's keeper, the owner, or a suspended account is not joined there; a role from a game goes as the two are
+made one, and is told again when they next come in from that game. An invitation into the team and the letters signed go on with the account that stays. Every
 module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
 (`tests/test_join.py`).
 
-**The team.** Five roles: the owner (Nest's administrator), *Îngrijitor PlayHub*, *Îngrijitor de joc*, *Moderator*, *Redactor*. A role
-is held in a part of the site (`game:<slug>`, `zone:common`; PlayHub's keeper everywhere), and one person may hold several. What each may
-do is written once, in the `auth` lines of `module.yml`; the panel's *Ce poate fiecare* reads it from there, and `tests/test_team.py` keeps
+**The team.** One account for each, the one they play with. The owner (Nest's administrator) gives one role here, *Îngrijitor PlayHub*, held
+everywhere. The other three are the games': whoever is that game's administrator, moderator or editor in its own panel is here *Îngrijitor de
+joc*, *Moderator* or *Redactor* in the game's zone (`game:<slug>`), for as long as they are it there. The common zone (`zone:common`) is looked
+after by PlayHub's keepers and the owner. What each may do is written once, in the `auth` lines of `module.yml`; the panel's *Ce poate fiecare* reads it from there, and `tests/test_team.py` keeps
 it as it was approved. `tests/test_access.py` asks for every address of the site as each role in each zone: one that is not in its table fails.
 A moderator stops somebody for a week at most, on every road and by repeating it too; nobody hides or stops one of a
 higher role, nor sees a report about themselves; no role but the owner's gives roles, closes accounts or changes settings; none reads
 private messages.
 
-- **Calling somebody:** *Echipa → Numește un om*, by the exact name of a member who already came in with their game. The invitation waits on
-  their own page and in their notices, seven days (`invite_days`), and is used once. A role is changed, or taken away at once, in the same
-  place; everybody can leave the team from their own page.
+- **The roles from the games** are given and taken away only in the game's panel. The game says the word as they come in from it (a line of
+  `vouch`'s `roles_from` here, `roles_to` there), and PlayHub's server asks it again as the panel is opened and every five minutes while it is: taken away
+  there, it is gone here and the open panel shuts. When the game does not answer, the role holds an hour, then rests until it does; *Echipa* says so.
+  *Echipa* shows them, *din Voievodate* beside, and changes nothing. They end with the link to the game and with the account. A role in a part of the
+  site given by hand before is taken away at the start, and the history says so.
+- **Calling PlayHub's keeper:** *Echipa → Numește un om*, by the exact name of a member who already came in with their game. The invitation waits on
+  their own page and in their notices, seven days (`invite_days`), and is used once. The owner takes the role away at once in the same place;
+  they can lay it down from their own page.
 - **The panel opens apart.** Being signed in with a game's account gives no right of the team, on any road: rooms, forum, the panel, the live
   pages. Each device takes a step of its own: a passkey (fingerprint, face, PIN: Nest's `keys` module, `panel_only`), or, where it has none,
   a password kept for the panel alone, which signs nobody in. It holds twelve hours (`panel_hours`). Somebody who lost the device is let
-  to set it anew by the owner, on their page in *Echipa*: that signs them out everywhere first. (Whoever holds the lost device and the game's
-  account on it may come in again: such a one is taken out of the team until they have their game account back.)
+  to set it anew by the owner, on their page in *Echipa*: that signs them out everywhere first. One of a game's team then sets it as they come in from the game,
+  in a day (`role_enrol_hours`). (Whoever holds the lost device and the game's
+  account on it may come in again: such a one is taken out of the team, in the game too, until they have their game account back.)
 - **The owner** signs in at `/cont/login`, linked from nowhere, with an account made by `nest auth create-user`: its password is the step
   itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`. Signed in so, they link their
   account of a game (`/intra/linked`), and it is one account from then on: come in from the game they are a member like any, and the panel opens

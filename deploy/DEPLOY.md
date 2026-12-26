@@ -45,6 +45,10 @@ not open; the rest of the site works.
 NEST_PLAYHUB__VOUCH__KEYS=voievodate-alfa=<the key>
 ```
 
+The world also says who is of its own team, once its environment has `ROLES_TO` (its README, "PlayHub"): they look after its part of PlayHub, for as
+long as they do it there. PlayHub's server asks it for that, at the world's address (`/playhub/role`), so it must reach it. Without that line the
+game has no team here, and only the owner and PlayHub's keepers look after its part.
+
 Where the messages of *Scrie-ne* go, and the account that sends them. The general address gets every subject that has none of its
 own (the keys are in `module.yml`, `contact`, `topics`):
 
@@ -83,7 +87,8 @@ sudo nest-site account playhub <email>        # says its password once
 ```
 
 Sign in at https://playhub.ro/cont/login. The panel's first page says what is still to be set. This is the owner's account, and the
-only one made here: the others come in with their game's account, and are called into the team from the panel (*Echipa*).
+only one made here: the others come in with their game's account. Who looks after a game there does it here too, by itself; PlayHub's keepers are called from the
+panel (*Echipa*).
 
 The panel asks for a step of its own on each device, a passkey or a password. A passkey belongs to the
 site's address and needs `https`: moved to another domain, each is set again. An owner who can no longer sign in sets a new password with
