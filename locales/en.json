@@ -6,5 +6,7 @@
  "hub::Write in {room}…": "Write here…",
  "proposals::Sent from another site": "Sent from the game",
  "proposals::It is out, since {release}": "It is in the game, since {release}",
- "proposals::Those who read the proposals": "The members of PlayHub"
+ "proposals::Those who read the proposals": "The members of PlayHub",
+ "proposals::Then those who read the proposals read it.": "Then the members of PlayHub read it.",
+ "proposals::The reviews and the discussion stay with those who read the proposals, whatever you choose here.": "Only members see the reviews and the discussion, whatever you choose here."
 }

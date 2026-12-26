@@ -162,4 +162,5 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .problem-in dt { color: var(--muted); } .problem-in dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .track-main > .card { margin: 0; border: 0; border-radius: 12px; }
 .problem-said { min-width: 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); } .problem-said h2 { margin-top: 0; } .problem-said .post { padding-inline: 0; }
+.told h3 { margin: 16px 0 0; font-size: 1.1rem; } .told .mended { margin: 0; padding-left: 1.2em; } .told .mended + .shots { margin-top: 12px; }
 .track-note p a, .mended a { display: inline-flex; align-items: center; min-height: var(--tap); }

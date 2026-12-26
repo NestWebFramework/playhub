@@ -146,9 +146,9 @@ modules:
 # and a release of it that names a proposal (proposals: [12] in the portal's releases.yml) marks it released.
 proposals:
   shelves:
-    - {key: voievodate, title: Voievodate, board: voievodate-propuneri, group: voievodate, scope: "game:voievodate", product: Voievodate, about: Ce ai vrea să fie în joc. Susține ce îți place.}
-    - {key: principate, title: Principate, board: principate-propuneri, group: principate, scope: "game:principate", product: Principate, about: Ce ai vrea să fie în joc. Susține ce îți place.}
-    - {key: republici, title: Republici, board: republici-propuneri, group: republici, scope: "game:republici", product: Republici, about: Ce ai vrea să fie în joc. Susține ce îți place.}
+    - {key: voievodate, title: Voievodate, board: voievodate-propuneri, group: voievodate, scope: "game:voievodate", product: Voievodate, about: {ro: "Ce ai vrea să fie în joc. Susține ce îți place.", en: "What you would like in the game. Support what you like."}}
+    - {key: principate, title: Principate, board: principate-propuneri, group: principate, scope: "game:principate", product: Principate, about: {ro: "Ce ai vrea să fie în joc. Susține ce îți place.", en: "What you would like in the game. Support what you like."}}
+    - {key: republici, title: Republici, board: republici-propuneri, group: republici, scope: "game:republici", product: Republici, about: {ro: "Ce ai vrea să fie în joc. Susține ce îți place.", en: "What you would like in the game. Support what you like."}}
 
 content_types:
   noutate:
