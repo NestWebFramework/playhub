@@ -49,7 +49,7 @@ ACTS: dict[str, Any] = {
     "team.change": ("Changed the roles", _roles),
     "team.remove": ("Taken out of the team", _roles),
     "team.leave": ("Left the team", _roles),
-    "team.renew": "Let set the way into the panel anew",
+    "team.renew": ("Let set the way into the panel anew", _roles),
     "team.pass_up": "Passed a report up",
     "team.news": "Wrote news",
 }
@@ -102,6 +102,8 @@ def page(request: Any, db: Any, user: Any, asked: Any) -> dict[str, Any]:
             line["whom"] = [w for w in line["whom"] if not w["code"]][1:]
         if line["code"] in (*HIDES, "chat.keep", "forum.post_keep", "forum.post_show", "forum.topic_show") or line["words"] or line["erased"]:
             line["before"] = line["after"] = ""  # what somebody wrote is not told again here
+        if line["before"] == line["after"]:  # the roles stayed as they were
+            line["before"] = ""
         hours = re.search(r"\d+", line["after"]) if line["code"] in STOPS else None
         line["hours"] = int(hours[0]) if hours else 0  # said as it was chosen: one day, one week
     return {"rows": lines, "older": older, "cine": who, "unde": where, "ce": what if what in KINDS else ""}

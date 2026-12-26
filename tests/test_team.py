@@ -216,12 +216,17 @@ def test_taken_away_at_once_changed_and_left(app, owner, new, helper):
 def test_a_lost_device_the_way_in_is_set_again(app, owner, helper):
     b = helper("moderator", "comun")
     owner.post(f"{PANEL}/echipa/{b.id}/din-nou")
+    lost, b = b, Browser(b.app)  # they come in again through their game, on another device
+    b.player(lost.letter, "x")
+    b.id = lost.id
     assert b.get("/admin/", 303)
     assert b.post(WAY, password=SECRET).status_code == 400
     assert b.post(f"{WAY}/password", new=SECRET, again=SECRET).status_code == 403  # not before they take it up
     own = b.get("/eu").text  # they are in the team already: not called into it again
     assert "Pune-ți din nou intrarea în panou" in own and "Ești chemat în echipă" not in own
     assert "Intrarea ta în panou, din nou" in b.get("/eu/chemare").text
+    log = owner.get(f"{PANEL}/istoric").text
+    assert "@zone:common" not in log and "→" not in re.search(r'(?s)<ol class="log">.*?</li>', log)[0]  # the role in words, once
     accept(b)
     open_first(b).get(f"{PANEL}/")
     assert held_by(b.db, b.id) == {("moderator", "zone:common")}
