@@ -160,6 +160,7 @@ table.forum td:first-child .badge:first-child { margin-left: 0; }
 .one h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.4rem); }
 .one .lead { margin: 10px 0 22px; }
 .one h2 { margin: 28px 0 10px; }
+.have h1, .have .lead { overflow-wrap: anywhere; }
 .ways { list-style: none; margin: 0 0 22px; padding: 0; }
 .ways li > * { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; min-height: 62px; margin-bottom: 10px; padding: 8px 18px; border-radius: 12px; background: var(--c); color: #fff; text-decoration: none; }
 .ways b { font-size: 1.15em; font-weight: 500; }
