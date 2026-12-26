@@ -79,6 +79,7 @@ body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(10
 .forum-bar > a, .forum-trail a, .pager a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .forum-bar .forum-search { margin: 0; flex: 0 1 24rem; gap: 8px; }
 .forum-trail { margin: 0; }
+.forum-trail:has(+ .forum-bar):not(:has(a ~ a)) { display: none; } /* "All the boards", under it, leads there too */
 .in-zone .forum-trail { display: none; } /* the game's own menu is there; under a topic, its board alone */
 .in-zone.in-topic .forum-trail { display: block; font-size: 0; }
 .in-zone.in-topic .forum-trail > a:not(:last-of-type) { display: none; }
