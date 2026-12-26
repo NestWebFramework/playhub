@@ -251,7 +251,7 @@ def test_one_kept_from_writing_keeps_their_icon(app):
 
 
 def test_nobody_is_called_as_the_team(app):
-    one = Browser(app).player("o", "Mierla")
+    one = Browser(app).player("o", "Codobatura")
     for bad in ("PIayhub", "\u0435\u0441\u04bb\u0456\u0440\u0430", "Team PlayHub", "Adm1n", "V0ievodate"):
         assert one.post("/intra/name", name=bad).status_code == 400, bad
 
