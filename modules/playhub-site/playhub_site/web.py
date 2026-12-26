@@ -87,6 +87,16 @@ def held(db: Any, levels: Any, user_id: int) -> list[tuple[str, datetime]]:
     return [(zone, until) for zone, until in found if until is not None and (not zone or everywhere is None or until > everywhere)]
 
 
+WAITS_MOST = timedelta(days=30)  # a report not judged by then holds no one's deletion back: it is asked for by law within a month
+
+
+def judged_by(nest: Any, user_id: int) -> datetime | None:
+    """Until when, at the latest, what the member wrote and their account wait for the team to judge a report about them."""
+    made = [at for some in nest.gather("reports.waiting", user_id) for at in some or ()]
+    ends = [at + WAITS_MOST for at in made if at + WAITS_MOST > datetime.now(UTC).replace(tzinfo=None)]
+    return max(ends, default=None)
+
+
 def _own(user: CurrentUser) -> bool:
     """Whether the account is a player's: the team's are looked after in the admin panel."""
     return not user.staff and not user.roles
@@ -98,7 +108,9 @@ def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: 
         {"game": levels.games[zone]["title"] if zone else "", "until": until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M")}
         for zone, until in sorted(held(db, levels, user.id), key=lambda x: x[1])
     ]
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), stops=stops, error=error)
+    waits = judged_by(request.app.state.nest, user.id)
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), stops=stops, error=error,
+                  waits=waits.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m") if waits else "")
     page.headers["Cache-Control"] = "no-store"
     return page
 
@@ -131,6 +143,8 @@ async def delete_words(
 ):
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
+    if await run_in_threadpool(judged_by, request.app.state.nest, user.id):
+        return await run_in_threadpool(_me, request, db, user, 409)
     await run_in_threadpool(_erase, request, db, user.id)
     toast(request, translator(request).scoped("playhub-site")[0]("Everything you wrote is deleted."))
     return RedirectResponse("/eu", status_code=303)
@@ -144,7 +158,9 @@ async def delete_account(
         raise HTTPException(403)
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
-    if await run_in_threadpool(held, db, module_state(request, "playhub-site")["levels"], user.id):
+    if await run_in_threadpool(held, db, module_state(request, "playhub-site")["levels"], user.id) or (
+        await run_in_threadpool(judged_by, request.app.state.nest, user.id)
+    ):
         return await run_in_threadpool(_me, request, db, user, 409)
     await run_in_threadpool(_remove, request, db, user.id)
     toast(request, translator(request).scoped("playhub-site")[0]("Your account here is deleted, with everything you wrote."))

@@ -45,7 +45,7 @@ deps:
     avatars: ">=0.1,<1"
     admin: ">=0.8.2,<1"
     agent: ">=0.2,<1"
-    pwa: ">=0.2.1,<1"
+    pwa: ">=0.3,<1"
     seo: ">=0.2,<1"
     content: ">=0.3.3,<1"
     translations: ">=0.2,<1"
@@ -120,7 +120,7 @@ modules:
       short_name: PlayHub
       categories: games, social
       background_color: "#f3f7f9"
-      install_button: false  # from the browser's menu; nothing floats over the rooms
+      install_button: false  # nothing floats over the rooms: the offer is on one's own page and in the footer
   # push (a word on the phone when one is answered) is for later: the forum takes it as soon as the module is here
   - name: notifications
   - name: seo
@@ -142,6 +142,7 @@ modules:
       first_account_admin: "no"  # nest auth create-user makes it
       sign_in: /intra/
       unique_names: true
+      hold_names_days: 180  # an old name is nobody else's for half a year
       reserved_names: "admin, moderator, echipa, team, staff, playhub, voievodate, principate, republici"
 
 content_types:

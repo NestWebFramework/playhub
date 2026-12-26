@@ -41,7 +41,7 @@ class Browser:
         r = self.get(f"/intra/back?t={note}", 303)
         if r.headers["location"] == "/intra/name":
             r = self.post("/intra/name", name=name)
-        assert r.status_code == 303, re.sub(r"<[^>]+>|\s+", " ", r.text)[-600:]
+        assert r.status_code == 303, re.sub(r"<[^>]+>|\s+", " ", r.text)[-2500:]
         self.landed = r.headers["location"]
         return self
 
