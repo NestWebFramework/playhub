@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% import "playhub/rows.html" as x with context %}
+{% block title %}{{ _("What is new") }} · {{ app.title }}{% endblock %}
+{% block head %}{% set seo_title = _("What is new") %}{% set seo_description = _("What is new in the games and on PlayHub.") %}{% set seo_path = "/noutati/" %}{% include "content/seo.html" %}{% endblock %}
+{% block content %}
+<h1>{{ _("What is new") }}</h1>
+<div class="list">{% for e in latest(50) %}{{ x.row(e.fields.get("joc") or "playhub", e.fields.get("adresa") or e.path, e.title, e.excerpt, x.day(e.published_at)) }}
+{% else %}<p class="lead">{{ _("Nothing yet.") }}</p>{% endfor %}</div>
+{% endblock %}

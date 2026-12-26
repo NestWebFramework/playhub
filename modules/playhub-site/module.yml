@@ -1,0 +1,47 @@
+#
+# playhub-site — PlayHub's own pages: the home page, the games (games.yml), the news' list, and one's own page:
+# the name, the linked games, all one wrote deleted, the account deleted. It asks each game's world how it is, once a
+# minute and apart from any page, and puts the first news, pages and boards in place at the first start.
+#
+module:
+  name: playhub-site
+  id: ro.playhub.pages
+  type: module
+  title: PlayHub · the site
+  version: 0.1.0
+  description: The home page, the games and one's own page.
+  license: Proprietary
+  created: "2026-12-26"
+
+nest: ">=0.5,<1"
+main: playhub_site
+
+requires:
+  host: [workspace]  # what was put in place at the first start is noted there
+  interfaces: [nest.db, nest.search]
+
+deps:
+  auth: ">=0.12.6,<1"
+  chat: ">=0.4,<1"
+  content: ">=0.3.3,<1"
+  db: ">=0.2,<1"
+  forum: ">=0.11.5,<1"
+  hub: ">=0.1,<1"
+  vouch: ">=0.1,<1"
+
+settings:
+  ask_worlds:
+    type: bool
+    default: true
+    label: Ask the worlds how they are
+    description: "Whether the server asks each game's world, once a minute, whether it is open. Off: the home page only names it."
+  world_urls:
+    type: str
+    default: ""
+    restart: true
+    label: Other addresses of the worlds
+    description: "For development: \"voievodate = http://127.0.0.1:8541\" asks and opens the world there instead of the address in games.yml."
+
+locales:
+  - {locale: ro, file: locales/ro.json}
+  - {locale: en, file: locales/en.json}

@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% import "playhub-site/_game.html" as y with context %}
+{% import "playhub/rows.html" as x with context %}
+{% block title %}{{ app.title }} · {{ _("Text games out of our history") }}{% endblock %}
+{% block head %}{% set seo_title = app.title %}{% set seo_description = _("Three games, six hundred years, and a place where those who play them meet.") %}{% set seo_path = "/" %}{% include "content/seo.html" %}{% endblock %}
+{% block content %}
+<h1>{{ _("Text games out of our history") }}</h1>
+<p class="lead">{{ _("Three games, six hundred years, and a place where those who play them meet.") }}</p>
+<div class="games">{% for g in playhub.games %}{{ y.leaf(g, loop.first) }}{% endfor %}</div>
+<div class="two">
+  <section><h2>{{ _("What is new") }}</h2>
+    {% for e in latest(4) %}{{ x.row(e.fields.get("joc") or "playhub", e.fields.get("adresa") or e.path, e.title, e.excerpt, x.day(e.published_at)) }}
+    {% else %}<p class="lead">{{ _("Nothing yet.") }}</p>{% endfor %}
+    <p class="more"><a href="/noutati/">{{ _("All the news") }} →</a></p></section>
+  <section><h2>{{ _("Being talked about") }}</h2>
+    {% for m in playhub.talk(4) %}{{ x.row(m.colour, m.href, m.title, m.text) }}
+    {% else %}<p class="lead">{{ _("Nobody has written anything yet. You could be the first.") }}</p>
+    <p class="acts"><a class="button" href="/discutii/">{{ _("To the discussions") }}</a> <a class="button secondary" href="/forum/">{{ _("To the forum") }}</a></p>{% endfor %}</section>
+</div>
+{% endblock %}

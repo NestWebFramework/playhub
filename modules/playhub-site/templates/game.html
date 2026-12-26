@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% import "playhub-site/_game.html" as y with context %}
+{% set g = playhub.game(slug) %}
+{% block title %}{{ g.title }} · {{ app.title }}{% endblock %}
+{% block head %}{% set seo_title = g.title %}{% set seo_description = g.years ~ ". " ~ g.short %}{% set seo_path = "/jocuri/" ~ g.slug ~ "/" %}{% include "content/seo.html" %}{% endblock %}
+{% block content %}
+<article class="about is-{{ g.slug }}">
+  {{ y.picture(g, "(min-width: 800px) 760px, 100vw", True) }}
+  <div class="strip" aria-hidden="true"></div>
+  <div class="in"><h1>{{ g.title }}</h1>
+    <p class="years">{{ g.years }} · {{ y.state(g) }}</p>
+    {% for p in g.text %}<p>{{ p }}</p>{% endfor %}
+    <p class="acts">{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}
+      {% if g.guide is defined %}<a class="button secondary" href="{{ g.guide }}">{{ _("The game's guide") }}</a>{% endif %}
+      <a class="button secondary" href="/discutii/{{ g.room }}">{{ _("Discussions") }}</a>
+      {% if not g.world %}<a class="button secondary" href="/forum/propuneri/">{{ _("Proposals") }}</a>{% endif %}</p>
+  </div>
+</article>
+<p class="more"><a href="/jocuri/">{{ _("All the games") }}</a></p>
+{% endblock %}

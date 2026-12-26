@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% import "playhub-site/_game.html" as y with context %}
+{% block title %}{{ _("Games") }} · {{ app.title }}{% endblock %}
+{% block head %}{% set seo_title = _("Games") %}{% set seo_description = _("One story in three parts, from the year 1400 to 1990.") %}{% set seo_path = "/jocuri/" %}{% include "content/seo.html" %}{% endblock %}
+{% block content %}
+<h1>{{ _("Games") }}</h1>
+<p class="lead">{{ _("One story in three parts, from the year 1400 to 1990.") }}</p>
+<div class="games">{% for g in playhub.games %}{{ y.leaf(g, loop.first) }}{% endfor %}</div>
+{% endblock %}

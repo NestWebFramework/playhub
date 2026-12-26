@@ -1,0 +1,12 @@
+{#- A game's leaf, as on the home page and on the games' page. `h`: its heading's level. -#}
+{% macro picture(g, sizes, first=False) %}<div class="pic">{% if g.picture %}<img src="{{ asset('playhub-look', 'pictures/' ~ g.slug ~ '-640.webp') }}" srcset="{% for w in (420, 640, 900) %}{{ asset('playhub-look', 'pictures/' ~ g.slug ~ '-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="{{ sizes }}" width="640" height="320" alt=""{% if first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>{% endif %}</div>{% endmacro %}
+{% macro state(g) %}{% if not g.world %}{{ _("In the works") }}{% elif g.open is none %}{{ _("The world {name}", name=g.world.name) }}{% elif g.open %}{{ _("The world {name} is open", name=g.world.name) }}{% else %}{{ _("The world {name} takes no newcomers now", name=g.world.name) }}{% endif %}{% endmacro %}
+{% macro leaf(g, first=False) %}
+<article class="game is-{{ g.slug }}">
+  {{ picture(g, "(min-width: 700px) 32vw, 100vw", first) }}
+  <div class="strip" aria-hidden="true"></div>
+  <div class="in"><h2><a href="/jocuri/{{ g.slug }}/">{{ g.title }}</a></h2>
+    <p>{{ g.years }}. {{ g.short }}</p>
+    <p class="state"><span>{{ state(g) }}</span>{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}</p></div>
+</article>
+{% endmacro %}
