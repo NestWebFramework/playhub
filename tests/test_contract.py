@@ -80,9 +80,11 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
     assert {slug: pairs("topics").get(slug) for slug in games} == {slug: g["title"] for slug, g in games.items()}
     assert "@" not in (APPLICATION / "module.yml").read_text(encoding="utf-8")  # no address in a public repository
     assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)
-    # each game's proposals: a shelf on the board games.yml names, its team's scope, its releases
+    # each game's proposals: a shelf on the board games.yml names, its team's scope, its releases; and PlayHub's own, the common zone's
     shelves = {s["key"]: s for s in said["proposals"]["shelves"]}
-    assert list(shelves) == list(games) and config["proposals"]["under"] == next(p["page"] for p in whole["places"] if p["at"].endswith("-propuneri"))
+    assert list(shelves) == [*games, "playhub"] and config["proposals"]["under"] == next(p["page"] for p in whole["places"] if p["at"].endswith("-propuneri"))
+    own = shelves.pop("playhub")
+    assert levels[f"forum:{own['board']}"][0] == "members" and (own["group"], own["scope"]) == ("playhub", "zone:common")
     for slug, s in shelves.items():
         assert f"forum:{s['board']}" in levels and (s["group"], s["scope"], s["title"], s["product"]) == (slug, f"game:{slug}", games[slug]["title"], games[slug]["title"])
 

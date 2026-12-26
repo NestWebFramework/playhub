@@ -80,7 +80,9 @@ places:
   - {at: "hub:cancelaria", level: team}
   - {at: "forum:firul-povestii", level: members, title: Firul poveștii, about: "Cum se leagă cele trei jocuri și ce trece dintr-unul în altul."}
   - {at: "forum:istoria-noastra", level: public, title: Istoria noastră, about: "Istoria adevărată din spatele jocurilor."}
-  - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Ce nu merge și ce ar putea fi mai bun pe acest site.", support: true}
+  - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Întrebări despre acest site și ce nu merge pe el.", support: true}
+  # the ideas for PlayHub itself (module.yml, proposals: the shelf playhub)
+  - {at: "forum:playhub-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · PlayHub", about: "Ce ai vrea să fie pe PlayHub. Susține ce îți place."}
 
   - {at: "hub:{game}", level: "game:{game}", menu: {ro: Discuții, en: Discussions}}
   # the ideas and the design documents (Nest's proposals; module.yml, proposals): this board holds what is said under them

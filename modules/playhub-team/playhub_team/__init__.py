@@ -185,6 +185,8 @@ class Shown:
         return history.about(self._host.bound("nest.db"), user.id) if user is not None else []
 
     def game(self, slug: str) -> str:
+        if slug == "playhub":
+            return "PlayHub"
         games = self._request.app.state.nest.module_state["playhub-site"]["levels"].games
         return games[slug]["title"] if slug in games else ""
 

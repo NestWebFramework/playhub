@@ -166,11 +166,11 @@ async def let_write(request: Request, user_id: int, user: CurrentUser = Depends(
 
 @admin.get("/propuneri")
 def proposals_page(request: Request, user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
-    """The games whose proposals one moves along: how many wait for their first step, the documents not published yet, and the way to
+    """The games whose proposals one moves along, and PlayHub's own: how many wait for their first step, the documents not published yet, and the way to
     each board, where the steps are given."""
     shelves, rows = module_state(request, "proposals")["shelves"], []
-    for game in _games(request):
-        if game in shelves and user.can_in(roles.scope_of(game), "proposals.manage"):
+    for game in [*_games(request), "playhub"]:
+        if game in shelves and user.can_in(shelves[game].scope, "proposals.manage"):
             new = proposals.listing(db, shelves[game], everybody=False, step="proposed", per_page=1)[1]
             rows.append({"game": game, "new": new, "drafts": len(proposals.drafts(db, shelves[game]))})
     if not rows:

@@ -40,8 +40,8 @@ group (`forum:`) and its portal (`releases`) in `module.yml`; a test says what i
 **The games' releases come by themselves** from their portals (`https://<portal>/releases.json`, Nest's `releases` module), with
 their pictures, kept here: a portal that is down takes nothing away. The team's own news stand in the same list by date.
 
-**The proposals of a game** (`/jocuri/<game>/propuneri/`, Nest's `proposals` module; a line of `proposals: shelves:` in
-`module.yml` for each game) are the members' ideas and the team's design documents, each with its steps: proposed, seen, in
+**The proposals of a game**, and of PlayHub itself (`/jocuri/<game>/propuneri/`, `/jocuri/playhub/propuneri/`; Nest's `proposals`
+module, a line of `proposals: shelves:` in `module.yml` for each) are the members' ideas and the team's design documents, each with its steps: proposed, seen, in
 discussion, accepted, in work, released, or not now, with a word why. A member supports an idea once; two alike are joined.
 Who reads them is the `propuneri` place in `games.yml`; a document may be opened to everyone, its reviews and discussion never.
 A document is one HTML file, shown closed off from the site: it cannot ask the network, read a cookie or lead the page away.
@@ -73,6 +73,12 @@ who reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a 
 PlayHub's keeper; *Datele mele* and *Vreau să ajut*, the owner alone; no moderator and no editor any (`contact.manage`). No page shows an
 address, and none is in this repository: they are in the server's environment ([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member
 is asked whether to send their name; what they send with it goes with all they wrote. Messages stay 180 days (`keep_days`).
+
+Against letters sent by programs (`check`), with nothing from another site: the visitor's browser does a second or so of work by
+itself; without scripts, one of a few easy questions about history is asked (`check_questions`; their English is in
+`locales/en.json`, and the answers in both languages stand together). A letter with something unusual about it waits in the panel
+under *De verificat*, not mailed, with why; *E în regulă* makes it a new one. At most 20 are mailed in 24 hours
+(`mail_most_a_day`): the panel says how many were not.
 
 **A world to come in from** is a line of `vouch_from` in `module.yml`, `on`, and its key in the environment, the same as
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short

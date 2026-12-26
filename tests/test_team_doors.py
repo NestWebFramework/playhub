@@ -86,7 +86,7 @@ def test_what_was_passed_up_is_not_decided_below_on_any_road(team, new):  # noqa
     mod, writer, reader = team["moderator"], new(), new()
     bad = say(writer, "voievodate", "o vorba grea")
     report(reader, bad)
-    topic = writer.post("/forum/voievodate-propuneri/new", title="O propunere", body="cu o vorba grea").headers["location"]
+    topic = writer.post("/forum/voievodate-ghiduri/new", title="O propunere", body="cu o vorba grea").headers["location"]
     t = int(re.search(r"/t/(\d+)", topic)[1])
     with writer.db.session() as s:
         p = s.scalar(text("SELECT min(id) FROM forum_post WHERE topic_id = :t"), {"t": t})
@@ -111,7 +111,7 @@ def test_a_moderator_s_edits_are_read_by_the_game_s_keeper(team, new):  # noqa: 
     from nest_forum import community  # noqa: PLC0415
 
     writer, mod = new(), team["moderator"]
-    t = int(re.search(r"/t/(\d+)", writer.post("/forum/voievodate-propuneri/new", title="Un sondaj", body="ce ziceti").headers["location"])[1])
+    t = int(re.search(r"/t/(\d+)", writer.post("/forum/voievodate-ghiduri/new", title="Un sondaj", body="ce ziceti").headers["location"])[1])
     community.open_poll(writer.db, t, "Da sau nu?", ["Da", "Nu"])
     assert mod.post(f"/forum/t/{t}/poll", closed="1").status_code == 303
     assert log(mod, "forum.poll_close")[-1][3] == "game:voievodate"

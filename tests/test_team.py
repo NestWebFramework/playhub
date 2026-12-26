@@ -582,6 +582,8 @@ def test_a_proposal_moved_is_in_the_history_in_words(app, team, new):
     assert "a mutat o propunere : O moară pe Prut" in said and "Văzută" in said, said
     assert "O moară" in _deeds(team["owner"], "?unde=voievodate") and "O moară" not in _deeds(team["moderator"])
     board = words(team["game"].get(f"{PANEL}/propuneri").text)
+    assert "/jocuri/playhub/propuneri/" not in team["game"].get(f"{PANEL}/propuneri").text
+    assert "/jocuri/playhub/propuneri/" in team["owner"].get(f"{PANEL}/propuneri").text
     assert "Voievodate" in board and "Principate" not in board and "Principate" in words(team["owner"].get(f"{PANEL}/propuneri").text)
 
 

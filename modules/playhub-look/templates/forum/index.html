@@ -7,16 +7,16 @@
 {% set to = playhub.boards() %}
 <div class="bar"><h1>{{ _("Forum") }}</h1>
   {% if to %}<details class="choose"><summary class="button">{{ _("New topic") }}</summary>
-    <div><p>{{ _("On which board?") }}</p>{% for g, boards in to %}<p class="is-{{ g.slug if g else 'playhub' }}"><b>{{ g.title if g else app.title }}</b></p>{% for b in boards %}<a href="{{ base }}/{{ b.slug }}/new">{{ playhub.short(b.title) }}</a>{% endfor %}{% endfor %}</div></details>{% endif %}
+    <div><p>{{ _("On which board?") }}</p>{% for g, boards in to %}<p class="is-{{ g.slug if g else 'playhub' }}"><b>{{ g.title if g else app.title }}</b></p>{% for b in boards %}<a href="{{ base }}/{{ b.slug }}/new">{{ playhub.short(board_says(b.title)) }}</a>{% endfor %}{% endfor %}</div></details>{% endif %}
 </div>
 {% include "forum/_bar.html" %}
-{% macro board(r) %}<a class="leaf" href="{{ base }}/{{ r.board.slug }}/"><span><b>{{ playhub.short(r.board.title) }}</b>{% if r.board.id in new_boards %} <span class="badge new">{{ _("new") }}</span>{% endif %}
-  <small dir="auto">{{ r.last.title if r.last else r.board.description }}</small></span><span class="end"><i>{{ readers(places.get(r.board.id)) }}</i>{% if r.topics %}<i>{{ ngettext("{n} topic", "{n} topics", r.topics) }}</i>{% endif %}</span></a>{% endmacro %}
+{% macro board(r) %}<a class="leaf" href="{{ base }}/{{ r.board.slug }}/"><span><b>{{ playhub.short(board_says(r.board.title)) }}</b>{% if r.board.id in new_boards %} <span class="badge new">{{ _("new") }}</span>{% endif %}
+  <small dir="auto">{{ r.last.title if r.last else board_says(r.board.description) }}</small></span><span class="end"><i>{{ readers(places.get(r.board.id)) }}</i>{% if r.topics %}<i>{{ ngettext("{n} topic", "{n} topics", r.topics) }}</i>{% endif %}</span></a>{% endmacro %}
 {% for r in loose if not r.board.archived %}{{ board(r) }}{% endfor %}
 {% macro apart(slug) %}{% for m in playhub.pages(slug) %}<a class="leaf" href="{{ m.href }}"><span><b>{{ m.label }}</b></span></a>{% endfor %}{% endmacro %}
 {% for g in groups %}<section class="group is-{{ g.colour }}" id="group-{{ g.key }}"><h2>{{ g.title }}</h2>
 {% for r in g.rows if not r.board.archived %}{{ board(r) }}{% endfor %}
-{% if playhub.game(g.key) %}{{ apart(g.key) }}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}</section>
+{% if playhub.game(g.key) or g.key == "playhub" %}{{ apart(g.key) }}{% endif %}{% if playhub.game(g.key) %}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}</section>
 {% endfor %}
 {#- a game with nothing on the forum itself yet -#}
 {% for g in playhub.games if g.slug not in groups|map(attribute="key")|list and playhub.pages(g.slug) %}<section class="group is-{{ g.slug }}" id="group-{{ g.slug }}"><h2>{{ g.title }}</h2>{{ apart(g.slug) }}</section>

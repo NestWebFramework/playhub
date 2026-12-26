@@ -161,7 +161,12 @@ class Shown:
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
 
     def pages(self, slug: str) -> list[dict[str, Any]]:
-        """The boards of a game that are shown on pages of their own (its proposals, its problems), those the reader may open."""
+        """The boards of a game that are shown on pages of their own (its proposals, its problems), those the reader may open;
+        "playhub": the common ones, which are in no game's menu."""
+        if slug == "playhub":
+            own = [(at, p["page"], p["menu"]) for at, p in self._levels.places.items() if not p["game"] and p.get("page")]
+            return [{"label": words(menu, self._locale), "href": f"/jocuri/{slug}/{page}/", "here": False} for at, page, menu in own
+                    if self._may(at).read or (page == "propuneri" and readable(self._request, slug))]  # fmt: skip
         paged = {f"/jocuri/{slug}/{p['page']}/" for p in self._levels.places.values() if p["game"] == slug and p.get("page")}
         zone = self.zone(slug)
         return [m for m in zone["menu"] if m["href"] in paged] if zone else []
@@ -221,12 +226,12 @@ class Shown:
 
     def release(self, slug: str, version: str) -> str:
         """Where the news of a version of a game stands; "" when it is not told of."""
-        rows, _total = self.news(slug, 0, 10**6)
-        at = next((i for i, x in enumerate(rows) if x.get("number") == version), None)
+        rows, _total = self.news(None if slug == "playhub" else slug, 0, 10**6)
+        at = next((i for i, x in enumerate(rows) if x["game"] == slug and x.get("number") == version), None)
         if at is None:
             return ""
         page = at // NEWS_PAGE + 1
-        return f"/jocuri/{slug}/noutati/" + (f"?page={page}" if page > 1 else "") + f"#{rows[at]['anchor']}"
+        return ("/noutati/" if slug == "playhub" else f"/jocuri/{slug}/noutati/") + (f"?page={page}" if page > 1 else "") + f"#{rows[at]['anchor']}"
 
     def brought(self, rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
         """The proposals the versions among these news brought, as far as the reader may open them, by the news' anchor:

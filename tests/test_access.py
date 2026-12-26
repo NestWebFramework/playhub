@@ -67,10 +67,11 @@ class Road:
     def zones(self) -> tuple[str, ...]:
         if not self.at or self.at in OF_NO_ZONE:
             return ("",)
-        return (ZONES[:2] if self.own else ZONES[1:] if self.at in ("shelf", "proposal", "hidden proposal", "draft") else
+        return (ZONES[:2] if self.own else
                 ("voievodate",) if "problem" in self.at else ZONES)  # fmt: skip
 
 
+SHELF = {"comun": "playhub"}  # whose ideas a zone's proposals are: the common zone's are for PlayHub itself
 OF_NO_ZONE = ("private report", "member")  # nobody's place: what a role held in a part of PlayHub does not open
 WHY = {"why": "regula 1"}
 PROPOSALS, PROBLEMS = "/jocuri/{shelf}/propuneri", "/jocuri/{game}/probleme"
@@ -316,7 +317,7 @@ class World:
     def idea(self, zone):
         """A member's idea for a game, and the topic it is talked about in."""
         state = self.nest.module_state["proposals"]
-        shelf = state["shelves"][zone]
+        shelf = state["shelves"][SHELF.get(zone, zone)]
         topic = talk.open_one(self.nest, proposals.board(state["host"], shelf), f"Ideea {self.n}", "vorbe", author_id=self.writes)
         return proposals.add_idea(self.db, shelf, f"Ideea {self.n}", topic.id, author_id=self.writes), topic
 
@@ -352,16 +353,16 @@ class World:
             named = {"topic_id": topic.id, "slug": topic.slug, "post_id": post.id, "user_id": self.writes, "kind": "forum", "item": post.id}
             return named, {"topic into itself": {"into": topic.id, **WHY}, "writer of a post": {"post": post.id, "hours": "1", **WHY}}.get(what, {})
         if what == "shelf":
-            return {"shelf": zone}, {}
+            return {"shelf": SHELF.get(zone, zone)}, {}
         if what in ("proposal", "hidden proposal"):
             p, topic = self.idea(zone)
             if what == "hidden proposal":
                 forum.moderate_topic(self.db, topic.id, "hide")
-            return {"shelf": zone, "number": p.id}, {}
+            return {"shelf": SHELF.get(zone, zone), "number": p.id}, {}
         if what == "draft":
-            shelf = self.nest.module_state["proposals"]["shelves"][zone]
+            shelf = self.nest.module_state["proposals"]["shelves"][SHELF.get(zone, zone)]
             p = proposals.add_document(self.db, shelf, title=f"Ciorna {self.n}", form="html", body="<p>nespus</p>", question="", reviews=True, open_=True)
-            return {"shelf": zone, "number": p.id, "v": 1}, {}
+            return {"shelf": SHELF.get(zone, zone), "number": p.id, "v": 1}, {}
         if "problem" in what:
             page = problem(self.app, *((n, f"Problema {n}", "Nu merge.") for n in range(1, self.n + 1)))[-1]
             if what == "hidden problem":
@@ -524,12 +525,12 @@ def test_a_list_shows_what_is_ones_own_and_no_word_of_the_rest(world, page, at, 
             assert (shown in (said if at == "stopped" else r.text)) is allowed(held, road, zone), (key, zone, r.status_code)
 
 
-def test_a_document_not_published_is_told_of_in_its_own_game_alone(world):
-    for zone in ZONES[1:]:
+def test_a_document_not_published_is_told_of_in_its_own_zone_alone(world):
+    for zone in ZONES:
         world.ask(Road("GET /", MOVE, "draft"), zone)
         number = world.kept["draft", zone][0]["number"]
         for key, held in PEOPLE.items():
-            r = world.who[key].c.get(f"/jocuri/{zone}/propuneri/", headers={"accept": "text/html"})
+            r = world.who[key].c.get(f"/jocuri/{SHELF.get(zone, zone)}/propuneri/", headers={"accept": "text/html"})
             assert (f"/propuneri/{number}/" in r.text) is allowed(held, Road("", MOVE, "draft"), zone), (key, zone, r.status_code)
 
 

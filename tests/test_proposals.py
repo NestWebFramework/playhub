@@ -47,12 +47,31 @@ def test_members_propose_and_a_visitor_does_not_know_of_it(app):
     assert "principate-propuneri" not in other.get("/forum/").text and "Un pod" in other.get("/forum/recent").text
 
 
+def test_playhub_has_proposals_of_its_own(app):
+    """The ideas for the site itself: every member's, in the common zone, moved along by PlayHub's keepers and no game's."""
+    one, other, visitor, keeper = Browser(app).player("p", "Pupăza"), Browser(app).player("q", "Cinteza", world="principate"), Browser(app), Browser(app)
+    keeper.player("r", "Sticletele").helps("keeper", "game:voievodate")
+    at = "/jocuri/playhub/propuneri/"
+    idea = propose(one, "Un calendar comun", "Să vedem sărbătorile tuturor.", "playhub")
+    assert idea.startswith(at) and "Un calendar comun" in other.get(at).text and "Propuneri · PlayHub" in words(other.get(at).text)
+    for road in ("/", "/forum/"):  # the ways to it, for whoever may read it
+        assert f'href="{at}"' in other.get(road).text and f'href="/en{at}"' in other.get("/en" + road).text, road
+        assert at not in visitor.get(road).text, road
+    for road in (at, at + "new", idea):
+        assert visitor.c.get(road).status_code in (303, 404) and "Un calendar" not in visitor.c.get(road, follow_redirects=True).text, road
+    assert 'class="zone' not in other.get(at).text  # no game's band above it
+    assert keeper.post(idea + "step", step="seen").status_code == 404
+    one.helps("keeper", "zone:common")
+    assert one.post(idea + "step", step="seen").status_code == 303 and "Văzută" in words(other.get(idea).text)
+    assert "Un calendar comun" not in other.get("/jocuri/voievodate/propuneri/").text
+
+
 def test_a_draft_is_its_teams_and_a_document_for_anyone_is_read_without_an_account(app):
     team, player, keeper, visitor = Browser(app).team(), Browser(app).player("c", "Cucul"), Browser(app).player("d", "Dropia"), Browser(app)
-    raise_up(keeper, "principate")
+    raise_up(keeper, "principate", "keeper"), raise_up(player, "principate")
     draft = document(team, "Linia de la port", publish=False, who="all")
     player.get(draft, 404), visitor.get(draft, 404), visitor.get(f"{draft}file/1", 404)
-    assert "Ciornă" in keeper.get(draft).text and keeper.post(draft + "publish").status_code == 404  # a moderator reads, and moves nothing
+    assert player.post(draft + "publish").status_code == 404 and "Ciornă" in keeper.get(draft).text  # its keeper's: a moderator (the player here) neither reads nor moves
     assert team.post(draft + "publish").status_code == 303
     assert player.post(draft + "review", stars="4", body="Vorba unui jucător.").status_code == 303
     page = visitor.get(draft)

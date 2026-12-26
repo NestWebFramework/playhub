@@ -145,7 +145,9 @@ def test_a_report_is_for_playhubs_team_alone(app, people):
     for who in (keeper, chief, eva):
         r = who.c.get("/admin/messages/", headers={"accept": "text/html"})
         assert r.status_code != 200 and "urâtă" not in r.text
-    team = helper(app, f"tt{ana.uid}@example.ro")
+    judge = helper(app, f"mm{ana.uid}@example.ro")  # a moderator, of every place at that: not these
+    assert judge.c.get("/admin/messages/", headers={"accept": "text/html"}).status_code == 404
+    team = helper(app, f"tt{ana.uid}@example.ro", role="keeper")
     seen = team.get("/admin/messages/").text
     assert "vorbă urâtă" in seen and "jignire" in seen and "ceva dinainte" not in seen and "de ce?" not in seen
     assert f'action="/forum/u/{ana.uid}/mute"' in seen and re.search(r'<option value="24">24 de ore', seen)
@@ -174,8 +176,8 @@ def test_an_account_deleted_leaves_the_others_copy(people):
 
 def test_the_privacy_page_says_it_as_it_is(site):
     ro, en = (site.get(u).text for u in ("/confidentialitate/", "/en/confidentialitate/"))
-    assert "nu este criptată de la un capăt la altul" in ro and "cont șters" in ro and 'href="/mesaje/settings"' in ro
-    assert "not encrypted end to end" in en and "deleted account" in en
+    assert "nu sunt criptate de la un capăt la altul" in ro and "copia celuilalt rămâne la el" in ro
+    assert "not encrypted end to end" in en and "the other person's copy" in en
     assert "Disallow: /mesaje" in site.get("/robots.txt").text
 
 
