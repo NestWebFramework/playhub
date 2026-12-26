@@ -154,8 +154,8 @@ def test_without_scripts_a_question_any_player_answers(tmp_path):
     settings = (app := seeded(make(tmp_path))).state.nest.module_state["contact"]["settings"]
     assert settings.get("check") is True and settings.get("mail_most_a_day") == 20 and check.problems(settings) == []
     among = dict(check.questions(settings.get("check_questions")))
-    said = {"Marea Unire": ("1918", "1 Decembrie 1918", "in 1918"), "„cel Mare”": ("ştefan", "Stefan cel Mare", "Stephen the Great"),
-            "în 1600": ("mihai viteazul", "MIHAI VITEAZU", "Michael the Brave"), "în 1859": ("cuza", "Al. I. Cuza", "Alexandru Ioan Cuza")}  # fmt: skip
+    said = {"Marea Unire": ("1918", "1 Decembrie 1918", "in 1918", "în anul 1918."), "„cel Mare”": ("ştefan", "Stefan cel Mare", "Stephen the Great"),
+            "în 1600": ("mihai viteazul", "MIHAI VITEAZU", "Michael the Brave"), "în 1859": ("cuza", "Al. I. Cuza", "Alexandru Ioan Cuza", "domnitorul Cuza")}  # fmt: skip
     assert len(among) == len(said)
     for part, answers in said.items():
         ((question, right),) = [(q, a) for q, a in among.items() if part in q]
