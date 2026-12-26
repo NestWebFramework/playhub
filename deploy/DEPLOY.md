@@ -2,10 +2,11 @@
 
 | | |
 |---|---|
-| image | the name you pushed it under, written in `/etc/default/nest-playhub` |
-| service | `nest-playhub`: `deploy/nest-playhub.service` |
-| data | `/var/snap/docker/common/nest/playhub`, owned by the website's user: accounts, talk, forum |
-| port | `127.0.0.1:8540` |
+| tool | Nest's `nest-site` and `nest-site@.service` (`nest/deploy/site/`), as for any site |
+| image | `<repository>:playhub-latest`, from `nest-images` |
+| settings | `/etc/nest/playhub.conf`, and its secrets in `/etc/nest/playhub.env` |
+| data | `/srv/nest/playhub`: accounts, talk, forum (SQLite), backups |
+| port | `127.0.0.1:8840` |
 | domain | `playhub.ro` |
 
 ## 1. The image (on the development machine)
@@ -15,61 +16,58 @@
 ../nest/deploy/site/nest-images push playhub
 ```
 
-## 2. The data folder and its secrets (on the server)
+## 2. The site (on the server)
 
 ```sh
-sudo mkdir -p /var/snap/docker/common/nest/playhub
-sudo chown <web user>:<web group> /var/snap/docker/common/nest/playhub
-sudo sh nest-secret-key /var/snap/docker/common/nest/playhub     # writes .env with NEST_SECRET_KEY
+sudo nest-site create playhub --image <repository> --tag playhub-latest --port 8840 --start
+sudo systemctl enable nest-site@playhub
+sudo systemctl enable --now nest-site-backup@playhub.timer      # a backup every night, 14 kept
+curl -s 127.0.0.1:8840/healthz
 ```
 
-One key for each world (32 characters at least; `openssl rand -hex 32`), in that same `.env`, never in the repository:
-
-```
-NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=<the key>"
-```
-
-The world has the same key, and one secret more (its README): there `VOUCH_TO` names `https://playhub.ro/intra/back`.
-Until both ends have it, "Voievodate" on the sign-in page is not open; the rest of the site works.
-
-Where the messages of *Scrie-ne* go, and the account that sends them, in that same `.env` too. The general address gets every
-subject that has none of its own (the keys are in `module.yml`, `contact`, `topics`):
-
-```
-NEST_SMTP_URL="smtp://<user>:<password>@<server>:587"
-NEST_MAIL_FROM="PlayHub <<the sender>>"
-NEST_PLAYHUB__CONTACT__FORWARD_TO="<the general address>"
-NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES="voievodate = <address>; principate = <address>"
-```
-
-Until they are there the messages are only in the panel, whose first page says so. So are those over the day's limit
-(`mail_most_a_day`) and those under *De verificat*. A copy that was mailed is not deleted with the
-message after 180 days: the mailbox's own rule is to do it. `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE="<name>"` puts another
-name at the end of the privacy page.
-
-## 3. The service
-
-```sh
-echo "IMAGE=<the image's name>" | sudo tee /etc/default/nest-playhub
-sudo install -m 0644 nest-playhub.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now nest-playhub
-curl -s 127.0.0.1:8540/healthz
-```
-
-**One worker** (`NEST_WORKERS=1`), as in the service: the rooms are live within a process. For more of them bind
+**One worker**, as it is unless told otherwise (`NEST_WORKERS`): the rooms are live within a process. For more of them bind
 `nest.pubsub` to a redis first (nest's docs, hub).
 
 The server must reach the games' portals (`releases` in `module.yml`): their releases and pictures are read from there every few
 minutes and kept in the data folder. The admin panel says when each was last read well, and has *Read now*. A portal that
 does not have `/releases.json` yet only shows there as not read.
 
+## 3. Its secrets
+
+In `/etc/nest/playhub.env`, never in the repository. **No quotation marks there**: docker takes each line as it is, and they
+would be part of the value. After a change: `sudo nest-site restart playhub`.
+
+One key for each world (32 characters at least; `openssl rand -hex 32`). The world has the same key, and one secret more (its
+README): there `VOUCH_TO` names `https://playhub.ro/intra/back`. Until both ends have it, "Voievodate" on the sign-in page is
+not open; the rest of the site works.
+
+```
+NEST_PLAYHUB__VOUCH__KEYS=voievodate-alfa=<the key>
+```
+
+Where the messages of *Scrie-ne* go, and the account that sends them. The general address gets every subject that has none of its
+own (the keys are in `module.yml`, `contact`, `topics`):
+
+```sh
+sudo nest-site mail playhub NEST_SMTP_URL='smtp://<user>:<password>@<server>:587' NEST_MAIL_FROM='PlayHub <<the sender>>' CONTACT='<the general address>'
+```
+
+```
+NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES=voievodate = <address>; principate = <address>
+```
+
+Until they are there the messages are only in the panel, whose first page says so. So are those over the day's limit
+(`mail_most_a_day`) and those under *De verificat*. A copy that was mailed is not deleted with the
+message after 180 days: the mailbox's own rule is to do it. `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE=<name>` puts another
+name at the end of the privacy page.
+
 ## 4. The address
 
-The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things for a proxy of one's own (nginx):
+The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8840`. Three things for a proxy of one's own (nginx):
 
 - `/_nest/events` is a long answer: `proxy_buffering off; proxy_read_timeout 1h;`
 - `X-Forwarded-For`: the limits by address (sign-ins, new accounts) count the last one in it that is not of this machine or
-  network (`NEST_TRUSTED_PROXIES` in the service; never `*`, which believes whatever a visitor writes there). A tunnel's is right
+  network (`NEST_TRUSTED_PROXIES`, written by `nest-site create`; never `*`, which believes whatever a visitor writes there). A tunnel's is right
   as it comes. With nginx behind Cloudflare's proxy, set the visitor's address first (`set_real_ip_from`, `real_ip_header
   CF-Connecting-IP`), or all visitors share Cloudflare's;
 - the address of `/intra/back` carries the note that signs a player in, good once and for a minute: keep what
@@ -78,7 +76,7 @@ The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things 
 ## 5. The team
 
 ```sh
-sudo docker exec -it nest-playhub nest auth create-user /src/app <email> --name "<name>" --role admin
+sudo nest-site account playhub <email>        # says its password once
 ```
 
 Sign in at https://playhub.ro/cont/login. The panel's first page says what is still to be set. This is the owner's account, and the
@@ -86,14 +84,18 @@ only one made here: the others come in with their game's account, and are called
 
 The panel asks for a step of its own on each device, a passkey or a password. A passkey belongs to the
 site's address and needs `https`: moved to another domain, each is set again. An owner who can no longer sign in sets a new password with
-`nest auth set-password` in the container.
+`sudo nest-site nest playhub auth set-password /src/app <email>`.
 
 ## 6. The keeper's window (optional)
 
 ```sh
-sudo sh nest-agent-tokens playhub
+sudo nest-site nest playhub agent token /src/app --control
 ```
+
+It prints a token (`na_…`), for the keeper's *Watch a site* (the address `https://playhub.ro`), and a line with only its
+SHA-256, for `/etc/nest/playhub.env`; then `sudo nest-site restart playhub`.
 
 ## Updating
 
-Build and push a new image, then `sudo systemctl restart nest-playhub`. Back up the data folder: the forum is only there.
+Build and push a new image, then `sudo nest-site upgrade playhub`: backed up first, its migrations run, and back to the image and the
+data before if it is not healthy.
