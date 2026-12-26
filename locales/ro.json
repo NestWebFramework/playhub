@@ -10,5 +10,7 @@
  "forum::Sign in to reply.": "Intră ca să răspunzi.",
  "forum::moderator": "echipă",
  "hub::team": "echipă",
- "hub::Write in {room}…": "Scrie aici…"
+ "hub::Write in {room}…": "Scrie aici…",
+ "Two accounts of yours can be made one, with what both wrote.": "Două conturi ale tale pot deveni unul singur, cu tot ce ai scris din amândouă.",
+ "vouch::{site} opened the very account you are in. Sign in there with the other one, then try again.": "{site} a deschis chiar contul în care ești. Intră în joc cu celălalt cont, apoi încearcă din nou."
 }
