@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     # the versions module.yml's deps give, by ecosystem
-    "nest-core>=0.5.4,<1",  # the host
+    "nest-core>=0.5.5,<1",  # the host
     "nest-hub>=0.2,<1",
     "nest-chat>=0.5,<1",
     "nest-messages>=0.10,<1",
