@@ -42,7 +42,8 @@ NEST_PLAYHUB__CONTACT__FORWARD_TO="<the general address>"
 NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES="voievodate = <address>; principate = <address>"
 ```
 
-Until they are there the messages are only in the panel, whose first page says so. A copy that was mailed is not deleted with the
+Until they are there the messages are only in the panel, whose first page says so. So are those over the day's limit
+(`mail_most_a_day`) and those under *De verificat*. A copy that was mailed is not deleted with the
 message after 180 days: the mailbox's own rule is to do it. `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE="<name>"` puts another
 name at the end of the privacy page.
 

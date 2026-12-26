@@ -163,6 +163,9 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .write .check { margin-top: 14px; }
 .write .check span { min-width: 0; overflow-wrap: anywhere; } /* a name may be one long word */
 .write .check + p { margin-top: 0; }
+.contact-ask, .contact-wait { margin-top: 20px; }
+.contact-ask strong { display: block; margin-top: 2px; }
+.contact-ask p { margin: 0; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
 .choices label { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
 .choices label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }

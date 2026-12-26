@@ -53,6 +53,12 @@ PlayHub's keeper; *Datele mele* and *Vreau să ajut*, the owner alone; no modera
 address, and none is in this repository: they are in the server's environment ([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member
 is asked whether to send their name; what they send with it goes with all they wrote. Messages stay 180 days (`keep_days`).
 
+Against letters sent by programs (`check`), with nothing from another site: the visitor's browser does a second or so of work by
+itself; without scripts, one of a few easy questions about history is asked (`check_questions`; their English is in
+`locales/en.json`, and the answers in both languages stand together). A letter with something unusual about it waits in the panel
+under *De verificat*, not mailed, with why; *E în regulă* makes it a new one. At most 20 are mailed in 24 hours
+(`mail_most_a_day`): the panel says how many were not.
+
 **A world to come in from** is a line of `vouch_from` in `module.yml`, `on`, and its key in the environment, the same as
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short
 name there is the one here, and it answers to `https://playhub.ro/intra/back`.

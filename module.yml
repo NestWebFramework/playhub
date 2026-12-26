@@ -64,7 +64,7 @@ deps:
     agent: ">=0.2,<1"
     pwa: ">=0.2.1,<1"
     seo: ">=0.2,<1"
-    contact: ">=0.5,<1"
+    contact: ">=0.6,<1"
     content: ">=0.3.3,<1"
     translations: ">=0.2,<1"
     media: ">=0.1,<1"
@@ -126,6 +126,15 @@ modules:
       member_name: true
       photos: 0
       keep_days: 180
+      # against letters sent by programs, with nothing from another site: the browser does a second of work by itself, and one
+      # without scripts answers a question. Their English is in locales/en.json; the answers in both languages are here
+      check: true
+      check_questions: >-
+        În ce an s-a făcut Marea Unire? = 1918 | în 1918 | anul 1918 | 1 decembrie 1918 | 1.12.1918 | 01.12.1918 | December 1, 1918;
+        Ce domn al Moldovei e numit „cel Mare”? = Ștefan | Ștefan cel Mare | Ștefan cel Mare și Sfânt | Ștefan III | Ștefan al III-lea | Stephen | Stephen the Great | Stephen III;
+        Ce domn a unit Țara Românească, Transilvania și Moldova, în 1600? = Mihai | Mihai Viteazul | Mihai Viteazu | Mihai Bravul | Mihai Bravu | Viteazul | Viteazu | Michael | Michael the Brave;
+        Ce domn a unit Moldova și Țara Românească, în 1859? = Cuza | Cuza Vodă | Alexandru Ioan Cuza | Alexandru Ion Cuza | Al. I. Cuza | A. I. Cuza | Alexandru Cuza | Ioan Cuza | Alexandru I. Cuza | Alexandru Ioan | Alexandru Ioan I | Alexander John Cuza | Alexander Cuza
+      mail_most_a_day: 20  # the others wait in the panel, which says how many
   - name: content         # the news, the house rules, the privacy page: edited in the admin panel
     core: true
     route: /

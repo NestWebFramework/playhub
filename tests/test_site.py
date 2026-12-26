@@ -114,17 +114,20 @@ def test_who_answers_is_said_at_the_end_of_the_privacy_page(app, tmp_path):
         tmp_path / "b", NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE="Asociația <b>X", NEST_PLAYHUB__CONTACT__FORWARD_TO="a@example.org",
         NEST_SMTP_URL="smtp://mail.example.org", NEST_MAIL_FROM="PlayHub <b@example.org>")))  # fmt: skip
     assert "răspunde: Asociația &lt;b&gt;X ." in words(all_said.get("/confidentialitate/").text)
-    assert "O copie ajunge" in words(all_said.get("/scrie-ne/").text) and "example.org" not in all_said.get("/scrie-ne/").text
+    assert "o copie ajunge" in words(all_said.get("/scrie-ne/").text) and "example.org" not in all_said.get("/scrie-ne/").text
     assert "Mai e de completat" not in all_said.team().get("/admin/").text
 
 
 def write(b, body, at="/scrie-ne/", **data):
-    """A message by the form (the wait before it may be sent, passed)."""
+    """A message by the form (the wait before it may be sent, passed; the browser's work, done)."""
+    from nest_contact import check
     from nest_contact import service as letters
 
-    b.get(at)
+    page = b.get(at).text
     stamp = letters.stamp(b.nest.secret, time.time() - 60)
-    return b.post(at, body=body, stamp=stamp, **{"topic": "playhub", **data})
+    bits = int(re.search(r'data-bits="(\d+)"', page)[1])
+    work = next(str(n) for n in range(10**8) if check.worked(stamp, str(n), bits))
+    return b.post(at, body=body, stamp=stamp, **{"topic": "playhub", "work": work, **data})
 
 
 def test_the_form_to_write_to_us(site):
@@ -134,13 +137,40 @@ def test_the_form_to_write_to_us(site):
     said = words(page)
     for word in ("Despre ce e vorba?", "Datele mele", "Vreau să ajut", "Fără ea citim mesajul, dar nu îți putem răspunde", "180 de zile"):
         assert word in said, word
-    assert "numele meu" not in said and "O copie" not in said  # a visitor has none here; no mail is set
+    assert "numele meu" not in said and "o copie" not in said  # a visitor has none here; no mail is set
     assert 'value="datele-mele" checked' in site.get("/scrie-ne/?topic=datele-mele").text
     assert "I want to help" in words(site.get("/en/scrie-ne/").text) and 'href="/scrie-ne/"' in site.get("/").text
     sent = write(site, "Ce știți despre mine?", topic="datele-mele", email="cineva@example.ro")
     assert sent.status_code == 303 and "mesajul a ajuns" in site.get(sent.headers["location"]).text
     again = write(site, "scurt")
     assert again.status_code == 400 and "Scrie puțin mai mult" in again.text and ">scurt</textarea>" in again.text
+
+
+def test_without_scripts_a_question_any_player_answers(tmp_path):
+    """Each question in both languages, answered as people write it."""
+    from nest_contact import check
+    from nest_contact import service as letters
+
+    settings = (app := seeded(make(tmp_path))).state.nest.module_state["contact"]["settings"]
+    assert settings.get("check") is True and settings.get("mail_most_a_day") == 20 and check.problems(settings) == []
+    among = dict(check.questions(settings.get("check_questions")))
+    said = {"Marea Unire": ("1918", "1 Decembrie 1918", "in 1918"), "„cel Mare”": ("ştefan", "Stefan cel Mare", "Stephen the Great"),
+            "în 1600": ("mihai viteazul", "MIHAI VITEAZU", "Michael the Brave"), "în 1859": ("cuza", "Al. I. Cuza", "Alexandru Ioan Cuza")}  # fmt: skip
+    assert len(among) == len(said)
+    for part, answers in said.items():
+        ((question, right),) = [(q, a) for q, a in among.items() if part in q]
+        assert all(check.plain(a) in right for a in answers), question
+        english = app.state.nest.catalogs.translator("en").gettext(question)
+        assert english != question and "=" not in english
+    one = Browser(app)
+    page = one.get("/scrie-ne/").text
+    asked = re.search(r"scrie un om: <strong>([^<]*)", page)[1]
+    r = write(one, "Nu merge butonul din pagina jocului.", work="", answer="nu știu")
+    assert r.status_code == 400 and "Nu acesta e răspunsul" in r.text and ">Nu merge butonul din pagina jocului.</textarea>" in r.text and asked in among
+    stamp = letters.stamp(app.state.nest.secret, time.time() - 60)
+    right = min(check.asked(app.state.nest.secret, stamp, list(among.items()))[1])
+    assert one.post("/scrie-ne/", topic="playhub", body="Nu merge butonul din pagina jocului.", stamp=stamp, answer=right).status_code == 303
+    assert "Which prince" in (en := one.get("/en/scrie-ne/").text) or "In what year" in en
 
 
 def test_who_is_kept_from_writing_writes_to_us_and_each_team_reads_its_own(tmp_path):
