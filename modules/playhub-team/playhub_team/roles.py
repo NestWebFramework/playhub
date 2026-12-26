@@ -25,27 +25,31 @@ class Role:
     name: str
     about: str
     where: str  # everywhere | games | zones (the common one and the games)
-    # what it may do: (words, the permission that gives it; "" for what is so whatever the matrix says), and what it may not
+    # what it may do: (words, the permission that gives it), and what it may not: (words, the permissions it lacks; "" for
+    # what no permission gives). Each line is shown only while the matrix says so
     can: tuple[tuple[str, str], ...]
-    cannot: tuple[str, ...]
+    cannot: tuple[tuple[str, str], ...]
 
 
+PRIVATE = ("Does not read private messages", "")  # no page shows them, so no permission opens them
 ROLES = (
     Role("ingrijitor", "keeper", "PlayHub keeper", "Looks after all of PlayHub, together with you.", "everywhere",
          (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
-          ("Keeps somebody from writing, anywhere", "forum.mute"), ("Writes news and polls", "team.news")),
-         ("Gives no roles and changes no settings", "Does not read private messages")),
+          ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
+          ("Writes news and polls", "team.news")),
+         (("Gives no roles and changes no settings", "team.roles panel.settings"), PRIVATE)),
     Role("ingrijitor-joc", "keeper", "Game keeper", "Answers for the zone of a game.", "games",
          (("Answers the reports of the game's zone", "chat.moderate"), ("Hides messages in the game's zone", "chat.moderate"),
-          ("Keeps somebody from writing, there alone", "forum.mute"), ("Writes the game's news", "team.news")),
-         ("Does not see another game's team zone", "Gives no roles", "Does not read private messages")),
+          ("Keeps somebody from writing, there alone", "forum.mute"), ("Reads the letters about the game", "contact.manage"),
+          ("Writes the game's news", "team.news")),
+         (("Does not see another game's team zone", ""), ("Gives no roles", "team.roles"), PRIVATE)),
     Role("moderator", "moderator", "Moderator", "Keeps the peace where they are asked to.", "zones",
          (("Answers the reports from there", "chat.moderate"), ("Hides messages", "chat.moderate"),
           ("Keeps somebody from writing, for a week at most", "forum.mute")),
-         ("Writes no news", "Gives no roles", "Does not read private messages")),
+         (("Writes no news", "team.news"), ("Gives no roles", "team.roles"), PRIVATE)),
     Role("redactor", "editor", "Editor", "Writes news, guides and polls.", "zones",
          (("Writes news and guides", "team.news"), ("Puts up polls", "team.news"), ("Writes the texts in English", "team.news")),
-         ("Does not see the reports", "Does not hide others' messages", "Does not read private messages")),
+         (("Does not see the reports", "chat.moderate"), ("Does not hide others' messages", "chat.moderate"), PRIVATE)),
 )  # fmt: skip
 BY_KEY = {r.key: r for r in ROLES}
 OWNER = "Owner"

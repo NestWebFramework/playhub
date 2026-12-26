@@ -48,8 +48,8 @@ PlayHub, is a setting (`responsible` in `module.yml`, or the server's `NEST_PLAY
 say it, and the panel's first page and the log remind of it.
 
 **Scrie-ne** (`/scrie-ne/`) is Nest's contact form, for a visitor, a member, and one kept from writing. What it is about says
-who reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's own team too, once a
-role is given `contact.manage` (none is: the letters are the owner's); *Datele mele*, the administrators alone. No page shows an
+who reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's keeper; that and *PlayHub*,
+PlayHub's keeper; *Datele mele* and *Vreau să ajut*, the owner alone; no moderator and no editor any (`contact.manage`). No page shows an
 address, and none is in this repository: they are in the server's environment ([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member
 is asked whether to send their name; what they send with it goes with all they wrote. Messages stay 180 days (`keep_days`).
 
@@ -63,7 +63,8 @@ show the name they have by coming in with the first, and after a question both g
 **The team.** Five roles: the owner (Nest's administrator), *Îngrijitor PlayHub*, *Îngrijitor de joc*, *Moderator*, *Redactor*. A role
 is held in a part of the site (`game:<slug>`, `zone:common`; PlayHub's keeper everywhere), and one person may hold several. What each may
 do is written once, in the `auth` lines of `module.yml`; the panel's *Ce poate fiecare* reads it from there, and `tests/test_team.py` keeps
-it as it was approved. A moderator stops somebody for a week at most, on every road and by repeating it too; nobody hides or stops one of a
+it as it was approved. `tests/test_access.py` asks for every address of the site as each role in each zone: one that is not in its table fails.
+A moderator stops somebody for a week at most, on every road and by repeating it too; nobody hides or stops one of a
 higher role, nor sees a report about themselves; no role but the owner's gives roles, closes accounts or changes settings; none reads
 private messages.
 

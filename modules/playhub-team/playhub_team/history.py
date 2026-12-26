@@ -59,6 +59,7 @@ DEEDS = {  # what those who judge do, said of them; the modules' own names for i
     "forum.post_hide": "Hid a message", "forum.post_keep": "Left a message as it was", "forum.post_show": "Showed a message again",
     "forum.topic_hide": "Hid a topic", "forum.topic_show": "Showed a topic again", "forum.member_mute": "Kept from writing",
     "forum.member_unmute": "Let write again", "auth.panel_way": "Set a way into the panel",
+    "contact.status": "Moved a letter", "contact.delete": "Deleted a letter",
 }  # fmt: skip
 
 
@@ -95,9 +96,9 @@ def page(request: Any, db: Any, user: Any, asked: Any) -> dict[str, Any]:
         line["zone"] = zone_of(line["scope"])
         if line["code"] in DEEDS:
             line["what"] = say(DEEDS[line["code"]])
-        if line["code"] in DEEDS or line["code"] == "team.news":
-            if not line["target"].startswith("account:"):  # whose it was, not its number
-                line["whom"] = [w for w in line["whom"] if not w["code"]][1:]
+        told = line["code"] in DEEDS or line["code"] == "team.news"
+        if told and not line["target"].startswith(("account:", "contact.")):  # whose it was, not its number
+            line["whom"] = [w for w in line["whom"] if not w["code"]][1:]
         if line["code"] in (*HIDES, "chat.keep", "forum.post_keep", "forum.post_show", "forum.topic_show") or line["words"] or line["erased"]:
             line["before"] = line["after"] = ""  # what somebody wrote is not told again here
     return {"rows": lines, "older": older, "cine": who, "unde": where, "ce": what if what in KINDS else ""}

@@ -60,7 +60,7 @@ deps:
     vouch: ">=0.1,<1"
     auth: ">=0.13,<1"
     keys: ">=0.8,<1"
-    admin: ">=0.8.2,<1"
+    admin: ">=0.8.3,<1"
     agent: ">=0.2,<1"
     pwa: ">=0.2.1,<1"
     seo: ">=0.2,<1"
@@ -122,7 +122,7 @@ modules:
     config:
       topics: "playhub = PlayHub; voievodate = Voievodate; principate = Principate; republici = Republici; datele-mele = My data; ajut = I want to help"
       topic_scopes: "voievodate = game:voievodate; principate = game:principate; republici = game:republici"  # each game's own team
-      private_topics: datele-mele  # the administrators' alone
+      private_topics: "datele-mele, ajut"  # the owner's alone: what somebody asks of their own data, and who wants a role
       member_name: true
       photos: 0
       keep_days: 180
@@ -175,7 +175,7 @@ modules:
       # words: the module playhub-team (its page "Ce poate fiecare" reads the rights from here). A keeper has the editor's
       # rights one by one, not the role: Nest opens the search engines' and the translations' pages to that role.
       implies: "keeper: moderator"
-      grants: "keeper: auth.stop_longer hub.announce team.news team.history"
+      grants: "keeper: auth.stop_longer hub.announce team.news team.history contact.manage"
       revokes: "moderator: forum.boards hub.announce; editor: content.edit hub.team"
       admin_only_permissions: "auth.accounts auth.matrix audit.view panel.settings content.edit forum.boards contact.private team.roles"
       # a moderator hides nothing of somebody above, judges nothing about themselves, and stops nobody for more than a week,

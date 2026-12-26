@@ -22,8 +22,9 @@ requires:
 
 deps:
   auth: ">=0.13,<1"
-  admin: ">=0.8.2,<1"
+  admin: ">=0.8.3,<1"
   chat: ">=0.5,<1"
+  contact: ">=0.5,<1"
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
   forum: ">=0.12,<1"

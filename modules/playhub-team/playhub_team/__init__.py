@@ -8,6 +8,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from nest_auth import current_user, numbered
+from nest_contact import service as letters
+from nest_contact import subjects
 
 from nest import ModuleHost, admin_url, translator
 
@@ -19,7 +21,7 @@ from .roles import scope_of
 from .web import router
 
 HERE = ZoneInfo("Europe/Bucharest")
-# "What each may do", as it was drawn: (words, the permission its cells are read from). What no permission says is written out
+# "What each may do", as it was drawn: (words, the permission its cells are read from; None: no permission opens it)
 ROWS = (
     ("Answers reports", "chat.moderate"),
     ("Hides messages", "chat.moderate"),
@@ -27,11 +29,14 @@ ROWS = (
     ("Closes a PlayHub account", "auth.accounts"),
     ("Writes news and guides", "team.news"),
     ("Puts up polls", "team.news"),
+    ("Reads the letters sent to us", "contact.manage"),
+    ("Reads there also:", "contact.private"),  # and the subjects that are so (contact's private_topics)
     ("Reads private messages", None),
     ("Reads the history", "team.history"),
     ("Gives and takes away roles", "team.roles"),
     ("Changes the settings", "panel.settings"),
 )
+WHOLE = ("auth.accounts", "contact.private", "team.roles", "panel.settings")  # held for all of PlayHub or not at all
 
 
 def setup(host: ModuleHost) -> None:
@@ -44,12 +49,18 @@ def setup(host: ModuleHost) -> None:
     def holds(role: str, permission: str) -> bool:
         return permission in host.host_of("auth").state["matrix"].holds(frozenset({role}))
 
-    def table() -> list[tuple[str, list[str]]]:
-        """The table's rows: for the owner and each role, "yes", "no", "everywhere", "game" (their game), "zone" (where they are
-        asked to), "week", "all", "but-roles", "own"."""
-        out = []
+    def apart() -> list[str]:
+        """The subjects of a letter that only some read, by their names."""
+        settings = host.host_of("contact").state["settings"]
+        return [label for key, label in letters.topics(settings.get("topics")) if key in subjects.private(settings)]
+
+    def table() -> dict[str, Any]:
+        """The table, read from the rights as they are: ``heads``, ``rows`` (the words, the subjects they name, and for the owner and
+        each role "yes", "no", "everywhere", "game" (their game), "zone" (where they are asked to), "days", "all", "but-roles",
+        "own"), and ``most_days``, the longest a moderator stops somebody."""
+        out, most_days = [], int(host.host_of("auth").settings.get("stop_most_days") or 0)
         for words, permission in ROWS:
-            single = permission in ("auth.accounts", "team.roles", "panel.settings")
+            single = permission in WHOLE
             cells = ["no" if permission is None else "yes" if single else "all" if permission == "team.history" else "everywhere"]
             for r in roles.ROLES:
                 if permission is None:
@@ -60,12 +71,12 @@ def setup(host: ModuleHost) -> None:
                     cells.append("no")
                 elif single:
                     cells.append("yes")
-                elif permission == "forum.mute" and not holds(r.role, "auth.stop_longer"):
-                    cells.append("week")
+                elif permission == "forum.mute" and most_days and not holds(r.role, "auth.stop_longer"):
+                    cells.append("days")
                 else:
                     cells.append({"everywhere": "everywhere", "games": "game", "zones": "zone"}[r.where])
-            out.append((words, cells))
-        return out
+            out.append((words, apart() if permission == "contact.private" else [], cells))
+        return {"heads": [roles.OWNER, *(r.name for r in roles.ROLES)], "rows": out, "most_days": most_days}
 
     host.state.update(
         people=people, news=News(host), days=days, table=table, shown=lambda request: Shown(request, host, people, holds)
@@ -98,14 +109,17 @@ def setup(host: ModuleHost) -> None:
         base, links = admin_url(request, "playhub-team"), []
         judges, writes = reports.judges(user), bool(zones(user, list(levels().games)))
         if judges:
-            links.append({"href": f"{base}/opriti", "label": _("Kept from writing")})
+            links.append({"href": f"{base}/opriti", "label": _("People kept from writing")})
         if writes:
             links.append({"href": f"{base}/noutati", "label": _("News")})
+        reach = subjects.reach(host.host_of("contact").state["settings"], user)
         links.append({"href": f"{base}/istoric", "label": _("History") if history.whole(user) else _("What I did")})
         said: dict[str, Any] = {"title": _("The team"), "role": "", "first": True, "links": links}
-        if judges:
-            n = len(reports.waiting(request, user))
-            said["tiles"] = [{"value": n, "label": _("Reports"), "href": f"{base}/", "warn": bool(n)}]
+        tiles = [(len(reports.waiting(request, user)), "Reports", f"{base}/")] if judges else []
+        if reach:
+            tiles.append((letters.waiting(db, reach)[0], "Letters", f"{admin_url(request, 'contact')}/"))
+        if tiles:
+            said["tiles"] = [{"value": n, "label": _(label), "href": href, "warn": bool(n)} for n, label, href in tiles]
         return said
 
     host.answer("admin.dashboard", home)
@@ -157,4 +171,8 @@ class Shown:
 
     def can(self, role: roles.Role) -> list[str]:
         """What a role may do, in words: only what the matrix gives it now."""
-        return [words for words, permission in role.can if not permission or self._holds(role.role, permission)]
+        return [words for words, permission in role.can if self._holds(role.role, permission)]
+
+    def cannot(self, role: roles.Role) -> list[str]:
+        """What it may not, in words: only while it is so."""
+        return [words for words, permissions in role.cannot if not any(self._holds(role.role, p) for p in permissions.split())]

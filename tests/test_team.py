@@ -166,7 +166,7 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper
     # in the team, the panel not open: led to its step, and no right on any road
     assert b.get("/admin/", 303).headers["location"].startswith(WAY)
     assert b.c.get(f"{PANEL}/", headers={"accept": "application/json"}).status_code in (303, 401)
-    assert judge(b, "room", bad, what="hide", why="x").status_code in (303, 401, 403, 404)
+    assert judge(b, "room", bad, what="hide", why="x").status_code == 401
     assert 'value="hide"' not in b.get(line(bad, b)).text
     assert by_menu(b, "hide", bad).status_code in (403, 404)
     assert by_menu(b, "mute", bad).status_code in (403, 404)
@@ -293,8 +293,11 @@ def test_no_other_page_of_the_panel_opens_to_a_helper(app, team):
                 continue
             if r.status_code not in (401, 403, 404, 405):
                 opened.add((module, method, path, r.status_code))
-        # the keeper of all PlayHub is a moderator by role: the chat's own page leads to the team's; what it takes is judged alike
-        assert {x[2] for x in opened} <= ({"/admin/chat/", "/admin/chat/mute/999999", "/admin/chat/unmute/999999"} if key == "keeper" else set()), key
+        # the keeper of all PlayHub is a moderator by role: the chat's own page leads to the team's; what it takes is judged alike.
+        # Both keepers read the letters about their part (test_access.py says which)
+        letters = {"/admin/contact/"} if key in ("keeper", "game") else set()
+        chat = {"/admin/chat/", "/admin/chat/mute/999999", "/admin/chat/unmute/999999"} if key == "keeper" else set()
+        assert {x[2] for x in opened} <= letters | chat, key
 
 
 # --- deciding -----------------------------------------------------------------------------------------
@@ -319,7 +322,7 @@ def test_reports_wait_for_those_of_the_place_with_the_messages_around(app, team,
     assert "O săptămână" in said and "O lună" not in said and "Numai la Voievodate" in said
     assert "O lună" in words(team["game"].get(f"{PANEL}/sesizari/{here}").text)
     team["moderator"].get(f"{PANEL}/sesizari/{common}", 404)
-    assert judge(team["moderator"], *common.split("/"), what="hide", why="x").status_code == 303  # not theirs: nothing done
+    assert judge(team["moderator"], *common.split("/"), what="hide", why="x").status_code == 404  # not theirs: nothing done
     assert not hidden(dan, bad) and seen(team["common"]) >= {common}
     assert judge(team["editor"], *here.split("/"), what="hide", why="x").status_code == 404
     # why, how long: asked for
@@ -505,6 +508,8 @@ def test_the_table_says_what_was_approved_and_what_is_so(app, team):
         "Închide un cont PlayHub": ["da", "nu", "nu", "nu", "nu"],
         "Scrie noutăți și ghiduri": [every, every, game, "nu", where],
         "Pune sondaje": [every, every, game, "nu", where],
+        "Citește scrisorile din Scrie-ne": [every, every, game, "nu", "nu"],
+        "Citește acolo și: Datele mele, Vreau să ajut": ["da", "nu", "nu", "nu", "nu"],
         "Citește mesajele private": ["nu"] * 5,
         "Vede istoricul": ["tot", "tot, fără roluri", game, "ce a făcut el", "ce a făcut el"],
         "Dă și ia roluri": ["da", "nu", "nu", "nu", "nu"],

@@ -80,3 +80,27 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
     assert {slug: pairs("topics").get(slug) for slug in games} == {slug: g["title"] for slug, g in games.items()}
     assert "@" not in (APPLICATION / "module.yml").read_text(encoding="utf-8")  # no address in a public repository
     assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)
+
+
+def test_every_modules_migrations_have_one_end():
+    """Two branches joined may each bring a migration after the same one: then a start would not know which is the last."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    catalog, seen = Catalog.discover(APPLICATION), []
+    for unit in plan(Entry(manifest=load_manifest(APPLICATION), source="application"), catalog, load_contracts()).units:
+        for folder in Path(unit.entry.manifest.root).rglob("migrations/versions"):
+            config = Config()
+            config.set_main_option("script_location", str(folder.parent))
+            heads = ScriptDirectory.from_config(config).get_heads()
+            assert len(heads) == 1, (unit.name, heads)
+            seen.append(unit.name)
+    assert {"auth", "contact", "playhub-team"} <= set(seen)
+
+
+def test_the_words_for_a_week_stand_beside_a_week():
+    """A moderator's card says they stop somebody for a week at most: the setting it is read by says seven days."""
+    import yaml
+
+    said = yaml.safe_load((APPLICATION / "module.yml").read_text(encoding="utf-8"))
+    assert next(m["config"] for m in said["modules"] if m["name"] == "auth")["stop_most_days"] == 7

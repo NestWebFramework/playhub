@@ -110,7 +110,7 @@ def _decide(request: Request, user: Any, kind: str, item: int, form: Any) -> Any
     try:
         r = reports.one(request, user, kind, item)
     except HTTPException:
-        if reports.judges(user):  # another was quicker, or it went with its writer
+        if reports.looks_after(request, user, kind, item):  # another was quicker, or it is for those above
             toast(request, _("This one does not wait for you any more."), level="warning")
             return _to(request)
         raise
@@ -329,7 +329,7 @@ def renew(request: Request, user_id: int, user: CurrentUser = Depends(owner)):
 
 @admin.get("/drepturi")
 def rights_page(request: Request, user: CurrentUser = Depends(owner)):
-    return _page(request, "rights", rows=_state(request)["table"]())
+    return _page(request, "rights", **_state(request)["table"]())
 
 
 # --- the news ----------------------------------------------------------------------------------------------

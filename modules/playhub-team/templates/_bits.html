@@ -5,5 +5,5 @@
 {% macro tag(slug) %}<span class="tag is-{{ slug or 'playhub' }}">{{ zone(slug or "comun") }}</span>{% endmacro %}
 {% macro day(at) %}{{ x.day(at) }}{% endmacro %}
 {% macro when(at) %}{{ x.day(at) }}, {{ at | clock }}{% endmacro %}
-{% macro can(role, whom="") %}<ul class="can">{% for w in team.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in role.cannot %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
+{% macro can(role, whom="") %}<ul class="can">{% for w in team.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in team.cannot(role) %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
 {% macro lasts(h) %}{% if h == 24 %}{{ _("One day") }}{% elif h == 72 %}{{ _("Three days") }}{% elif h == 168 %}{{ _("One week") }}{% elif h == 720 %}{{ _("One month") }}{% else %}{{ ngettext("{n} hour", "{n} hours", h) }}{% endif %}{% endmacro %}

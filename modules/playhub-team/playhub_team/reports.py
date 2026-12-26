@@ -18,6 +18,7 @@ from nest_auth.audit import ActRefused
 from nest_chat import judge_message, lift_mute, mute_author
 from nest_chat import service as chat
 from nest_forum import finding, judging, moderation
+from nest_forum import service as forum
 from nest_forum.places import name_of
 from nest_hub.lines import face
 
@@ -115,6 +116,22 @@ def one(request: Any, user: Any, kind: str, item: int) -> Report:
         if found.said is None:
             raise HTTPException(404)
     return found
+
+
+def looks_after(request: Any, user: Any, kind: str, item: int) -> bool:
+    """Whether a message is written where this helper answers reports, reported or not."""
+    nest, db = _nest(request)
+    if not 0 < item < 2**31:
+        return False
+    if kind == ROOM:
+        place = (chat.room_of(db, item) or "").replace(HUB, "hub:", 1)
+    else:
+        post = forum.post(db, item) if kind == BOARD else None
+        topic = forum.topic(db, post.topic_id) if post is not None else None
+        board = forum.board_by_id(db, topic.board_id) if topic is not None else None
+        place = name_of(db, board) if board is not None else ""
+    may = place_access(nest, user, place, place_memo(request)) if place else None
+    return may is not None and may.judge
 
 
 def around(request: Any, r: Report) -> list[dict[str, Any]]:

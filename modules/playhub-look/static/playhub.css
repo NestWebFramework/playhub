@@ -90,6 +90,7 @@ button.danger { background: var(--danger); border-color: var(--danger); }
 /* the team's panel, in this look: what one taps is as large as elsewhere, its tabs' arrows stay on the page */
 main .tabs-row > .tabs-more.left { left: 0; } main .tabs-row > .tabs-more.right { right: 0; }
 .admin-nav.admin-nav.admin-nav :is(a, summary) { display: flex; align-items: center; min-height: var(--tap); }
+.admin-main.admin-main.admin-main.admin-main :is(button, a.button, select, summary, .row > a, .tabs a, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])) { min-height: var(--tap); }  /* the panel says 44 px on a phone */
 button.link { min-height: var(--tap); }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea { min-height: var(--tap); padding: 9px 14px; border: 1.5px solid var(--edge); font-size: max(1em, 16px); }
 label { font-weight: 500; }

@@ -1,8 +1,8 @@
 {% extends "playhub-team/_page.html" %}
 {% import "playhub-team/_bits.html" as b with context %}
-{% block title %}{{ _("Kept from writing") }} · {{ app.title }}{% endblock %}
+{% block title %}{{ _("People kept from writing") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
-<div class="team"><h1>{{ _("Kept from writing") }}</h1>
+<div class="team"><h1>{{ _("People kept from writing") }}</h1>
 {% for r in rows %}<article class="who"><span class="face" aria-hidden="true">{{ r.letter }}</span>
   <div><b dir="auto">{{ r.name }}</b> {% if r.scope %}{{ b.tag(r.zone) }}{% else %}<span class="tag is-playhub">{{ _("Everywhere") }}</span>{% endif %}
     <p class="muted">{{ _("Until {when}", when=b.when(r.until)|trim) }}{% if r.given %} · {{ _("by {name}", name=r.given) }}{% endif %}</p>

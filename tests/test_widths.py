@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from conftest import Browser, make, seeded
+from nest_contact.models import Message
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -37,7 +38,8 @@ MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri
           "/intra/linked", "/intra/name", "/nu-exista/"]  # fmt: skip
 PANEL = "/admin/playhub-team"
 OWNER = [f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
-         f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi"]  # fmt: skip
+         f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi",
+         "/admin/", "/admin/contact/", "/admin/contact/LETTER", "/admin/contact/?status=read"]  # fmt: skip
 CALLED = ["/eu", "/eu/chemare", "/forum/notices"]
 HELPER = ["/eu", "/cont/panel", f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric"]
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
@@ -108,7 +110,7 @@ def of_the_team(served):
 
     app, topic = served[3], served[2]
     owner, called, helper = Browser(app).team(), Browser(app).player("b", "Altnumelungdetotcaresaincapa"), Browser(app).player("c", "Ajutorulcunumelungdetotsaincapa")
-    for b, name, role in ((called, "Altnumelungdetotcaresaincapa", "redactor"), (helper, "Ajutorulcunumelungdetotsaincapa", "moderator")):
+    for name, role in (("Altnumelungdetotcaresaincapa", "redactor"), ("Ajutorulcunumelungdetotsaincapa", "moderator")):
         assert owner.post(f"{PANEL}/echipa/numeste", nume=name, role=role, where=["comun", "voievodate", "principate"]).status_code == 303
     number = re.search(r'name="number" value="(\d+)"', helper.get("/eu/chemare").text)[1]
     helper.post("/eu/chemare", number=number, answer="yes")
@@ -118,7 +120,12 @@ def of_the_team(served):
         assert called.post(f"/discutii/voievodate/m/{n}", do="report", why="Jignire " + LONG).status_code == 200
     assert owner.post(f"{PANEL}/sesizari/room/{lines[2]}", what="stop", hours="168", why="Jignire " + LONG[:200]).status_code == 303
     assert topic
-    said = {"REPORTED": lines[1], "NAMED": "Unnumelungdetotcaresaincapaundeva", "HELPER": str(helper.me())}
+    letter = Message(topic="voievodate", name="Unnumelungdetotcaresaincapaundeva", email="oadresadeemailcatsepoatedelunga@exemplu.example.org", body=LONG)
+    with owner.db.session() as s, s.begin():
+        s.add(letter)
+        s.flush()
+        number = letter.id
+    said = {"LETTER": str(number), "REPORTED": lines[1], "NAMED": "Unnumelungdetotcaresaincapaundeva", "HELPER": str(helper.me())}
     return {"owner": owner, "called": called, "helper": helper}, said
 
 
@@ -144,7 +151,7 @@ def _looked_at(page, address, paths, large):
             page.set_viewport_size({"width": width, "height": height})
             if width == SIZES[0][0]:
                 answer = page.goto(address + path)
-                if path.startswith((PANEL, "/eu")) and answer.status != 200:
+                if path.startswith(("/admin", "/eu")) and answer.status != 200:
                     wrong.append(f"{path}: {answer.status}")
                 if large:
                     page.evaluate("document.documentElement.style.fontSize = '200%'")

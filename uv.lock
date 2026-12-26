@@ -582,7 +582,7 @@ wheels = [
 
 [[package]]
 name = "nest-admin"
-version = "0.8.2"
+version = "0.8.3"
 source = { editable = "../nest/modules/admin" }
 dependencies = [
     { name = "nest-auth" },
