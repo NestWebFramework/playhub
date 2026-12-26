@@ -43,6 +43,10 @@ curl -s 127.0.0.1:8540/healthz
 **One worker** (`NEST_WORKERS=1`), as in the service: the rooms are live within a process. For more of them bind
 `nest.pubsub` to a redis first (nest's docs, hub).
 
+The server must reach the games' portals (`releases` in `module.yml`): their releases and pictures are read from there every few
+minutes and kept in the data folder. The admin panel says when each was last read well, and has *Read now*. A portal that
+does not have `/releases.json` yet only shows there as not read.
+
 ## 4. The address
 
 The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things for a proxy of one's own (nginx):

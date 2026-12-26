@@ -10,5 +10,6 @@
 set -eu
 cd "$(dirname "$0")"
 export NEST_APP_WORKSPACE="${NEST_APP_WORKSPACE:-$(cd .. && pwd)/.work/playhub-ws}"
+export NEST_PLAYHUB__PLAYHUB_SITE__ADDRESS="${NEST_PLAYHUB__PLAYHUB_SITE__ADDRESS:-http://localhost:${PORT:-8540}}"  # a poll sent to a room
 mkdir -p "$NEST_APP_WORKSPACE"
 exec ${NEST:-uv run nest} run . --host 0.0.0.0 --port "${PORT:-8540}"
