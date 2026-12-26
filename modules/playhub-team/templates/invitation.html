@@ -17,6 +17,6 @@
 {% endif %}
   <form method="post" action="/eu/chemare">{{ csrf_field }}<input type="hidden" name="number" value="{{ invite.id }}">
     <p class="acts"><button name="answer" value="yes">{{ _("I accept") if chips else _("Set it now") }}</button>{% if chips %} <button class="secondary" name="answer" value="no">{{ _("Not now") }}</button>{% endif %}</p></form>
-  <p class="muted">{{ _("The invitation holds until {until}.", until=b.day(invite.expires_at)|trim) }}{% if chips %} {{ _("You may leave the team whenever you like, from your page.") }}{% endif %}</p>
+  <p class="muted">{{ _("The invitation holds until {until}.", until=b.till(invite.expires_at)|trim) }}{% if chips %} {{ _("You may leave the team whenever you like, from your page.") }}{% endif %}</p>
 </section>
 {% endblock %}

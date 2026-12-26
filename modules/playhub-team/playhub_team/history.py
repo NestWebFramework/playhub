@@ -4,6 +4,7 @@ decided about them."""
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -96,11 +97,13 @@ def page(request: Any, db: Any, user: Any, asked: Any) -> dict[str, Any]:
         line["zone"] = zone_of(line["scope"])
         if line["code"] in DEEDS:
             line["what"] = say(DEEDS[line["code"]])
-        told = line["code"] in DEEDS or line["code"] == "team.news"
+        told = line["code"] in DEEDS or line["code"] in ("team.news", "team.pass_up")
         if told and not line["target"].startswith(("account:", "contact.")):  # whose it was, not its number
             line["whom"] = [w for w in line["whom"] if not w["code"]][1:]
         if line["code"] in (*HIDES, "chat.keep", "forum.post_keep", "forum.post_show", "forum.topic_show") or line["words"] or line["erased"]:
             line["before"] = line["after"] = ""  # what somebody wrote is not told again here
+        hours = re.search(r"\d+", line["after"]) if line["code"] in STOPS else None
+        line["hours"] = int(hours[0]) if hours else 0  # said as it was chosen: one day, one week
     return {"rows": lines, "older": older, "cine": who, "unde": where, "ce": what if what in KINDS else ""}
 
 

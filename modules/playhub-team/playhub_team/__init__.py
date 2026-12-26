@@ -115,11 +115,12 @@ def setup(host: ModuleHost) -> None:
         reach = subjects.reach(host.host_of("contact").state["settings"], user)
         links.append({"href": f"{base}/istoric", "label": _("History") if history.whole(user) else _("What I did")})
         said: dict[str, Any] = {"title": _("The team"), "role": "", "first": True, "links": links}
-        tiles = [(len(reports.waiting(request, user)), "Reports", f"{base}/")] if judges else []
-        if reach:
-            tiles.append((letters.waiting(db, reach)[0], "Letters", f"{admin_url(request, 'contact')}/"))
+        # what waits is told of once, in the panel's own "waiting for someone" (admin.waiting); here, where nothing does
+        tiles = [("Reports", f"{base}/")] if judges and not reports.waiting(request, user) else []
+        if reach and not letters.waiting(db, reach)[0]:
+            tiles.append(("Letters", f"{admin_url(request, 'contact')}/"))
         if tiles:
-            said["tiles"] = [{"value": n, "label": _(label), "href": href, "warn": bool(n)} for n, label, href in tiles]
+            said["tiles"] = [{"value": 0, "label": _(label), "href": href} for label, href in tiles]
         return said
 
     host.answer("admin.dashboard", home)
@@ -152,6 +153,13 @@ class Shown:
 
     def mine(self) -> list[dict[str, str]]:
         """The reader's own roles, as chips."""
+    @property
+    def renewing(self) -> bool:
+        """Whether what waits is only the way into the panel, to be set again (panel.renew)."""
+        user = self._user
+        waits = self._people.invitation(user.id) if user is not None else None
+        return waits is not None and not waits.held
+
         user = self._user
         return chips(self._request, self._people.held(user.id)) if user is not None and user.entrusted and not user.staff else []
 

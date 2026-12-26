@@ -4,6 +4,9 @@
 {% set rooms = request.url.path.startswith("/discutii") and not in_admin %}
 {#- the game's zone the page is in, by what the page was given (game, room, board, entry), never by its address -#}
 {% set zone = playhub.zone(game|default(none), room|default(none), board|default(none), trail|default(none), entry|default(none)) if playhub is defined and not in_admin else none %}
+{#- the panel wears the colour of the one game a helper looks after, and PlayHub's own for everybody else -#}
+{% set ours = team.mine() | map(attribute="zone") | unique | list if in_admin and team is defined else [] %}
+{% set tone = ours[0] if ours|length == 1 and ours[0] not in ("", "comun") else "playhub" %}
 <html lang="{% block lang %}{{ locale }}{% endblock %}">
 <head>
   <meta charset="utf-8">
@@ -21,7 +24,7 @@
   {% block head %}{% endblock %}
   {% include "pwa/head.html" ignore missing %}
 </head>
-<body class="{{ 'in-rooms ' if rooms }}{{ 'in-zone is-' ~ zone.slug if zone }}{{ ' in-topic' if zone and topic is defined and topic }}"{% if (user is defined and user) or in_admin %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
+<body class="{{ 'in-rooms ' if rooms }}{{ 'in-zone is-' ~ zone.slug if zone else 'in-panel is-' ~ tone if in_admin }}{{ ' in-topic' if zone and topic is defined and topic }}"{% if (user is defined and user) or in_admin %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
   <a class="skip" href="#main">{{ _("Skip to content") }}</a>
   <header class="site-header">
     <div class="top">
@@ -29,7 +32,7 @@
       <nav class="menu" aria-label="{{ _('Menu') }}">{% block nav %}{% include "playhub/menu.html" %}{% endblock %}</nav>
       {% include "playhub/person.html" %}
     </div>
-    <div class="band" aria-hidden="true">{% if zone %}<i></i>{% else %}<i class="is-voievodate"></i><i class="is-principate"></i><i class="is-republici"></i>{% endif %}</div>
+    <div class="band" aria-hidden="true">{% if zone or in_admin %}<i></i>{% else %}<i class="is-voievodate"></i><i class="is-principate"></i><i class="is-republici"></i>{% endif %}</div>
     {% if zone %}{% include "playhub/zone.html" %}{% endif %}
   </header>
   <main id="main">

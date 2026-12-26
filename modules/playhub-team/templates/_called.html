@@ -1,2 +1,2 @@
 {#- Where an invitation waits: on one's own page, over one's notices. -#}
-{% if team is defined and team.called %}<p class="notice"><strong>{{ _("You are called into the team.") }}</strong> <a href="/eu/chemare">{{ _("See the invitation") }}</a></p>{% endif %}
+{% if team is defined and team.called %}<p class="notice">{% if team.renewing %}<strong>{{ _("Set your way into the panel again.") }}</strong> <a href="/eu/chemare">{{ _("Set it now") }}</a>{% else %}<strong>{{ _("You are called into the team.") }}</strong> <a href="/eu/chemare">{{ _("See the invitation") }}</a>{% endif %}</p>{% endif %}

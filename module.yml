@@ -31,7 +31,7 @@ application:
         - {title: Reports, pages: [playhub-team/], permission: chat.moderate, phone: 1}
         - {title: Kept from writing, pages: [playhub-team/opriti], permission: chat.moderate, phone: 2}
         - {title: News, pages: [playhub-team/noutati], permission: team.news, phone: 3}
-        - {title: Letters, pages: [contact/], permission: contact.manage}
+        - {title: Letters, pages: [{path: contact/, title: Letters}], permission: contact.manage}
         - {title: History, pages: [{path: playhub-team/istoric, title: History}, {path: auth/audit, title: The whole log, permission: audit.view}], permission: team.panel}
     - group: owner
       links:
@@ -39,7 +39,7 @@ application:
         - {title: What each may do, pages: [{path: playhub-team/drepturi, title: What each may do}, {path: auth/matrix, title: Change the rights}], permission: team.roles}
         - {title: Accounts, pages: [auth/, auth/team], permission: auth.accounts}
         - {title: Pages and texts, pages: [content/, translations/, media/, seo/], permission: panel.settings}
-        - {title: Rooms and boards, pages: [forum/, releases/], permission: panel.settings}
+        - {title: Rooms and boards, pages: [forum/, releases/, {path: chat/, title: Reports}], permission: panel.settings}
         - {title: Settings, pages: [settings, modules, languages, themes, vouch/, agent/], permission: panel.settings}
   language_urls: prefix
   timezone: Europe/Bucharest

@@ -13,7 +13,7 @@
 <form method="post"><div class="team-two calling">{{ csrf_field }}<input type="hidden" name="nume" value="{{ found.name }}">
 <div class="team-stack">
   <div><p class="team-label">{{ _("The name on PlayHub") }}</p><article class="who"><span class="face" aria-hidden="true">{{ playhub.letter(found.name) }}</span>
-    <div><b dir="auto">{{ found.name }}</b><p class="muted">{{ _("On PlayHub since {day}.", day=b.day(found.created_at)|trim) }}{% for g in plays %} {{ _("Plays {game}.", game=g) }}{% endfor %}</p>
+    <div><b dir="auto">{{ found.name }}</b><p class="muted">{% set since = found.created_at | day %}{{ _("On PlayHub since today.") if since.near == "today" else _("On PlayHub since yesterday.") if since.near else _("On PlayHub since {day}.", day=b.day(found.created_at)|trim) }}{% for g in plays %} {{ _("Plays {game}.", game=g) }}{% endfor %}</p>
       {% if chips %}<p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>{% endif %}
       {% if waits %}<p class="muted">{{ _("An invitation waits for them already: this one takes its place.") }}</p>{% endif %}</div>
     <a class="button secondary" href="{{ base }}/echipa/numeste">{{ _("Somebody else") }}</a></article></div>

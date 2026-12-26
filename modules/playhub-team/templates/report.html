@@ -2,7 +2,7 @@
 {% import "playhub-team/_bits.html" as b with context %}
 {% block title %}{{ _("A report") }} · {{ app.title }}{% endblock %}
 {% block admin_content %}
-<div class="team is-{{ r.zone or 'playhub' }}"><p class="muted">{% if r.zone %}{{ team.game(r.zone) }}{% else %}{{ _("The common zone") }}{% endif %}, {% if r.kind == "room" %}{{ _("the room {name}", name=r.where) }}{% else %}{{ _("the board {name}", name=playhub.short(r.where)) }}{% endif %}</p>
+<div class="team is-{{ r.zone or 'playhub' }}">{% set at = playhub.short(r.where) %}<p class="muted team-place">{% if not r.zone %}{{ _("The common zone") }}, {% elif team.game(r.zone) not in at %}{{ team.game(r.zone) }}, {% endif %}{% if r.kind == "room" %}{{ _("the room {name}", name=r.where) }}{% else %}{{ _("the board {name}", name=at) }}{% endif %}</p>
 <h1 dir="auto">{{ r.reasons[0] | truncate(80) if r.reasons else _("A reported message") }}</h1>
 {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
 <div class="team-two"><div class="team-stack">

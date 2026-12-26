@@ -83,7 +83,7 @@ def waiting(request: Any, user: Any) -> list[Report]:
             slug = room.removeprefix(HUB)
             title = named[slug].title if slug in named else slug
             title = title.get(locale) or next(iter(title.values())) if isinstance(title, dict) else title
-            found.append(Report(ROOM, r["message"]["id"], f"hub:{slug}", title, "", "", r["user_id"], None, r["count"], r["first"], r["reasons"]))
+            found.append(Report(ROOM, r["message"]["id"], f"hub:{slug}", title, "", "", r["user_id"], None, r["count"], r["first"], r["reasons"][::-1]))  # as they came
     for r in moderation.open_reports(db):
         if r["board"].scope is None:
             found.append(Report(BOARD, r["post"].id, name_of(db, r["board"]), r["board"].title, "", "", r["post"].author_id,

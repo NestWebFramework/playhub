@@ -6,6 +6,8 @@
  "You are called into the team.": "Ești chemat în echipă.",
  "You are called into the team": "Ești chemat în echipă",
  "See the invitation": "Vezi invitația",
+ "Set your way into the panel again.": "Pune-ți din nou intrarea în panou.",
+ "Set it now": "Pune-o acum",
  "What the team decided": "Ce a hotărât echipa",
  "A message of yours was hidden": "Un mesaj al tău a fost ascuns",
  "You were kept from writing": "Ai fost oprit din scris",
@@ -268,5 +270,8 @@
  "playhub-team::you: Puts up polls": "Pui sondaje",
  "playhub-team::you: Writes the texts in English": "Scrii textele în engleză",
  "playhub-team::you: Does not see the reports": "Nu vezi sesizările",
- "playhub-team::you: Does not hide others' messages": "Nu ascunzi mesajele altora"
+ "playhub-team::you: Does not hide others' messages": "Nu ascunzi mesajele altora",
+ "playhub-team::till:{day}": "pe {day}",
+ "playhub-team::On PlayHub since today.": "Pe PlayHub de azi.",
+ "playhub-team::On PlayHub since yesterday.": "Pe PlayHub de ieri."
 }

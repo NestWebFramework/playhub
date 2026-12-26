@@ -118,7 +118,7 @@ def test_one_is_called_by_their_exact_name_and_takes_up_the_role_once(app, owner
         page = words(owner.get(f"{PANEL}/echipa/numeste?nume={near}").text)
         assert "Nu e niciun membru cu acest nume" in page and "Toader" not in page
     page = words(owner.get(f"{PANEL}/echipa/numeste?nume=măriuca").text)  # large and small letters alike
-    assert "Pe PlayHub din azi" in page and "Joacă" not in page  # what they do not show, the owner is not told either
+    assert "Pe PlayHub de azi" in page and "Joacă" not in page  # what they do not show, the owner is not told either
     assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="moderator").status_code == 400  # no place
     assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="ingrijitor-joc", where="comun").status_code == 400
     assert owner.post(f"{PANEL}/echipa/numeste", nume="Măriuca", role="admin", where="comun").status_code == 400
@@ -185,6 +185,10 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new, helper
     # a member of no team finds no panel at all
     for url in ("/admin/", f"{PANEL}/", f"{PANEL}/echipa", WAY):
         writer.get(url, 404)
+    shown = words(writer.get("/admin/", 404).text)  # the words of any page that is not there, nothing of a panel
+    assert shown == words(writer.get("/nu-exista", 404).text) and "Panoul echipei" not in shown
+    head = re.search(r'(?s)<header.*?</header>', b.get("/admin/").text)[0]  # and those who have one find the way back
+    assert "Panoul echipei" in head and "Înapoi pe PlayHub" in head
 
 
 def test_taken_away_at_once_changed_and_left(app, owner, new, helper):
@@ -215,6 +219,8 @@ def test_a_lost_device_the_way_in_is_set_again(app, owner, helper):
     assert b.get("/admin/", 303)
     assert b.post(WAY, password=SECRET).status_code == 400
     assert b.post(f"{WAY}/password", new=SECRET, again=SECRET).status_code == 403  # not before they take it up
+    own = b.get("/eu").text  # they are in the team already: not called into it again
+    assert "Pune-ți din nou intrarea în panou" in own and "Ești chemat în echipă" not in own
     assert "Intrarea ta în panou, din nou" in b.get("/eu/chemare").text
     accept(b)
     open_first(b).get(f"{PANEL}/")
