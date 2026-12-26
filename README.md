@@ -90,7 +90,7 @@ show the name they have by coming in with the first, and after a question both g
 **Two accounts already made** become one from one's own page, *Mai am un cont aici* (`/intra/join`): signed in as the one that stays, one
 shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
 block of either holds; their private conversations with the same member become one; so do two
-words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. Every
+words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. An invitation into the team and the letters signed go on with the account that stays. Every
 module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
 (`tests/test_join.py`).
 

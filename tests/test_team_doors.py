@@ -73,6 +73,9 @@ def test_a_name_that_changed_hands_calls_nobody(owner, new):  # noqa: F811
     said = dict(re.findall(r'<input type="hidden" name="(nume|cine)" value="([^"]*)"', page))
     assert said == {"nume": "Voicu Bun", "cine": str(b.id)}
     assert b.post("/cont/account/name", name="Voicu Altul").status_code == 303
+    assert other.post("/cont/account/name", name="Voicu Bun").status_code == 400  # kept from others for half a year
+    with owner.db.session() as s, s.begin():  # which has passed
+        s.execute(text("DELETE FROM auth_held_name"))
     assert other.post("/cont/account/name", name="Voicu Bun").status_code == 303 and name_of(other) == "Voicu Bun"
     r = owner.post(f"{PANEL}/echipa/numeste", role="ingrijitor", **said)
     assert r.status_code == 400 and "îl poartă acum alt membru" in words(r.text)
