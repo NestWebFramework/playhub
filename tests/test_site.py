@@ -202,6 +202,48 @@ def test_the_team_is_looked_after_in_the_panel(app):
     boss.get("/admin/")
 
 
+
+def test_two_games_one_name(tmp_path):
+    two = seeded(make(tmp_path / "ws", NEST_PLAYHUB__VOUCH__KEYS=f"voievodate-alfa={KEY}, principate={KEY}",
+                      NEST_PLAYHUB__VOUCH__VOUCH_FROM="voievodate-alfa | Voievodate | https://a.example/ask | on | the Alfa world; "
+                                                      "principate | Principate | https://p.example/ask | on"))  # fmt: skip
+
+    def arrive(b, world, number, how=""):
+        state = b.get(f"/intra/start/{world}{how}", 303).headers["location"].split("state=")[1]
+        return b.get(f"/intra/back?t={notes.make(KEY, iss=world, aud='playhub', sub=number * 43, state=state)}", 303).headers["location"]
+
+    Browser(two).player("a", "Vulturul")
+    b = Browser(two)
+    assert arrive(b, "principate", "b") == "/intra/name"
+    page = b.get("/intra/name").text
+    assert "Am deja un nume aici" in page and "dacă legăm Principate de acel nume" in page
+    assert 'href="/intra/start/voievodate-alfa?have=1"' in page and "start/principate" not in page
+    assert "I already have a name here" in b.get("/en/intra/name").text
+    # one without a name in the other game either: said, and the name is still to choose
+    assert arrive(b, "voievodate-alfa", "c", "?have=1") == "/intra/name?known=no"
+    assert "nu are încă un nume aici" in b.get("/intra/name?known=no").text
+    assert arrive(b, "voievodate-alfa", "a", "?have=1") == "/intra/have"
+    question = words(b.get("/intra/have").text)
+    assert "Legăm Principate de numele Vulturul?" in question and "Cu contul tău din Voievodate, aici ești Vulturul" in question
+    assert "Link Principate to the name Vulturul?" in b.get("/en/intra/have").text
+    assert b.c.post("/intra/have", data={"answer": "yes"}).status_code == 403
+    chat.mute(b.db, 1, 24)  # kept from writing: the new game is no way around it
+    assert b.post("/intra/have", answer="yes").status_code == 303
+    eu = words(b.get("/eu").text)
+    assert "Vulturul" in eu and "te-a oprit" in eu and "Principate" in eu
+    assert len(service.identities(b.db, 1)) == 2
+    with b.db.session() as s:
+        assert s.scalar(text("SELECT count(*) FROM auth_user")) == 1
+
+
+def test_one_open_world_offers_no_other(app):
+    b = Browser(app)
+    state = b.get("/intra/start/voievodate-alfa", 303).headers["location"].split("state=")[1]
+    b.get(f"/intra/back?t={notes.make(KEY, iss='voievodate-alfa', aud='playhub', sub='y' * 43, state=state)}", 303)
+    page = b.get("/intra/name").text
+    assert "Cum să-ți spunem?" in page and "Am deja un nume" not in page
+
+
 # --- the worlds ---------------------------------------------------------------------------------
 
 

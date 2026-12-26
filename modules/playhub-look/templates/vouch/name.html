@@ -1,19 +1,23 @@
 {% extends "layout.html" %}
-{# The name others see: `first` before the first sign-in, else changed. #}
+{# The name others see: `first` before the first sign-in, else changed. `have`: the games' worlds one may have a name here from. #}
 {% block title %}{{ _("What shall we call you?") }} · {{ app.title }}{% endblock %}
 {% block content %}
 <section class="one">
   <h1>{{ _("What shall we call you?") }}</h1>
   <p class="lead">{{ _("The name others see. It may be another than your character's.") }}</p>
+  {% if stranger and first %}<p class="notice" role="status">{{ _("The account you came with has no name here yet, so nothing was linked. Choose a name below.") }}</p>{% endif %}
   {% if error %}<p class="notice danger" role="alert" id="name-error">{{ error }}</p>{% endif %}
   <form method="post" action="{{ base }}/name">
     {{ csrf_field }}
     <input type="hidden" name="next" value="{{ next }}">
     <label class="visually-hidden" for="name">{{ _("Name") }}</label>
-    <input id="name" name="name" value="{{ name }}" minlength="3" maxlength="40" autocomplete="nickname" required{% if first or error %} autofocus{% endif %}{% if error %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+    <input id="name" name="name" value="{{ name }}" minlength="3" maxlength="40" autocomplete="nickname" required{% if error or first and not have %} autofocus{% endif %}{% if error %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
     <p class="acts"><button type="submit">{{ _("Come in") if first else _("Save") }}</button></p>
   </form>
   {% if first %}<p class="lead">{{ _("That is all. You can delete whenever you like everything you wrote, and the link to the game.") }}
     {{ _("By coming in you agree to the") }} <a href="/regulile-casei/">{{ _("house rules") }}</a>.</p>{% endif %}
+  {% if have %}<h2>{{ _("I already have a name here") }}</h2>
+  <p class="lead">{{ _("Come in with the game you had it from. We then ask you whether to link {site} to that name.", site=site) }}</p>
+  {% with sites = have, next = "/" %}{% include "vouch/_sites.html" %}{% endwith %}{% endif %}
 </section>
 {% endblock %}

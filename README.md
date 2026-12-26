@@ -31,6 +31,9 @@ one who answers for PlayHub has read them, added an address to write to, and tak
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short
 name there is the one here, and it answers to `https://playhub.ro/intra/back`.
 
+**One name for several games:** who comes in with a second game finds *Am deja un nume aici* on the page of the name: they
+show the name they have by coming in with the first, and after a question both games open the one account.
+
 **The team** signs in at `/cont/login`, linked from nowhere; accounts are made with `nest auth create-user`. Whoever may
 moderate the chat and the forum has "echipa" beside the name.
 
