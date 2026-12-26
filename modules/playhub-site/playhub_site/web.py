@@ -1,9 +1,9 @@
 """The pages: / · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /eu (one's own), with its marks and
 its two deletions.
 
-What one wrote goes from the rooms, the forum, what one sent us with one's name, and the words the audit log kept; the account with all of it. An
-account kept from writing for a while may delete its words, but itself only once that has passed: a new sign-in
-would begin afresh."""
+What one wrote goes from the rooms, the forum, the messages sent to us with one's name and the words the audit log
+kept; the account with all of it. An account kept from writing for a while may delete its words, but itself only once
+that has passed: a new sign-in would begin afresh."""
 
 from __future__ import annotations
 

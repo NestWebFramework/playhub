@@ -42,7 +42,7 @@ LOOK = """() => {
   if (document.documentElement.scrollWidth > wide) wrong.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll("body *")) {
     const r = e.getBoundingClientRect();
-    if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .toasts")) continue;
+    if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .contact-trap, .toasts")) continue;
     const name = `${e.tagName}.${e.className}`;
     if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band")) wrong.push(`${name} is out of the page`);
     if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")

@@ -153,7 +153,7 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 
 /* --- Scrie-ne --- */
 .write { max-width: 620px; }
-.write fieldset { margin: 0; padding: 0; border: 0; }
+.write fieldset { margin: 20px 0 0; padding: 0; border: 0; }
 .write legend { margin-bottom: 10px; padding: 0; font: 700 1.25rem var(--narrow); }
 .write form p { margin: 20px 0 0; }
 .write p > label { display: block; margin-bottom: 6px; }
@@ -161,6 +161,7 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .write small { display: block; margin-top: 6px; color: var(--muted); font-size: .93em; }
 .write small a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .write .check { margin-top: 14px; }
+.write .check span { min-width: 0; overflow-wrap: anywhere; } /* a name may be one long word */
 .write .check + p { margin-top: 0; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
 .choices label { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--surface); cursor: pointer; }

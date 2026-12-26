@@ -24,8 +24,8 @@
     {% if member %}<label class="check"><input type="checkbox" name="sign" value="1"{% if values.get("sign") == "1" %} checked{% endif %} aria-describedby="sign-why"> <span>{{ _("Send my name here too: {name}", name=member) }}</span></label>
     <p><small id="sign-why">{{ _("Unticked, we do not see who wrote. If it is about your account, we need it.") }}</small></p>{% endif %}
     <p class="acts"><button>{{ _("Send") }}</button></p>
-    <p><small>{% if keep_days %}{{ ngettext("The message stays here {n} day, then it is deleted by itself.", "The message stays here {n} days, then it is deleted by itself.", keep_days) }}{% endif %}
-      {% if mailed %}{{ _("A copy goes to the team's email.") }}{% endif %} <a href="/confidentialitate/">{{ _("Privacy") }}</a></small></p>
+    <p><small>{% if keep_days %}{{ ngettext("The message stays here {n} day, then it is deleted by itself.", "The message stays here {n} days, then it is deleted by itself.", keep_days) }}{% endif %} {% if mailed %}{{ _("A copy goes to the team's email.") }}{% endif %}</small>
+      <small><a href="/confidentialitate/">{{ _("Privacy") }}</a></small></p>
   </form>
   {% endif %}
 </section>
