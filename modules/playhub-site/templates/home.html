@@ -1,10 +1,10 @@
 {% extends "layout.html" %}
 {% import "playhub-site/_game.html" as y with context %}
 {% import "playhub/rows.html" as x with context %}
-{% block title %}{{ app.title }} · {{ _("Text games out of our history") }}{% endblock %}
+{% block title %}{{ app.title }} · {{ _("Games out of our history") }}{% endblock %}
 {% block head %}{% set seo_title = app.title %}{% set seo_description = _("Three games, six hundred years, and a place where those who play them meet.") %}{% set seo_path = "/" %}{% include "content/seo.html" %}{% endblock %}
 {% block content %}
-<h1>{{ _("Text games out of our history") }}</h1>
+<h1>{{ _("Games out of our history") }}</h1>
 <p class="lead">{{ _("Three games, six hundred years, and a place where those who play them meet.") }}</p>
 <div class="games">{% for g in playhub.games %}{{ y.leaf(g, loop.first) }}{% endfor %}</div>
 {{ x.poll(playhub.poll(), "/") }}

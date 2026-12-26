@@ -114,7 +114,7 @@ modules:
   - name: seo
     config:
       site_url: https://playhub.ro
-      description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri de text din istoria noastră. Discuții, forum, noutăți."
+      description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri din istoria noastră. Discuții, forum, noutăți."
       keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
       robots_closed: "/eu, /intra"
   - name: agent           # the keeper's window on it
