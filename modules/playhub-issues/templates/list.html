@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% set g = playhub.game(game) %}
+{% block title %}{{ _("Problems") }} · {{ g.title }} · {{ app.title }}{% endblock %}
+{% block content %}
+{% set names = {"": _("All"), "open": _("Not mended"), "working": _("Being worked on"), "fixed": _("The mended ones"), "again": _("Said to be back")} %}
+{% set one = {"sent": _("Sent"), "seen": _("Seen"), "working": _("Being worked on"), "fixed": _("Mended"), "no_fault": _("It is not a fault"), "duplicate": _("Known already")} %}
+<div class="row between"><h1>{{ _("Problems") }}</h1>{% if play %}<a class="button" href="{{ play }}">{{ _("Tell of a problem, from the game") }}</a>{% endif %}</div>
+<p>{% from "auth/place.html" import readers %}{{ readers(place) }}</p>
+<form class="problem-filter" method="get">
+  <label><span class="visually-hidden">{{ _("The step") }}</span><select name="pas">{% for s in [""] + steps %}<option value="{{ s }}"{% if s == step %} selected{% endif %}>{{ names[s] }}</option>{% endfor %}</select></label>
+  {% if categories %}<label><span class="visually-hidden">{{ _("Where") }}</span><select name="unde"><option value="">{{ _("Anywhere") }}</option>{% for k, label in categories %}<option value="{{ k }}"{% if k == category %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+  <label><span class="visually-hidden">{{ _("The order") }}</span><select name="ordine"><option value="">{{ _("Most have it") }}</option><option value="noi"{% if newest %} selected{% endif %}>{{ _("The newest") }}</option></select></label>
+  <button class="secondary">{{ _("Show") }}</button>
+</form>
+{% for x in items %}<div class="problem-row">
+  <p class="problem-n{% if x.mine %} mine{% endif %}"><b>{{ x.n }}</b>{{ _("you too") if x.mine else ngettext("has it", "have it", x.n) }}</p>
+  <p class="problem-what"><a href="/jocuri/{{ game }}/probleme/{{ x.p.id }}/" dir="auto">{{ x.title }}</a>
+    <span>{% if x.category %}<span class="problem-tag" dir="auto">{{ x.category }}</span>{% endif %} {% if x.said %}{{ ngettext("{n} answer", "{n} answers", x.said) }}{% else %}{{ _("no answer") }}{% endif %}</span></p>
+  <p class="problem-step step-{{ x.p.step }}">{{ _("Mended in {version}", version=x.p.fixed_in) if x.p.step == "fixed" and x.p.fixed_in else one[x.p.step] }}</p>
+</div>{% else %}<p class="lead">{% if step or category %}{{ _("None like this.") }}{% else %}{{ _("No problem told yet.") }}{% endif %}</p>{% endfor %}
+{% if total > most %}{% set also = "&pas=" ~ step ~ "&unde=" ~ category|urlencode ~ ("&ordine=noi" if newest else "") %}<nav class="pager" aria-label="{{ _('Pages') }}">{% if page > 1 %}<a class="button secondary" href="?page={{ page - 1 }}{{ also }}">‹ {{ _("Before") }}</a>{% endif %}{% if page * most < total %} <a class="button secondary" href="?page={{ page + 1 }}{{ also }}">{{ _("After") }} ›</a>{% endif %}</nav>{% endif %}
+{% endblock %}

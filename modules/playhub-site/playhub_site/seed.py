@@ -46,7 +46,7 @@ def run(host: Any, root: Path, levels: Any) -> None:
             noted(kind)
     _drafts(host, root)
     for n, (at, p) in enumerate(levels.places.items()):
-        if at.startswith("forum:") and at not in done:
+        if at.startswith("forum:") and at not in done and not p.get("page"):  # (one with pages of its own is made by the module that keeps it)
             _board(host, levels, n, at.partition(":")[2], p)
             noted(at)
     if "boards" in done and "zones" not in done:

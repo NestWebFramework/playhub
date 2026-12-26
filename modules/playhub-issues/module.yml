@@ -1,0 +1,57 @@
+#
+# playhub-issues — what does not work in a game, told by its players from the game itself (/jocuri/<game>/probleme/).
+#
+# A player writes it in the game, chooses that others may see it, and the game's team shows it. The game's world tells this
+# site alone of those (Nest's issues module there, its feed, signed with the key of the vouch module): every few minutes one
+# worker reads each source (games.yml, issues) and this site keeps the last good answer. One taken back in the game goes
+# with the next reading, and what was said under it is hidden. Its steps, answers and versions are the game's. Here, members
+# say that they have it too, that it came back, follow it and talk under it (a topic of the forum). Who reads there is said in
+# games.yml (places, forum:<game>-probleme), as for any board.
+#
+module:
+  name: playhub-issues
+  id: ro.playhub.issues
+  type: module
+  title: PlayHub · problems
+  version: 0.1.0
+  description: What does not work in a game, told by its players from the game itself.
+  license: Proprietary
+  created: "2026-12-26"
+
+nest: ">=0.5,<1"
+main: playhub_issues
+
+requires:
+  interfaces: [nest.db]
+
+deps:
+  auth: ">=0.12.6,<1"
+  db: ">=0.2,<1"
+  forum: ">=0.12,<1"
+  releases: ">=0.1,<1"
+  track: ">=0.1,<1"
+  vouch: ">=0.1,<1"
+
+db:
+  migrations: playhub_issues/migrations
+  metadata: "playhub_issues.models:Base"
+
+settings:
+  read:
+    type: bool
+    default: true
+    label: Ask the games for their problems
+    description: "Whether the server asks each game (games.yml, issues) for the problems its players let others see. Off: what is here stays as it is."
+  every_minutes:
+    type: int
+    default: 5
+    label: How often, in minutes
+  private_networks:
+    type: bool
+    default: false
+    label: Games on a private network
+    description: "For development: a game may be asked at an address of this computer or of its own network."
+
+locales:
+  - {locale: ro, file: locales/ro.json}
+  - {locale: en, file: locales/en.json}

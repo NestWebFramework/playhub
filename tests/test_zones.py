@@ -5,7 +5,7 @@ import json
 import re
 
 import pytest
-from conftest import KEY, Browser, make, seeded
+from conftest import KEY, Browser, make, problem, seeded
 from nest_auth.permissions import grant
 from nest_chat import service as chat
 from nest_forum import service as forum
@@ -35,7 +35,6 @@ BOARDS = {
     "voievodate-propuneri": "members",
     "principate-propuneri": "members",
     "republici-propuneri": "members",
-    "voievodate-probleme": "voievodate",
     "voievodate-caut-jucatori": "voievodate",
 }
 SEES = {
@@ -68,6 +67,7 @@ def two(tmp_path_factory):
         r = who["team"].post(f"/forum/{slug}/new", title=f"Titlu {slug}", body=f"cuvinte in {slug}")
         assert r.status_code == 303, (slug, r.status_code)
         who["topics"][slug] = r.headers["location"]
+    (who["problem"],) = problem(app, (1, "Titlu problema", "cuvinte in problema"))
     return who
 
 
@@ -108,6 +108,17 @@ def test_a_board_is_there_only_for_those_who_read_it(two, who):
         assert (sent == 303) is (may and who != "visitor"), (slug, sent)
 
 
+@pytest.mark.parametrize("who", SEES)
+def test_a_games_problems_are_there_only_for_its_players(two, who):
+    b, may = two[who], "voievodate" in SEES[who]
+    for road in ("/jocuri/voievodate/probleme/", two["problem"]):
+        assert ("Titlu problema" in b.get(road, 200 if may else 404).text) is may
+    for road in ("/forum/", "/forum/recent", "/forum/search?q=cuvinte", "/", "/sitemap.xml", "/jocuri/voievodate/", "/forum/voievodate-probleme/"):
+        page = b.c.get(road, follow_redirects=True).text
+        assert may or ("Titlu problema" not in page and "/voievodate/probleme/" not in page.replace("next=/jocuri/voievodate/probleme/", "")), road
+    assert ("Titlu problema" in b.get("/forum/search?q=problema").text) is may
+
+
 def test_search_engines_are_told_of_the_public_places_alone(two):
     found = two["team"].get("/sitemap.xml").text + two["visitor"].get("/sitemap.xml").text
     assert "/jocuri/voievodate/" in found or "/regulile-casei/" in found
@@ -119,7 +130,7 @@ def test_each_place_says_who_reads_it(two):
     team = two["team"]
     for page, said in (("/discutii/anunturi", "Public"), ("/discutii/taverna", "Membri"), ("/discutii/voievodate", "Jucători Voievodate"),
                        ("/discutii/cancelaria-principate", "Echipa Principate"), ("/discutii/cancelaria", "Echipa PlayHub"),
-                       ("/forum/voievodate-ghiduri/", "Public"), ("/forum/voievodate-probleme/", "Jucători Voievodate")):  # fmt: skip
+                       ("/forum/voievodate-ghiduri/", "Public"), ("/jocuri/voievodate/probleme/", "Jucători Voievodate")):  # fmt: skip
         assert re.search(rf'class="place place-\w+">.*?</svg> {said}</span>', team.get(page).text), page
     assert "Poate citi oricine, și fără cont." in words(two["voievodate"].get("/forum/voievodate-ghiduri/new").text)
     # a game not open yet says beforehand that its room will close
@@ -131,7 +142,7 @@ def test_a_member_without_the_game_learns_that_it_has_places_and_no_more(two):
     for page in ("/jocuri/voievodate/", "/discutii/", "/forum/"):
         said = two["principate"].get(page).text
         assert words(said).count("Voievodate are și locuri numai pentru jucătorii lui.") == 1, page
-        assert "Probleme" not in words(said) and "Titlu voievodate-probleme" not in said
+        assert "Probleme" not in words(said) and "Titlu problema" not in said
         assert "numai pentru jucătorii lui" not in two["voievodate"].get(page).text
         assert "numai pentru jucătorii lui" not in two["visitor"].get(page).text
 
@@ -150,7 +161,7 @@ def test_a_game_taken_off_closes_its_places_at_once(two):
     game = next(i.id for i in vouch.identities(b.db, b.me()) if i.iss == "voievodate-alfa")
     assert b.post("/intra/unlink", identity=game).status_code == 303
     b.get("/discutii/voievodate", 404)
-    b.get("/forum/voievodate-probleme/", 404)
+    b.get("/jocuri/voievodate/probleme/", 404)
 
 
 def test_a_games_moderator_has_rights_in_that_game_alone(two):
@@ -215,7 +226,7 @@ def test_where_only_members_have_written_a_visitor_is_not_told_that_nobody_has(t
 
 
 def test_a_games_menu_and_colour_are_on_every_page_of_its_zone(two):
-    b, topic = two["voievodate"], two["topics"]["voievodate-probleme"]
+    b, topic = two["voievodate"], two["problem"]
     for page in ("/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/discutii/voievodate", "/forum/voievodate-propuneri/",
                  "/forum/voievodate-propuneri/new", topic):  # fmt: skip
         html = b.get(page).text
@@ -271,13 +282,13 @@ def test_a_level_nobody_knows_stops_the_start_and_a_place_without_one_is_the_tea
 def test_a_game_that_opens_closes_its_rooms_to_its_players(tmp_path):
     before = Browser(seeded(site_with(tmp_path, str))).player("a", "Vulturul")
     before.post("/discutii/principate", body="spus dinainte")
-    before.get("/forum/principate-probleme/", 404)
+    before.get("/jocuri/principate/probleme/", 404)
     app = seeded(site_with(tmp_path, lambda s: s.replace("playable: false", "playable: true", 1)))
     after = Browser(app).player("a", "Vulturul")
     after.get("/discutii/principate", 404)
     theirs = Browser(app).player("b", "Barza", world="principate")
     assert "spus dinainte" in theirs.get("/discutii/principate").text
-    theirs.get("/forum/principate-probleme/")  # the boards of a game one can play come by themselves
+    theirs.get("/jocuri/principate/probleme/"), theirs.get("/forum/principate-caut-jucatori/")  # the boards of a game one can play come by themselves
     # and it is not opened again to all over what was written there
     again = Browser(seeded(site_with(tmp_path, str))).player("a", "Vulturul")
     again.get("/discutii/principate", 404)
@@ -342,7 +353,7 @@ def test_a_poll_is_voted_on_the_games_page_and_shown_in_its_room(two):
 
 def test_a_poll_tells_nothing_where_some_could_not_open_it(two):
     b = two["voievodate"]
-    topic = b.post("/forum/voievodate-probleme/new", title="Ascuns", body="da", poll="1", poll_question="Întrebare ascunsă?", poll_options="A\nB").headers["location"]
+    topic = b.post("/forum/voievodate-caut-jucatori/new", title="Ascuns", body="da", poll="1", poll_question="Întrebare ascunsă?", poll_options="A\nB").headers["location"]
     b.post("/discutii/taverna", body=f"https://playhub.ro{topic}")
     page = b.get("/discutii/taverna").text
     assert topic in page and "Întrebare ascunsă?" not in page

@@ -16,7 +16,7 @@
   {% for href in styles %}<link rel="stylesheet" href="{{ href }}">
   {% endfor %}
   {#- htmx only where a page uses it: the forum and the forms of the accounts #}
-  {% if in_admin or request.url.path.startswith(("/forum", "/cont")) %}{% include "htmx/head.html" %}{% endif %}
+  {% if in_admin or request.url.path.startswith(("/forum", "/cont")) or "/probleme/" in request.url.path %}{% include "htmx/head.html" %}{% endif %}
   <script src="{{ asset('playhub-look', 'playhub.js') }}" defer></script>
   {% block head %}{% endblock %}
   {% include "pwa/head.html" ignore missing %}

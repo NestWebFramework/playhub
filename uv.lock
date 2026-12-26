@@ -675,7 +675,7 @@ requires-dist = [{ name = "nest-db", editable = "../nest/interfaces/db" }]
 
 [[package]]
 name = "nest-forum"
-version = "0.11.5"
+version = "0.12.0"
 source = { editable = "../nest/modules/forum" }
 dependencies = [
     { name = "nest-auth" },
@@ -843,6 +843,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "nest-htmx", editable = "../nest/modules/htmx" }]
+
+[[package]]
+name = "nest-track"
+version = "0.1.0"
+source = { editable = "../nest/modules/track" }
+dependencies = [
+    { name = "nest-core" },
+    { name = "nest-db" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nest-core", editable = "../nest/packages/nest-core" },
+    { name = "nest-db", editable = "../nest/interfaces/db" },
+]
 
 [[package]]
 name = "nest-translations"
@@ -1059,6 +1074,7 @@ dependencies = [
     { name = "nest-storage" },
     { name = "nest-storage-local" },
     { name = "nest-theme-base" },
+    { name = "nest-track" },
     { name = "nest-translations" },
     { name = "nest-vouch" },
 ]
@@ -1092,6 +1108,7 @@ requires-dist = [
     { name = "nest-storage", editable = "../nest/interfaces/storage" },
     { name = "nest-storage-local", editable = "../nest/providers/storage-local" },
     { name = "nest-theme-base", editable = "../nest/themes/base" },
+    { name = "nest-track", editable = "../nest/modules/track" },
     { name = "nest-translations", editable = "../nest/modules/translations" },
     { name = "nest-vouch", editable = "../nest/modules/vouch" },
 ]

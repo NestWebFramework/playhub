@@ -25,6 +25,7 @@ from . import marks
 from .games import Worlds, words
 from .levels import Levels, holds
 
+NEWS_PAGE = 10  # on a page of the news
 TEAM_NEWS = 200  # the most of the team's own news looked through
 
 
@@ -100,7 +101,7 @@ class Shown:
         out = []
         for g in [None, *self.games]:
             rows = [b for b in self._open_boards().values() if self._of(b) == (g["slug"] if g else "")]
-            if rows := [b for b in rows if not b.locked and self._may(f"forum:{b.slug}").write]:
+            if rows := [b for b in rows if not b.locked and not b.owner and self._may(f"forum:{b.slug}").write]:
                 out.append((g, rows))
         return out
 
@@ -130,12 +131,14 @@ class Shown:
             if p["game"] != slug or not p.get("menu"):
                 continue
             kind, _, name = at.partition(":")
-            if kind == "hub":
+            if p.get("page"):
+                found, now = self._may(at).read, f"/jocuri/{slug}/{p['page']}/" in f"{here}/"
+            elif kind == "hub":
                 found, now = self._may(at).read, isinstance(room, dict) and room.get("slug") == name
             else:
                 found, now = name in self._open_boards(), board is not None and (list(trail or ()) or [board])[0].slug == name
             if found:
-                href = f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
+                href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
                 menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
 
@@ -169,7 +172,7 @@ class Shown:
             here = f"/jocuri/{game}/noutati/#{r.anchor}" if game != "playhub" else f"/noutati/#{r.anchor}"
             out.append(
                 {
-                    "game": game, "title": r.title, "version": f"{r.name} {r.version}", "day": r.date, "text": r.paragraphs,
+                    "game": game, "title": r.title, "version": f"{r.name} {r.version}", "number": r.version, "day": r.date, "text": r.paragraphs,
                     "url": r.url, "href": here, "anchor": r.anchor, "pictures": r.pictures, "at": (r.date, time.max),
                 }
             )  # fmt: skip
@@ -187,6 +190,15 @@ class Shown:
             out = [x for x in out if x["game"] == slug]
         out.sort(key=lambda x: x["at"], reverse=True)
         return out[start : start + most], len(out)
+
+    def release(self, slug: str, version: str) -> str:
+        """Where the news of a version of a game stands; "" when it is not told of."""
+        rows, _total = self.news(slug, 0, 10**6)
+        at = next((i for i, x in enumerate(rows) if x.get("number") == version), None)
+        if at is None:
+            return ""
+        page = at // NEWS_PAGE + 1
+        return f"/jocuri/{slug}/noutati/" + (f"?page={page}" if page > 1 else "") + f"#{rows[at]['anchor']}"
 
     # --- the talk ----------------------------------------------------------------------------
 

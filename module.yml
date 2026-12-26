@@ -38,7 +38,7 @@ deps:
   nest:
     hub: ">=0.1,<1"
     chat: ">=0.4,<1"
-    forum: ">=0.11.5,<1"
+    forum: ">=0.12,<1"
     vouch: ">=0.1,<1"
     auth: ">=0.12.6,<1"
     admin: ">=0.8.2,<1"
@@ -50,6 +50,7 @@ deps:
     media: ">=0.1,<1"
     notifications: ">=0.1,<1"
     releases: ">=0.1,<1"
+    track: ">=0.1,<1"
     base: ">=0.2,<1"
     db: ">=0.2,<1"
     db-sqlite: ">=0.1,<1"
@@ -62,6 +63,10 @@ modules:
   # the site's own pages: the home page, the games, one's own page (before content, which keeps /)
   - name: playhub-site
     route: /
+  # what does not work in a game, told from the game (/jocuri/<game>/probleme/): read from its worlds (games.yml, issues)
+  - name: playhub-issues
+    route: /
+  - name: track           # the steps of a problem, and those who have it too
   - name: hub
     route: /discutii
     config:

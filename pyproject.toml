@@ -9,7 +9,7 @@ dependencies = [
     "nest-core>=0.5.4,<1",  # the host
     "nest-hub>=0.1,<1",
     "nest-chat>=0.4,<1",
-    "nest-forum>=0.11.5,<1",
+    "nest-forum>=0.12,<1",
     "nest-vouch>=0.1,<1",
     "nest-auth>=0.12.6,<1",
     "nest-admin>=0.8.2,<1",
@@ -21,6 +21,7 @@ dependencies = [
     "nest-media>=0.1,<1",
     "nest-notifications>=0.1,<1",
     "nest-releases>=0.1,<1",
+    "nest-track>=0.1,<1",
     "nest-theme-base>=0.2,<1",
     "nest-db>=0.2,<1",
     "nest-db-sqlite>=0.1,<1",
@@ -63,6 +64,7 @@ nest-seo = { path = "../nest/modules/seo", editable = true }
 nest-storage = { path = "../nest/interfaces/storage", editable = true }
 nest-storage-local = { path = "../nest/providers/storage-local", editable = true }
 nest-theme-base = { path = "../nest/themes/base", editable = true }
+nest-track = { path = "../nest/modules/track", editable = true }
 nest-translations = { path = "../nest/modules/translations", editable = true }
 nest-vouch = { path = "../nest/modules/vouch", editable = true }
 

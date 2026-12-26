@@ -5,6 +5,7 @@
   <p class="when">{% if n.version %}{{ n.version }}{% elif n.game != "playhub" %}{{ playhub.game(n.game).title if playhub.game(n.game) }}{% else %}{{ app.title }}{% endif %} · {{ x.day(n.day) }}</p>
   <h2 dir="auto">{% if n.url and not n.version %}<a href="{{ n.url }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</h2>
   {% for p in n.text %}<p class="said" dir="auto">{{ p }}</p>{% endfor %}
+  {% set mended = problems.fixed(n.game, n.number) if n.number is defined and problems is defined else [] %}{% if mended %}<h3>{{ _("What it mends") }}</h3><ul class="mended">{% for p in mended %}<li><a href="{{ p.href }}" dir="auto">{{ p.title }}</a></li>{% endfor %}</ul>{% endif %}
   {% if n.pictures %}<ul class="shots{% if n.pictures|length == 1 %} alone{% endif %}">{% for p in n.pictures %}
     <li><a href="{{ p.src }}"><img class="shot" src="{{ p.src if n.pictures|length == 1 else p.thumb }}" width="1600" height="900" alt="{{ p.caption or n.title }}"{% if not (first and loop.first) %} loading="lazy"{% endif %} decoding="async"></a>{% if p.caption %}<span dir="auto">{{ p.caption }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% if n.url %}<p class="more"><a href="{{ n.url }}">{{ _("Read more") }}</a></p>{% endif %}

@@ -12,6 +12,7 @@ games.yml                  the three games (texts, colours, worlds, portals) and
 guide.json                 the guide's pages, for the cards in the rooms (tools/guide.py writes it)
 modules/playhub-look/      the look: the frame, the band, the fonts, the pictures, the pages coming in
 modules/playhub-site/      who reads each place (levels.py), home, the games' zones, news, one's own page
+modules/playhub-issues/     what does not work in a game, told from the game: read from its worlds, shown to its players
 static/site.css            the rooms, the forum and the news in the site's look
 site/ro, site/en           the first texts (pages, news), put in place once, at the first start
 ```
@@ -37,6 +38,14 @@ group (`forum:`) and its portal (`releases`) in `module.yml`; a test says what i
 
 **The games' releases come by themselves** from their portals (`https://<portal>/releases.json`, Nest's `releases` module), with
 their pictures, kept here: a portal that is down takes nothing away. The team's own news stand in the same list by date.
+
+**The problems of a game** (`/jocuri/<game>/probleme/`) are told in the game, not here. A player writes one there and chooses to
+let the others see it, the game's team reads it and shows it, and this site asks each world for those every five minutes
+(`issues` in `games.yml`: a world of the game's `accounts`, and where its Nest `issues` module is). The question is signed with
+the key the two share for coming in, so no other key is needed; the world names this site in its `feed_to`. Nothing of who wrote
+one comes. The last good answer is kept while a world is away. One taken back there is hidden here with what was said under it,
+and its words are deleted. Members say that they have it too, follow it, answer; its steps are the game's alone. A moderator
+may hide one here. The version that mended it links to its news, and the news to what it mended.
 
 After the first start the texts, the news and the boards are the team's, in the admin panel (`/admin`): the files in
 `site/` are not read again, but for a page still marked as a draft that nobody has changed. **The house rules and the privacy page are drafts**, and say so at their top, until the

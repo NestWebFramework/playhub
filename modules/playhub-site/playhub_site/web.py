@@ -23,9 +23,9 @@ from nest import bound, render, toast, translator
 from nest.host import module_state
 
 from . import marks
+from .shown import NEWS_PAGE as NEWS
 
 router = APIRouter()
-NEWS = 10  # on a page
 HERE = ZoneInfo("Europe/Bucharest")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # (translated by the page)
 

@@ -19,7 +19,7 @@ PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", 
          "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
          "/intra/", "/cont/login"]  # fmt: skip
 MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/forum/voievodate-propuneri/",
-           "/forum/voievodate-probleme/"]  # fmt: skip
+           "/jocuri/voievodate/probleme/", "/forum/voievodate-caut-jucatori/"]  # fmt: skip
 
 
 def words(html):

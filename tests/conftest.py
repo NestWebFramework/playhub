@@ -68,7 +68,24 @@ def make(workspace, **environ):
 def seeded(app):
     """What a first start puts in place, done now (a running site does it apart from its pages)."""
     app.state.nest.module_state["playhub-site"]["first_start"]()
+    app.state.nest.module_state["playhub-issues"]["first_start"]()
     return app
+
+
+def problem(app, *rows, game="voievodate", site="voievodate-alfa"):
+    """What a game told of last, all of it: (its number there, a title, its text) for each. The pages of the ones not taken back."""
+    import json
+    import sys
+
+    host = app.state.nest.module_state["playhub-issues"]["reader"].host
+    reader = sys.modules[type(host.state["reader"]).__module__]
+    told = [{"id": n, "kind": "bug", "title": {"ro": title}, "text": body, "status": "new", "sent": "2026-12-20"} for n, title, body in rows]
+    reader.service.take(host, reader.Source(site, "/jalbe", game), reader.page(json.dumps({"format": 1, "issues": told}).encode()).ones)
+    with app.state.nest.bindings.get("nest.db").session() as s:
+        from sqlalchemy import text
+
+        found = s.execute(text("SELECT id FROM playhub_issues_problem WHERE source = :s AND NOT gone ORDER BY number"), {"s": site}).scalars()
+        return [f"/jocuri/{game}/probleme/{i}/" for i in found]
 
 
 @pytest.fixture(scope="module")
