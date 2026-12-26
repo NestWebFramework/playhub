@@ -142,6 +142,7 @@ def _erase(request: Request, db: Any, user_id: int) -> None:
     erase_messages(request, user_id)
     erase_posts(request, user_id)
     erase_proposals(request, user_id)  # (after the forum: what is left of their topics)
+    request.app.state.nest.gather("playhub.erase", user_id, strict=True)  # (the problems they have too)
     erase_letters(request, user_id)
     erase_words(db, user_id)
 
@@ -180,6 +181,8 @@ async def delete_account(
 
 def _remove(request: Request, db: Any, user_id: int) -> None:
     _erase(request, db, user_id)
-    request.app.state.nest.gather("account.forget", user_id)  # its marks, blocks and links to the games
+    # its votes, marks, blocks and links to the games; if a module fails the account stays, to be deleted again: nothing of it
+    # is left behind unseen
+    request.app.state.nest.gather("account.forget", user_id, strict=True)
     remove_account(db, user_id)
     erase_words(db, user_id)  # the name the log keeps of one who changed something

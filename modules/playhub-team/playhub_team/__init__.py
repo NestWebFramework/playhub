@@ -93,6 +93,7 @@ def setup(host: ModuleHost) -> None:
     host.answer("place.team", lambda place: people.beside(scope_of(levels().zone(str(place)))))
     host.answer("place.changed", people.changed)
     host.answer("account.forget", lambda user_id: people.forget(int(user_id)))
+    host.answer("account.export", lambda user_id: people.export(int(user_id)))
     host.answer("account.join", lambda ask: people.join(ask["s"], ask["old"], ask["new"]))
     host.answer("audit.acts", lambda _key=None: history.ACTS)
     host.answer("audit.names", numbered("playhub-team", {"content.entry": "News {n}"}))

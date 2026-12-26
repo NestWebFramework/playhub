@@ -205,6 +205,7 @@ GET /admin/seo/batch | POST /admin/seo/batch/preview | POST /admin/seo/batch/app
 GET+POST /admin/auth/{user_id:int} | POST /admin/auth/{user_id:int}/sign-out | GET /admin/auth/team | GET+POST /admin/auth/new
 POST /admin/auth/{user_id:int}/link | POST /admin/auth/{user_id:int}/staff | GET+POST /admin/auth/matrix | POST /admin/auth/{user_id:int}/grant
 POST /admin/auth/{user_id:int}/grant/{grant_id:int}/delete | GET /admin/auth/audit | POST /admin/auth/audit.csv
+POST /admin/auth/{user_id:int}/copy
 """
 
 # What is anybody's, or a member's with their own things: no role gives any of it (the first: one's own look back as it was). Who reads which place by these: test_zones.py;

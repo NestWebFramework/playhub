@@ -279,6 +279,19 @@ def again_said(db: Any, p: Problem, user_id: int | None = None) -> tuple[int, bo
     return len(ids), user_id in ids
 
 
+def erase(db: Any, user_id: int) -> None:
+    """All a member left is deleted: who has a problem too, and to whom one came back (what they said under it: the forum)."""
+    track.erase_support(db, KIND, user_id)
+    forget(db, user_id)
+
+
+def export(db: Any, user_id: int) -> dict[str, Any]:
+    """account.export: the problems they said came back (those they have too: track)."""
+    with db.session() as s:
+        rows = s.scalars(select(Again).where(Again.user_id == user_id).order_by(Again.at))
+        return {"came_back": [{"number": r.problem_id, "version": r.version, "at": f"{r.at:%Y-%m-%d}"} for r in rows]}
+
+
 def forget(db: Any, user_id: int) -> None:
     with db.session() as s, s.begin():
         s.execute(delete(Again).where(Again.user_id == user_id))

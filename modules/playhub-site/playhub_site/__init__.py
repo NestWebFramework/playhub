@@ -36,6 +36,7 @@ def setup(host: ModuleHost) -> None:
     # the games one chose to show beside one's name
     host.answer("people.marks", lambda ids: marks.beside(db, levels, ids))
     host.answer("account.forget", lambda user_id: marks.forget(db, int(user_id)))
+    host.answer("account.export", lambda user_id: {"games_shown": sorted(marks.chosen(db, [int(user_id)]).get(int(user_id), ()))})
     host.answer("account.join", lambda ask: marks.join(ask["s"], ask["old"]))
 
     @host.background
