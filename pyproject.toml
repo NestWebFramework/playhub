@@ -1,0 +1,84 @@
+[project]
+name = "playhub"
+version = "0.1.0"
+description = "PlayHub, the players' meeting place of Voievodate, Principate and Republici, an application on Nest."
+requires-python = ">=3.12"
+license = "LicenseRef-Proprietary"
+dependencies = [
+    # the versions module.yml's deps give, by ecosystem
+    "nest-core>=0.5.4,<1",  # the host
+    "nest-hub>=0.1,<1",
+    "nest-chat>=0.4,<1",
+    "nest-forum>=0.11.5,<1",
+    "nest-vouch>=0.1,<1",
+    "nest-auth>=0.12.6,<1",
+    "nest-admin>=0.8.2,<1",
+    "nest-agent>=0.2,<1",
+    "nest-pwa>=0.2.1,<1",
+    "nest-seo>=0.2,<1",
+    "nest-content>=0.3.3,<1",
+    "nest-translations>=0.2,<1",
+    "nest-media>=0.1,<1",
+    "nest-notifications>=0.1,<1",
+    "nest-theme-base>=0.2,<1",
+    "nest-db>=0.2,<1",
+    "nest-db-sqlite>=0.1,<1",
+    "nest-search>=0.1,<1",
+    "nest-search-sqlite>=0.1,<1",
+    "nest-storage>=0.1,<1",
+    "nest-storage-local>=0.1,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false  # an application folder, which Nest runs; not a package of its own
+
+# Nest, checked out beside this repository: its core and its modules.
+[tool.uv.sources]
+nest-admin = { path = "../nest/modules/admin", editable = true }
+nest-agent = { path = "../nest/modules/agent", editable = true }
+nest-auth = { path = "../nest/modules/auth", editable = true }
+nest-chat = { path = "../nest/modules/chat", editable = true }
+nest-content = { path = "../nest/modules/content", editable = true }
+nest-core = { path = "../nest/packages/nest-core", editable = true }
+nest-db = { path = "../nest/interfaces/db", editable = true }
+nest-db-sqlite = { path = "../nest/providers/db-sqlite", editable = true }
+nest-forum = { path = "../nest/modules/forum", editable = true }
+nest-htmx = { path = "../nest/modules/htmx", editable = true }
+nest-hub = { path = "../nest/modules/hub", editable = true }
+nest-media = { path = "../nest/modules/media", editable = true }
+nest-notifications = { path = "../nest/modules/notifications", editable = true }
+nest-pwa = { path = "../nest/modules/pwa", editable = true }
+nest-search = { path = "../nest/interfaces/search", editable = true }
+nest-search-sqlite = { path = "../nest/providers/search-sqlite", editable = true }
+nest-seo = { path = "../nest/modules/seo", editable = true }
+nest-storage = { path = "../nest/interfaces/storage", editable = true }
+nest-storage-local = { path = "../nest/providers/storage-local", editable = true }
+nest-theme-base = { path = "../nest/themes/base", editable = true }
+nest-translations = { path = "../nest/modules/translations", editable = true }
+nest-vouch = { path = "../nest/modules/vouch", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nest"]

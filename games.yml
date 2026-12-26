@@ -1,0 +1,55 @@
+# The three games, as the home page and their own pages tell them, in their order.
+# A text is a string, or one for each language.
+#   slug     its address (/jocuri/<slug>/), its colour (is-<slug> in the look), its picture's name
+#   picture  whether static/pictures/ of the look has one; else a plain field in its colour
+#   world    the world one may play in: its name, where Play leads, its public status (asked by the server, once a minute)
+#   guide    where its guide is; its addresses in the rooms show as cards (guide.json)
+games:
+  - slug: voievodate
+    title: Voievodate
+    years: 1400–1600
+    short: {ro: "Un sat, o casă, un meșteșug și o țară de apărat.", en: "A village, a house, a trade and a country to defend."}
+    text:
+      ro:
+        - "Trăiești viața unui om dintr-un sat sau dintr-un târg din Ardeal, Țara Românească ori Moldova: îți ridici casa, înveți un meșteșug, îți întemeiezi o familie, ai un cuvânt de spus în obște."
+        - "Lumea merge înainte și când nu ești în joc. Povestea ei o scriu jucătorii: cele trei țări pot ajunge împreună sau nu, până în anul 1600."
+      en:
+        - "You live the life of someone in a village or a town of Transylvania, Wallachia or Moldavia: you raise your house, learn a trade, start a family, have your say in the community."
+        - "The world goes on while you are away. Its story is written by the players: the three countries may come together or not, by the year 1600."
+    picture: true
+    world: {name: Alfa, play: "https://alfa.voievodate.ro/joc/", status: "https://alfa.voievodate.ro/joc/status.json"}
+    guide: "https://alfa.voievodate.ro/ghid/"
+    site: "https://voievodate.ro/"
+    room: voievodate
+  - slug: principate
+    title: Principate
+    years: 1600–1918
+    short: {ro: "De la domnii pământene la Unire.", en: "From the native princes to the Union."}
+    text:
+      ro:
+        - "Al doilea joc al poveștii: după 1600, prin reforme, căi ferate și războaie, până la Marea Unire."
+        - "Este în lucru și nu se poate juca încă. Ce ți-ar plăcea să găsești în el poți spune la Propuneri."
+      en:
+        - "The second game of the story: after 1600, through reforms, railways and wars, to the Great Union."
+        - "It is in the works and cannot be played yet. What you would like to find in it, you can say under Proposals."
+    picture: true
+    room: principate-si-republici
+  - slug: republici
+    title: Republici
+    years: 1918–1990
+    short: {ro: "Orașe, fabrici și partide.", en: "Cities, factories and parties."}
+    text:
+      ro:
+        - "Al treilea joc al poveștii: orașele, fabricile și partidele secolului trecut, din 1918 până în 1990."
+        - "Este în lucru și nu se poate juca încă. Ce ți-ar plăcea să găsești în el poți spune la Propuneri."
+      en:
+        - "The third game of the story: the cities, factories and parties of the last century, from 1918 to 1990."
+        - "It is in the works and cannot be played yet. What you would like to find in it, you can say under Proposals."
+    picture: false
+    room: principate-si-republici
+
+# The forum's boards, made at the first start (then the forum's own, in the admin panel).
+boards:
+  - {slug: propuneri, title: Propuneri, about: "Ce ai vrea să fie în jocuri sau pe PlayHub."}
+  - {slug: ghiduri-si-povesti, title: Ghiduri și povești, about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
+  - {slug: caut-jucatori, title: Caut jucători, about: "Vecini, tovarăși de drum, oameni pentru un sat."}

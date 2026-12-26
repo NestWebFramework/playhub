@@ -1,0 +1,161 @@
+#
+# playhub — PlayHub, the players' meeting place of three games (Voievodate, Principate, Republici), at
+# playhub.ro: rooms to talk in (hub, over the chat), a forum, a page for each game, the news. Text only.
+#
+# Nobody registers here: a player comes in with the account they have in a game's world, which says "one of
+# ours" and nothing else (vouch). The team signs in at /cont/login, linked from nowhere.
+#
+module:
+  name: playhub
+  id: ro.playhub.site
+  type: application
+  title: PlayHub
+  version: 0.1.0
+  description: "Locul de întâlnire al jucătorilor de Voievodate, Principate și Republici."
+  license: Proprietary
+  created: "2026-12-26"
+
+application:
+  type: site
+  title: PlayHub
+  port: 8540
+  theme: playhub-look
+  languages: [ro, en]
+  admin_languages: [ro, en]
+  browser_language: false
+  language_urls: prefix
+  timezone: Europe/Bucharest
+
+styles: [site.css]  # the modules' own pages in the site's look, loaded last
+
+locales:
+  - {locale: ro, file: locales/ro.json}
+  - {locale: en, file: locales/en.json}
+
+# What it needs of Nest, by ecosystem, each with the versions it works with; pyproject.toml
+# asks for the same (tests/test_contract.py keeps them in step).
+deps:
+  nest:
+    hub: ">=0.1,<1"
+    chat: ">=0.4,<1"
+    forum: ">=0.11.5,<1"
+    vouch: ">=0.1,<1"
+    auth: ">=0.12.6,<1"
+    admin: ">=0.8.2,<1"
+    agent: ">=0.2,<1"
+    pwa: ">=0.2.1,<1"
+    seo: ">=0.2,<1"
+    content: ">=0.3.3,<1"
+    translations: ">=0.2,<1"
+    media: ">=0.1,<1"
+    notifications: ">=0.1,<1"
+    base: ">=0.2,<1"
+    db: ">=0.2,<1"
+    db-sqlite: ">=0.1,<1"
+    search: ">=0.1,<1"
+    search-sqlite: ">=0.1,<1"
+    storage: ">=0.1,<1"
+    storage-local: ">=0.1,<1"
+
+modules:
+  # the site's own pages: the home page, the games, one's own page (before content, which keeps /)
+  - name: playhub-site
+    route: /
+  - name: hub
+    route: /discutii
+    config:
+      keep_days: 90
+      sign_in: "/intra/?next=/discutii/"
+  - name: chat            # what is said in the rooms; its pages are the hub's
+    config:
+      timezone: Europe/Bucharest
+  - name: forum
+    route: /forum
+    config:
+      public_names: account
+      staff_mark: true
+      pictures: false     # text only
+      avatars: false
+  # coming in with a game's account. A world is open once its key is in the environment
+  # (NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=...", the same as the world's own)
+  - name: vouch
+    route: /intra
+    config:
+      slug: playhub
+      vouch_from: |
+        voievodate-alfa | Voievodate | https://alfa.voievodate.ro/playhub/ask | on | the Alfa world
+        principate | Principate | https://principate.ro/playhub/ask | off | in the works
+        republici | Republici | https://republici.ro/playhub/ask | off | in the works
+  - name: content         # the news, the house rules, the privacy page: edited in the admin panel
+    core: true
+    route: /
+  - name: translations    # their English, beside the Romanian
+  - name: media
+    core: true
+    route: /media
+  - name: pwa
+    config:
+      name: PlayHub
+      short_name: PlayHub
+      categories: games, social
+      background_color: "#f3f7f9"
+      install_button: false  # from the browser's menu; nothing floats over the rooms
+  # push (a word on the phone when one is answered) is for later: the forum takes it as soon as the module is here
+  - name: notifications
+  - name: seo
+    config:
+      site_url: https://playhub.ro
+      description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri de text din istoria noastră. Discuții, forum, noutăți."
+      keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
+      robots_closed: "/eu, /intra"
+  - name: agent           # the keeper's window on it
+    route: /_agent
+  - name: admin
+    core: true
+    route: /admin
+  - name: auth
+    core: true
+    route: /cont
+    config:
+      allow_registration: false
+      first_account_admin: "no"  # nest auth create-user makes it
+      sign_in: /intra/
+      unique_names: true
+      reserved_names: "admin, moderator, echipa, playhub, voievodate, principate, republici"
+
+content_types:
+  noutate:
+    title: Noutăți
+    path: "/noutati/{slug}/"
+    fields:
+      joc: {type: select, label: Jocul, choices: [voievodate, principate, republici]}
+      adresa: {type: url, label: "Unde duce (altfel, la pagina ei)"}
+  pagina:
+    title: Pagini
+    path: "/{slug}/"
+    hierarchical: true  # pages: no news of them
+
+# The rooms, in their order. A slug is the room's address and its messages' key: never changed.
+hub:
+  spaces:
+    - title: PlayHub
+      rooms:
+        - {slug: anunturi, title: {ro: Anunțuri, en: Announcements}, about: {ro: "Vești de la echipă.", en: "Word from the team."}, colour: playhub, write: staff, read: everyone}
+        - {slug: taverna, title: {ro: Taverna, en: The tavern}, about: {ro: "Vorbă despre orice, cu bun-simț.", en: "Talk about anything, with good sense."}, colour: playhub}
+        - {slug: ajutor, title: {ro: Ajutor, en: Help}, about: {ro: "Întreabă orice despre jocuri sau despre PlayHub.", en: "Ask anything about the games or PlayHub."}, colour: playhub}
+    - title: {ro: Jocuri, en: Games}
+      rooms:
+        - {slug: voievodate, title: Voievodate, about: {ro: "Despre viața din lumile jocului.", en: "About life in the game's worlds."}, colour: voievodate}
+        - {slug: principate-si-republici, title: {ro: Principate și Republici, en: Principate and Republici}, about: {ro: "Cele două jocuri în lucru: păreri și întrebări.", en: "The two games in the works: thoughts and questions."}, colour: principate}
+
+bind:
+  nest.db:
+    providers: [db-sqlite]
+  nest.search:
+    providers: [search-sqlite]
+  nest.storage:
+    providers: [storage-local]
+
+deploy:
+  port: 8540
+  service: playhub
