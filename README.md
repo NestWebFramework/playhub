@@ -111,7 +111,9 @@ private messages.
   to set it anew by the owner, on their page in *Echipa*: that signs them out everywhere first. (Whoever holds the lost device and the game's
   account on it may come in again: such a one is taken out of the team until they have their game account back.)
 - **The owner** signs in at `/cont/login`, linked from nowhere, with an account made by `nest auth create-user`: its password is the step
-  itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`.
+  itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`. Signed in so, they link their
+  account of a game (`/intra/linked`), and it is one account from then on: come in from the game they are a member like any, and the panel opens
+  with that password or passkey.
 - **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game.
 - **What the team did** is in Nest's audit log, which nothing deletes from; *Istoric* shows each as much of it as they may read.
 

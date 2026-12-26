@@ -11,8 +11,9 @@ import nest_admin.settings
 import nest_auth.web
 import nest_contact.web
 import pytest
-from conftest import PANEL_PASSWORD, Browser, make, problem, seeded
+from conftest import PANEL_PASSWORD, PASSWORD, Browser, make, problem, seeded
 from nest_auth import entrust, let_enrol
+from nest_auth.sessions import create_user
 from nest_chat import service as chat
 from nest_contact.models import Message
 from nest_forum import community, moderation, talk
@@ -20,6 +21,7 @@ from nest_forum import service as forum
 from nest_messages import pairs
 from nest_messages.models import Conversation, Shown
 from nest_proposals import service as proposals
+from nest_vouch import service as vouch
 from sqlalchemy import func, select
 from test_team import BUSY, words
 
@@ -38,8 +40,11 @@ PEOPLE = {
     **{f"redactor la {z}": {("redactor", z)} for z in ZONES},
     "moderator la voievodate, redactor la principate": {("moderator", "voievodate"), ("redactor", "principate")},
     "ingrijitor, panoul nedeschis": set(),  # a role, but not the panel's own step on this device: a member's rights
+    "proprietar, venit din joc": set(),  # the owner's account, come in by the game alone: the same
 }
 ASLEEP = "ingrijitor, panoul nedeschis"
+FROM_A_GAME = "proprietar, venit din joc"
+SHUT = (ASLEEP, FROM_A_GAME)
 IN_AUTH = {"ingrijitor": "keeper", "ingrijitor-joc": "keeper", "moderator": "moderator", "redactor": "editor"}
 
 # --- what each role may ------------------------------------------------------------------------------------------------
@@ -286,6 +291,11 @@ class World:
             return Browser(self.app)
         if key == "proprietar":
             return Browser(self.app).team(name="Paznicul")
+        if key == FROM_A_GAME:
+            letter = next(self.letters)
+            number = create_user(self.db, "alta@example.ro", PASSWORD, name="Stapanul", roles=("admin",))
+            vouch.link(self.db, "voievodate-alfa", letter * 43, getattr(number, "id", number))
+            return Browser(self.app).player(letter, "Stapanul")
         b = self.member(f"Omul {n}")
         if key == ASLEEP:
             held = {("ingrijitor", ALL)}
@@ -431,7 +441,7 @@ def refused(key, r, road=None, panel=False):
         return r.status_code == 403
     if key == "vizitator":  # to nobody known: come in first
         return r.status_code in (401, 404) or (r.status_code == 303 and away.startswith(("/cont/login", "/intra/")))
-    if key == ASLEEP and panel:  # their role is theirs, on this device the panel is shut
+    if key in SHUT and panel:  # their role is theirs, on this device the panel is shut
         return r.status_code == 401 or (r.status_code == 303 and away.startswith("/cont/panel?"))
     return r.status_code == (403 if road is not None and road.seen else 404)
 
@@ -460,7 +470,7 @@ def test_each_road_opens_to_those_it_is_for_and_to_nobody_else(world, road):
         for key, held in sorted(PEOPLE.items(), key=lambda x: allowed(x[1], road, zone)):  # those refused first: they change nothing
             method, path, form = world.ask(road, zone)
             r, may = asked(world.who[key], method, path, form), allowed(held, road, zone)
-            if key == ASLEEP and road.line == "GET /cont/panel":
+            if key in SHUT and road.line == "GET /cont/panel":
                 may = True  # there they open it
             if not (opened(r) if may else refused(key, r, road, path.startswith("/admin"))):
                 wrong.append(f"{key}, {zone or 'oriunde'}: {'allowed' if may else 'refused'} was expected, {r.status_code} {r.headers.get('location', '')} came")

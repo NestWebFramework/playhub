@@ -6,7 +6,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from conftest import KEY, Browser, problem
+from conftest import KEY, PASSWORD, Browser, problem
 from nest_vouch import notes
 from test_access import World
 
@@ -57,3 +57,20 @@ def test_the_owners_name_is_nobody_elses(world):
     for name in ("Voievodul", "voievodul"):
         assert b.post("/intra/name", name=name).status_code == 400
     assert b.post("/intra/name", name="Vodă").status_code == 303
+
+
+def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
+    """Linked once, with the panel open: from then on the game leads into this account, its rights asleep until the panel's step."""
+    o = Browser(world.app).team(email="una@example.ro", name="Miraur")
+    page = o.get("/eu").text
+    assert "/intra/linked" in page and "Leagă-ți contul dintr-un joc" in page and "Șterge contul meu" not in page
+    state = parse_qs(urlsplit(o.get("/intra/start/voievodate-alfa", 303).headers["location"]).query)["state"][0]
+    note = notes.make(KEY, iss="voievodate-alfa", aud="playhub", sub="M" * 43, state=state)
+    assert o.get(f"/intra/back?t={note}", 303).headers["location"] == "/intra/link"
+    assert o.post("/intra/link", answer="yes").status_code == 303
+    assert "Leagă-ți contul dintr-un joc" not in o.get("/eu").text
+    there = Browser(world.app).player("M", "alt nume")  # (it has its name: none is asked)
+    assert there.me() == o.me() and "Miraur" in there.get("/").text
+    assert there.get("/admin/", 303).headers["location"].startswith("/cont/panel?")
+    assert there.post("/discutii/taverna", body="Din joc").status_code in (200, 303)
+    assert there.post("/cont/panel", password=PASSWORD).status_code == 303 and there.get("/admin/")
