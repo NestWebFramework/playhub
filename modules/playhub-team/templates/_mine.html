@@ -1,0 +1,9 @@
+{#- On a helper's own page: their roles, the way into the panel, and out of the team. -#}
+{% set chips = team.mine() if team is defined else [] %}{% if chips %}{% import "playhub-team/_bits.html" as b with context %}
+<h2 id="echipa">{{ _("You are in the team") }}</h2>
+<p class="chips">{% for c in chips %}{{ b.chip(c) }}{% endfor %}</p>
+<p class="acts"><a class="button" href="{{ team.panel }}">{{ _("The team's panel") }}</a></p>
+<details><summary>{{ _("Leave the team") }}</summary>
+  <form method="post" action="/eu/echipa/iesire">{{ csrf_field }}<p>{{ _("Your roles end now, on every device. You stay a member of PlayHub, with all you wrote.") }}</p>
+    <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
+    <p class="acts"><button class="secondary">{{ _("Leave the team") }}</button></p></form></details>{% endif %}

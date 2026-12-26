@@ -12,6 +12,7 @@ games.yml                  the three games (texts, colours, worlds, portals) and
 guide.json                 the guide's pages, for the cards in the rooms (tools/guide.py writes it)
 modules/playhub-look/      the look: the frame, the band, the fonts, the pictures, the pages coming in
 modules/playhub-site/      who reads each place (levels.py), home, the games' zones, news, one's own page
+modules/playhub-team/      the team: the roles, calling somebody, the reports, people stopped, news, the history (its pages in the panel)
 static/site.css            the rooms, the forum and the news in the site's look
 site/ro, site/en           the first texts (pages, news), put in place once, at the first start
 ```
@@ -46,11 +47,11 @@ take `"pagina"` out of the workspace's `playhub-site.json` and start again. The 
 PlayHub, is a setting (`responsible` in `module.yml`, or the server's `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE`); left empty, the page does not
 say it, and the panel's first page and the log remind of it.
 
-**Scrie-ne** (`/scrie-ne/`) is Nest's contact form, for a visitor, a member, and one kept from writing. What it is about says who
-reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's own team too; *Datele mele*, the
-administrators alone. No page shows an address, and none is in this repository: they are in the server's environment
-([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member is asked whether to send their name; what they send with it goes with all they wrote.
-Messages stay 180 days (`keep_days`).
+**Scrie-ne** (`/scrie-ne/`) is Nest's contact form, for a visitor, a member, and one kept from writing. What it is about says
+who reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's own team too, once a
+role is given `contact.manage` (none is: the letters are the owner's); *Datele mele*, the administrators alone. No page shows an
+address, and none is in this repository: they are in the server's environment ([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member
+is asked whether to send their name; what they send with it goes with all they wrote. Messages stay 180 days (`keep_days`).
 
 **A world to come in from** is a line of `vouch_from` in `module.yml`, `on`, and its key in the environment, the same as
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short
@@ -59,9 +60,24 @@ name there is the one here, and it answers to `https://playhub.ro/intra/back`.
 **One name for several games:** who comes in with a second game finds *Am deja un nume aici* on the page of the name: they
 show the name they have by coming in with the first, and after a question both games open the one account.
 
-**The team** signs in at `/cont/login`, linked from nowhere; accounts are made with `nest auth create-user`. Whoever may
-moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
-`game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
+**The team.** Five roles: the owner (Nest's administrator), *Îngrijitor PlayHub*, *Îngrijitor de joc*, *Moderator*, *Redactor*. A role
+is held in a part of the site (`game:<slug>`, `zone:common`; PlayHub's keeper everywhere), and one person may hold several. What each may
+do is written once, in the `auth` lines of `module.yml`; the panel's *Ce poate fiecare* reads it from there, and `tests/test_team.py` keeps
+it as it was approved. A moderator stops somebody for a week at most, on every road and by repeating it too; nobody hides or stops one of a
+higher role, nor sees a report about themselves; no role but the owner's gives roles, closes accounts or changes settings; none reads
+private messages.
+
+- **Calling somebody:** *Echipa → Numește un om*, by the exact name of a member who already came in with their game. The invitation waits on
+  their own page and in their notices, seven days (`invite_days`), and is used once. A role is changed, or taken away at once, in the same
+  place; everybody can leave the team from their own page.
+- **The panel opens apart.** Being signed in with a game's account gives no right of the team, on any road: rooms, forum, the panel, the live
+  pages. Each device takes a step of its own: a passkey (fingerprint, face, PIN: Nest's `keys` module, `panel_only`), or, where it has none,
+  a password kept for the panel alone, which signs nobody in. It holds twelve hours (`panel_hours`). Somebody who lost the device is let
+  to set it anew by the owner, on their page in *Echipa*.
+- **The owner** signs in at `/cont/login`, linked from nowhere, with an account made by `nest auth create-user`: its password is the step
+  itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`.
+- **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game.
+- **What the team did** is in Nest's audit log, which nothing deletes from; *Istoric* shows each as much of it as they may read.
 
 **Later:** private messages (a place is kept for them on one's own page); push notifications (the `push` module; the forum takes it as it is).
 

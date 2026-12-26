@@ -7,11 +7,12 @@ license = "LicenseRef-Proprietary"
 dependencies = [
     # the versions module.yml's deps give, by ecosystem
     "nest-core>=0.5.4,<1",  # the host
-    "nest-hub>=0.1,<1",
-    "nest-chat>=0.4,<1",
-    "nest-forum>=0.11.5,<1",
+    "nest-hub>=0.2,<1",
+    "nest-chat>=0.5,<1",
+    "nest-forum>=0.12,<1",
     "nest-vouch>=0.1,<1",
-    "nest-auth>=0.12.6,<1",
+    "nest-auth>=0.13,<1",
+    "nest-keys>=0.8,<1",
     "nest-admin>=0.8.2,<1",
     "nest-agent>=0.2,<1",
     "nest-pwa>=0.2.1,<1",
@@ -55,6 +56,7 @@ nest-db-sqlite = { path = "../nest/providers/db-sqlite", editable = true }
 nest-forum = { path = "../nest/modules/forum", editable = true }
 nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }
+nest-keys = { path = "../nest/modules/keys", editable = true }
 nest-media = { path = "../nest/modules/media", editable = true }
 nest-notifications = { path = "../nest/modules/notifications", editable = true }
 nest-pwa = { path = "../nest/modules/pwa", editable = true }

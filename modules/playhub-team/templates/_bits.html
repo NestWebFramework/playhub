@@ -1,0 +1,9 @@
+{#- The team's pieces: a role as a chip in its zone's colour, a zone's tag, a moment, what a role may and may not do. -#}
+{% import "playhub/rows.html" as x with context %}
+{% macro zone(slug) %}{% if slug == "comun" %}{{ _("The common zone") }}{% else %}{{ team.game(slug) or slug }}{% endif %}{% endmacro %}
+{% macro chip(c) %}<span class="chip is-{{ c.zone if c.zone and c.zone != 'comun' else 'playhub' }}">{{ _(c.name) }}{% if c.zone %}, {{ zone(c.zone) }}{% endif %}</span>{% endmacro %}
+{% macro tag(slug) %}<span class="tag is-{{ slug or 'playhub' }}">{{ zone(slug or "comun") }}</span>{% endmacro %}
+{% macro day(at) %}{{ x.day(at) }}{% endmacro %}
+{% macro when(at) %}{{ x.day(at) }}, {{ at | clock }}{% endmacro %}
+{% macro can(role, whom="") %}<ul class="can">{% for w in team.can(role) %}<li>{{ _(whom ~ w) }}</li>{% endfor %}{% for w in role.cannot %}<li class="no">{{ _(whom ~ w) }}</li>{% endfor %}</ul>{% endmacro %}
+{% macro lasts(h) %}{% if h == 24 %}{{ _("One day") }}{% elif h == 72 %}{{ _("Three days") }}{% elif h == 168 %}{{ _("One week") }}{% elif h == 720 %}{{ _("One month") }}{% else %}{{ ngettext("{n} hour", "{n} hours", h) }}{% endif %}{% endmacro %}

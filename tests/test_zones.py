@@ -6,7 +6,6 @@ import re
 
 import pytest
 from conftest import KEY, Browser, make, seeded
-from nest_auth.permissions import grant
 from nest_chat import service as chat
 from nest_forum import service as forum
 from nest_vouch import service as vouch
@@ -72,9 +71,7 @@ def two(tmp_path_factory):
 
 
 def raise_up(b, game, role="moderator"):
-    me = b.me()
-    grant(b.db, me, role, f"game:{game}")
-    b.nest.module_state["auth"]["matrix"].forget(me)
+    b.helps(role, f"game:{game}")
 
 
 @pytest.mark.parametrize("who", SEES)

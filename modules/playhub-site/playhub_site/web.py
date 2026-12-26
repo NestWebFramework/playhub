@@ -89,8 +89,13 @@ def held(db: Any, levels: Any, user_id: int) -> list[tuple[str, datetime]]:
 
 
 def _own(user: CurrentUser) -> bool:
-    """Whether the account is a player's: the team's are looked after in the admin panel."""
-    return not user.staff and not user.roles
+    """Whether the account is a player's (a helper's too): the owner's is looked after in the admin panel."""
+    return not user.staff and "admin" not in user.roles
+
+
+def _helps(user: CurrentUser) -> bool:
+    """Whether they have a role in the team: it is left first, before the account goes."""
+    return bool(user.roles or user.scoped)
 
 
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:
@@ -99,7 +104,7 @@ def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: 
         {"game": levels.games[zone]["title"] if zone else "", "until": until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M")}
         for zone, until in sorted(held(db, levels, user.id), key=lambda x: x[1])
     ]
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), stops=stops, error=error)
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), helps=_helps(user), stops=stops, error=error)
     page.headers["Cache-Control"] = "no-store"
     return page
 
@@ -146,6 +151,8 @@ async def delete_account(
         raise HTTPException(403)
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
+    if _helps(user):
+        return await run_in_threadpool(_me, request, db, user, 409)
     if await run_in_threadpool(held, db, module_state(request, "playhub-site")["levels"], user.id):
         return await run_in_threadpool(_me, request, db, user, 409)
     await run_in_threadpool(_remove, request, db, user.id)

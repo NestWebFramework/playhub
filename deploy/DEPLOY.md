@@ -79,7 +79,12 @@ The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Three things 
 sudo docker exec -it nest-playhub nest auth create-user /src/app <email> --name "<name>" --role admin
 ```
 
-Sign in at https://playhub.ro/cont/login. The panel's first page says what is still to be set.
+Sign in at https://playhub.ro/cont/login. The panel's first page says what is still to be set. This is the owner's account, and the
+only one made here: the others come in with their game's account, and are called into the team from the panel (*Echipa*).
+
+The panel asks for a step of its own on each device, a passkey or a password. A passkey belongs to the
+site's address and needs `https`: moved to another domain, each is set again. An owner who can no longer sign in sets a new password with
+`nest auth set-password` in the container.
 
 ## 6. The keeper's window (optional)
 

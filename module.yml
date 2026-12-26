@@ -23,6 +23,24 @@ application:
   languages: [ro, en]
   admin_languages: [ro, en]
   browser_language: false
+  admin_frame: site  # the team's panel is in PlayHub's own look
+  # The panel's menu: each finds what they may do (a link hides, the page itself asks). "Numai tu" is the owner's, with the
+  # pages of the modules nobody else needs; what is named with panel.settings is not shown to PlayHub's keeper either.
+  admin_menu:
+    - links:
+        - {title: Reports, pages: [playhub-team/], permission: chat.moderate, phone: 1}
+        - {title: Kept from writing, pages: [playhub-team/opriti], permission: chat.moderate, phone: 2}
+        - {title: News, pages: [playhub-team/noutati], permission: team.news, phone: 3}
+        - {title: Letters, pages: [contact/], permission: contact.manage}
+        - {title: History, pages: [{path: playhub-team/istoric, title: History}, {path: auth/audit, title: The whole log, permission: audit.view}], permission: team.panel}
+    - group: owner
+      links:
+        - {title: The team, pages: [playhub-team/echipa], permission: team.roles}
+        - {title: What each may do, pages: [{path: playhub-team/drepturi, title: What each may do}, {path: auth/matrix, title: Change the rights}], permission: team.roles}
+        - {title: Accounts, pages: [auth/, auth/team], permission: auth.accounts}
+        - {title: Pages and texts, pages: [content/, translations/, media/, seo/], permission: panel.settings}
+        - {title: Rooms and boards, pages: [forum/, releases/], permission: panel.settings}
+        - {title: Settings, pages: [settings, modules, languages, themes, vouch/, agent/], permission: panel.settings}
   language_urls: prefix
   timezone: Europe/Bucharest
 
@@ -36,11 +54,12 @@ locales:
 # asks for the same (tests/test_contract.py keeps them in step).
 deps:
   nest:
-    hub: ">=0.1,<1"
-    chat: ">=0.4,<1"
-    forum: ">=0.11.5,<1"
+    hub: ">=0.2,<1"
+    chat: ">=0.5,<1"
+    forum: ">=0.12,<1"
     vouch: ">=0.1,<1"
-    auth: ">=0.12.6,<1"
+    auth: ">=0.13,<1"
+    keys: ">=0.8,<1"
     admin: ">=0.8.2,<1"
     agent: ">=0.2,<1"
     pwa: ">=0.2.1,<1"
@@ -65,6 +84,9 @@ modules:
     route: /
     config:
       responsible: Echipa PlayHub  # who answers for the site, at the end of the privacy page
+  # the team: its people, their roles and invitations, one page for the reports, the people kept from writing, its news
+  - name: playhub-team
+    route: /
   - name: hub
     route: /discutii
     config:
@@ -73,9 +95,11 @@ modules:
   - name: chat            # what is said in the rooms; its pages are the hub's
     config:
       timezone: Europe/Bucharest
+      mute_hours: "24,72,168,720"  # a moderator is offered those up to auth's stop_most_days
   - name: forum
     route: /forum
     config:
+      mute_hours: "24,72,168,720"
       public_names: account
       staff_mark: true
       pictures: false     # text only
@@ -131,7 +155,12 @@ modules:
       site_url: https://playhub.ro
       description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri din istoria noastră. Discuții, forum, noutăți."
       keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
-      robots_closed: "/eu, /intra"
+      robots_closed: "/eu, /intra, /chei"
+  # the passkeys (fingerprint, face, PIN) that open the team's panel; nothing else of the module is on
+  - name: keys
+    route: /chei
+    config:
+      panel_only: true
   - name: agent           # the keeper's window on it
     route: /_agent
   - name: admin
@@ -141,6 +170,23 @@ modules:
     core: true
     route: /cont
     config:
+      # The roles. Îngrijitor (keeper) is held everywhere or in one game (game:<game>), Moderator and Redactor (editor) in the
+      # common zone (zone:common) or in a game; the owner is the administrator. Who is given one, and what each may do in
+      # words: the module playhub-team (its page "Ce poate fiecare" reads the rights from here). A keeper has the editor's
+      # rights one by one, not the role: Nest opens the search engines' and the translations' pages to that role.
+      implies: "keeper: moderator"
+      grants: "keeper: auth.stop_longer hub.announce team.news team.history"
+      revokes: "moderator: forum.boards hub.announce; editor: content.edit hub.team"
+      admin_only_permissions: "auth.accounts auth.matrix audit.view panel.settings content.edit forum.boards contact.private team.roles"
+      # a moderator hides nothing of somebody above, judges nothing about themselves, and stops nobody for more than a week,
+      # counted from the first of the stops that follow one another
+      judge_by_rank: true
+      stop_most_days: 7
+      # being signed in with a game's account does not open the panel, on any road: a step of its own does, on each device,
+      # by a passkey, or where the device has none by a password kept for the panel alone; for panel_hours
+      panel_step: true
+      panel_hours: 12
+      handoff_roles: admin
       allow_registration: false
       first_account_admin: "no"  # nest auth create-user makes it
       sign_in: /intra/

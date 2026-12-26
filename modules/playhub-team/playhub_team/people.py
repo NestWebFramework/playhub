@@ -1,0 +1,175 @@
+"""The people of the team: who they are, those called and not yet come, and what is told of them on the site."""
+
+from __future__ import annotations
+
+import time
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from nest_auth import held_by, told
+from nest_auth.models import Grant, User, utcnow
+from nest_auth.sessions import tidy_name
+from nest_vouch import service as vouch
+from sqlalchemy import delete, select
+
+from .models import Invite, Raised
+from .roles import COMMON, Held, parse, role_of
+
+KEPT = 20  # seconds what is asked on every page is remembered, in each process
+
+
+@dataclass(frozen=True)
+class Person:
+    id: int
+    name: str
+    held: frozenset[Held]
+    owner: bool
+    seen: datetime | None  # last in the panel
+
+
+class People:
+    def __init__(self, db: Any) -> None:
+        self._db = db
+        self._kept: dict[str, tuple[float, Any]] = {}
+
+    def changed(self, _user_id: Any = None) -> None:
+        self._kept.clear()
+
+    def _keep(self, key: str, read: Any) -> Any:
+        at, value = self._kept.get(key, (0.0, None))
+        if value is None or time.monotonic() - at > KEPT:
+            value = read()
+            self._kept[key] = (time.monotonic(), value)
+        return value
+
+    # --- who is in it --------------------------------------------------------------------------
+
+    def all(self) -> list[Person]:
+        """Everybody with a role: the owner first, the others by name."""
+        with self._db.session() as s:
+            granted: dict[int, set[Held]] = defaultdict(set)
+            for uid, role, scope in s.execute(select(Grant.user_id, Grant.role, Grant.scope)):
+                granted[uid].add((role, scope))
+            rows = s.scalars(select(User).where(User.active.is_(True), (User.roles != "") | User.id.in_(granted))).all()
+            out = []
+            for u in rows:
+                everywhere = {r for r in (u.roles or "").split(",") if r}
+                held = frozenset(h for h in {(r, "") for r in everywhere} | granted[u.id] if role_of(h))
+                owner = "admin" in everywhere
+                if owner or held:
+                    out.append(Person(u.id, u.name or "?", held, owner, u.panel_at))
+        return sorted(out, key=lambda p: (not p.owner, p.name.casefold()))
+
+    def beside(self, scope: str) -> set[int]:
+        """Who stands for the team in a zone, wherever they are and whether or not their panel is open: those with a role
+        there, and those with one everywhere."""
+
+        def read() -> dict[str, set[int]]:
+            out: dict[str, set[int]] = defaultdict(set)
+            for p in self.all():
+                for where in {""} if p.owner else {sc for _r, sc in p.held}:
+                    out[where].add(p.id)
+            return out
+
+        found = self._keep("beside", read)
+        return found.get("", set()) | found.get(scope or COMMON, set())
+
+    # --- those called ----------------------------------------------------------------------------
+
+    def called(self) -> list[Invite]:
+        with self._db.session() as s, s.begin():
+            s.execute(delete(Invite).where(Invite.expires_at <= utcnow()))
+        with self._db.session() as s:
+            rows = list(s.scalars(select(Invite).order_by(Invite.created_at)))
+            s.expunge_all()
+            return rows
+
+    def waits(self, user_id: int) -> bool:
+        """Whether an invitation waits for them, cheaply: asked on every page they open."""
+        ends = self._keep("called", lambda: {i.user_id: i.expires_at for i in self.called()})
+        return ends.get(user_id, datetime.min) > utcnow()
+
+    def invitation(self, user_id: int) -> Invite | None:
+        with self._db.session() as s:
+            row = s.scalar(select(Invite).where(Invite.user_id == user_id, Invite.expires_at > utcnow()))
+            if row is not None:
+                s.expunge(row)
+            return row
+
+    def call(self, user_id: int, held: set[Held], by: int, days: int) -> None:
+        """An invitation, in place of any they had."""
+        now = utcnow()
+        with self._db.session() as s, s.begin():
+            s.execute(delete(Invite).where(Invite.user_id == user_id))
+            s.add(Invite(user_id=user_id, held=told(held), by=by, created_at=now, expires_at=now + timedelta(days=days)))
+        self.changed()
+
+    def take(self, user_id: int, number: int) -> set[Held] | None:
+        """The invitation used up, by one request alone; what it gave, or None when it is no more (used, withdrawn,
+        too old, another in its place)."""
+        with self._db.session() as s, s.begin():
+            mine = (Invite.id == number, Invite.user_id == user_id, Invite.expires_at > utcnow())
+            held = s.scalar(select(Invite.held).where(*mine))
+            gone = s.execute(delete(Invite).where(*mine)).rowcount
+        self.changed()
+        return parse(held or "") if gone == 1 else None
+
+    def forget(self, user_id: int) -> None:
+        with self._db.session() as s, s.begin():
+            s.execute(delete(Invite).where(Invite.user_id == user_id))
+        self.changed()
+
+    # --- finding one ------------------------------------------------------------------------------
+
+    def named(self, name: str) -> User | None:
+        """The member of exactly this name (large and small letters alike), as names are told apart here; nobody else is ever
+        listed or hinted at. Not the owner's accounts."""
+        wanted = tidy_name(name).casefold()
+        if not wanted:
+            return None
+        with self._db.session() as s:
+            q = select(User.id, User.name).where(User.active.is_(True), User.staff.is_(False), User.name != "")
+            found = [uid for uid, called in s.execute(q) if tidy_name(called).casefold() == wanted]
+            u = s.get(User, found[0]) if len(found) == 1 else None
+            if u is None or "admin" in (u.roles or "").split(","):
+                return None
+            s.expunge(u)
+            return u
+
+    def member(self, user_id: int) -> User | None:
+        """One who may have a role from here."""
+        with self._db.session() as s:
+            u = s.get(User, user_id)
+            if u is None or not u.active or u.staff or "admin" in (u.roles or "").split(","):
+                return None
+            s.expunge(u)
+            return u
+
+    def held(self, user_id: int) -> set[Held]:
+        return {h for h in held_by(self._db, user_id) if role_of(h)}
+
+    def from_a_game(self, user_id: int) -> bool:
+        return bool(vouch.identities(self._db, user_id))
+
+
+# --- the reports passed up ------------------------------------------------------------------------
+
+
+def raised(db: Any) -> dict[tuple[str, int], Raised]:
+    with db.session() as s:
+        rows = list(s.scalars(select(Raised)))
+        s.expunge_all()
+        return {(r.kind, r.item): r for r in rows}
+
+
+def lift(db: Any, kind: str, item: int, level: int, by: int, why: str) -> None:
+    with db.session() as s, s.begin():
+        s.merge(Raised(kind=kind, item=item, level=level, by=by, at=utcnow(), why=why[:500]))
+
+
+def settled(db: Any, kind: str, items: list[int]) -> None:
+    if items:
+        with db.session() as s, s.begin():
+            s.execute(delete(Raised).where(Raised.kind == kind, Raised.item.in_(items)))

@@ -144,7 +144,6 @@ def test_the_form_to_write_to_us(site):
 
 
 def test_who_is_kept_from_writing_writes_to_us_and_each_team_reads_its_own(tmp_path):
-    from nest_auth.permissions import grant
     from nest_contact import service as letters
 
     app = seeded(make(tmp_path, NEST_PLAYHUB__CONTACT__PER_HOUR="20"))
@@ -168,8 +167,7 @@ def test_who_is_kept_from_writing_writes_to_us_and_each_team_reads_its_own(tmp_p
     matrix.set(one.db, "moderator", "contact.manage", True, None)
     keeper = Browser(app).player("g", "Pârcălabul")
     assert reads(keeper) == set()
-    grant(one.db, keeper.me(), "moderator", "game:voievodate")
-    matrix.forget(keeper.me())
+    keeper.helps("moderator", "game:voievodate")
     assert reads(keeper) == {"voievodate"} and reads(Browser(app).team()) == set(kept)
 
     assert one.post("/eu/scrise", sure="da").status_code == 303  # what one signed goes with all one wrote

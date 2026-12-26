@@ -1,0 +1,11 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("News") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><div class="team-top"><h1>{{ _("News") }}</h1><a class="button" href="{{ base }}/noutati/nou">{{ _("Write news") }}</a></div>
+{% for r in rows %}<article class="who no-face is-{{ r.zone or 'playhub' }}"><div><b dir="auto">{{ r.e.title }}</b> {% if r.zone %}{{ b.tag(r.zone) }}{% else %}<span class="tag is-playhub">{{ app.title }}</span>{% endif %}
+  <p class="muted">{{ b.day(r.e.published_at) }}{% if not r.en %} · {{ _("without English") }}{% endif %} · <a href="{{ r.e.path }}">{{ _("See it") }}</a></p></div>
+  <a class="button secondary" href="{{ base }}/noutati/{{ r.e.id }}">{{ _("Change") }}</a></article>
+{% else %}<p class="lead">{{ _("No news yet.") }}</p>{% endfor %}
+<p class="muted">{{ _("The games' releases come by themselves from the games' sites and are not in this list.") }}</p></div>
+{% endblock %}

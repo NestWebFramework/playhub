@@ -1,6 +1,9 @@
 {#- The theme's menu ("Label = /path; ..."): at the top, or at the bottom of a phone. -#}
-<ul>
+{% if in_admin %}<ul>
+  <li><a href="{{ admin_root }}/" aria-current="page">{{ _("The team's panel") }}</a></li>
+  <li><a href="/">{{ _("Back to PlayHub") }}</a></li>
+</ul>{% else %}<ul>
 {%- for item in theme_setting("menu").split(";") if "=" in item %}{% set label, _sep, path = item.partition("=") %}{% set path = path.strip() %}
   <li><a href="{{ path }}"{% if request.url.path == path or (path != "/" and request.url.path.startswith(path)) %} aria-current="page"{% endif %}>{{ _(label.strip()) }}</a></li>
 {%- endfor %}
-</ul>
+</ul>{% endif %}

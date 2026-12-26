@@ -1,3 +1,3 @@
 {#- Who is signed in, or the way in. -#}
-{% if user is defined and user %}{% set called = user.name or "?" %}{% set letter = playhub.letter(called) if playhub is defined else called[0]|upper %}<a class="me" href="/eu" title="{{ _('Your page') }}"><span dir="auto">{{ called }}</span><b aria-hidden="true">{{ letter }}</b></a>
+{% if user is defined and user %}{% set called = user.name or "?" %}{% set letter = playhub.letter(called) if playhub is defined else called[0]|upper %}<a class="me" href="/eu" title="{{ _('Your page') }}">{% if team is defined and team.called %}<i class="waits"><span class="visually-hidden">{{ _("You are called into the team") }}</span></i>{% endif %}<span dir="auto">{{ called }}</span><b aria-hidden="true">{{ letter }}</b></a>
 {% elif not request.url.path.startswith("/intra") %}<a class="button me-in" href="/intra/">{{ _("Come in") }}</a>{% endif %}
