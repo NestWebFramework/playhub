@@ -19,7 +19,7 @@
 ## 2. The site (on the server)
 
 ```sh
-sudo nest-site create playhub --image <repository> --tag playhub-latest --port 8840 --start
+sudo nest-site create playhub --image <repository> --tag playhub-latest --port 8840 --memory 1g --start
 sudo systemctl enable nest-site@playhub
 sudo systemctl enable --now nest-site-backup@playhub.timer      # a backup every night, 14 kept
 curl -s 127.0.0.1:8840/healthz
