@@ -2,11 +2,15 @@
 
 import json
 import re
+import socket
+import threading
+import time
+from contextlib import contextmanager, suppress
 
 import pytest
 from conftest import KEY, Browser, make, seeded
 from nest_chat import service as chat
-from nest_vouch import notes
+from nest_vouch import notes, service
 from paths import APPLICATION
 from sqlalchemy import text
 
@@ -170,6 +174,26 @@ def test_one_kept_from_writing_does_not_begin_afresh(app):
     assert one.post("/eu/scrise", sure="da").status_code == 303
 
 
+def test_one_kept_from_writing_does_not_take_a_game_off(tmp_path):
+    two = seeded(make(tmp_path, NEST_PLAYHUB__VOUCH__KEYS=f"voievodate-alfa={KEY}, doi={KEY}", NEST_PLAYHUB__VOUCH__VOUCH_FROM=(
+        "voievodate-alfa | Voievodate | https://unu.example/playhub/ask | on; doi | Doi | https://doi.example/playhub/ask | on")))
+    one = Browser(two).player("m", "Cioara")
+    me = one.me()
+    service.link(one.db, "doi", "n" * 43, me)
+    second = service.identities(one.db, me)[1].id
+    chat.mute(one.db, me, 24)
+    r = one.post("/intra/unlink", identity=second)
+    assert r.status_code == 409 and "hotărârea unui moderator" in r.text and len(service.identities(one.db, me)) == 2
+    chat.unmute(one.db, me)
+    assert one.post("/intra/unlink", identity=second).status_code == 303
+
+
+def test_nobody_is_called_as_the_team(app):
+    one = Browser(app).player("o", "Mierla")
+    for bad in ("PIayhub", "\u0435\u0441\u04bb\u0456\u0440\u0430", "Team PlayHub", "Adm1n", "V0ievodate"):
+        assert one.post("/intra/name", name=bad).status_code == 400, bad
+
+
 def test_the_team_is_looked_after_in_the_panel(app):
     boss = Browser(app).team("a-doua@example.ro", "Portarul")
     page = boss.get("/eu").text
@@ -191,10 +215,52 @@ def test_a_world_is_shown_as_it_says_it_is(site, monkeypatch):
 @pytest.mark.parametrize(("answer", "known"), [
     ('{"worlds": [{"mode": "live", "open": true}]}', True), ('{"worlds": [{"mode": "live", "open": false}]}', False),
     ('{"worlds": [{"mode": "test", "open": true}]}', False), ("<html>", None), ("[]", None), ('{"worlds": 3}', None), ('{"worlds": ["x"]}', None)])  # fmt: skip
-def test_what_a_world_answers(site, tmp_path, answer, known):
-    path = tmp_path / "status.json"
-    path.write_text(answer, encoding="utf-8")
-    assert type(site.nest.module_state["playhub-site"]["worlds"])._one(path.as_uri()) is known
+def test_what_a_world_answers(site, answer, known):
+    with world(f"HTTP/1.0 200 OK\r\n\r\n{answer}") as (url, _asked):
+        assert ask(site, url) is known
+
+
+def ask(site, url):
+    return type(site.nest.module_state["playhub-site"]["worlds"])._one(url)
+
+
+@contextmanager
+def world(answer, then=lambda line: None):
+    """A world that answers so, and then does something more: (its address, what it was asked)."""
+    asked = []
+    with socket.create_server(("127.0.0.1", 0)) as door:
+
+        def serve():
+            with suppress(OSError):
+                while True:
+                    line, _ = door.accept()
+                    with line, suppress(OSError):
+                        asked.append(line.recv(4096))
+                        line.sendall(answer.encode())
+                        then(line)
+
+        threading.Thread(target=serve, daemon=True).start()
+        yield f"http://127.0.0.1:{door.getsockname()[1]}/joc/status.json", asked
+
+
+def test_a_world_that_sends_elsewhere_is_not_followed(site):
+    good = 'HTTP/1.0 200 OK\r\n\r\n{"worlds": [{"open": true}]}'
+    with world(good) as (inside, asked), world(f"HTTP/1.0 302 Found\r\nLocation: {inside}\r\n\r\n") as (url, _):
+        assert ask(site, url) is None and asked == []
+
+
+@pytest.mark.parametrize("begun", ["HTTP/1.0 200 OK\r\n\r\n", "HTTP/1.0 200 OK\r\nX: "])
+def test_a_world_that_dribbles_is_hung_up_on(site, monkeypatch, begun):
+    monkeypatch.setitem(type(site.nest.module_state["playhub-site"]["worlds"])._one.__globals__, "WHOLE", 0.5)
+
+    def dribble(line):
+        for _ in range(100):
+            line.sendall(b" ")
+            time.sleep(0.1)
+
+    began = time.monotonic()
+    with world(begun, dribble) as (url, _):
+        assert ask(site, url) is None and time.monotonic() - began < 3
 
 
 # --- the first start ----------------------------------------------------------------------------

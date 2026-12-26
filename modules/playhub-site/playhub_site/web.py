@@ -63,7 +63,7 @@ def news(request: Request):
 # --- one's own page ---------------------------------------------------------------------------
 
 
-def _held(db: Any, user_id: int) -> datetime | None:
+def held(db: Any, user_id: int) -> datetime | None:
     """Until when a moderator keeps the account from writing, in the rooms or in the forum."""
     return max(filter(None, (chat.muted_until(db, user_id), moderation.muted_until(db, user_id))), default=None)
 
@@ -80,9 +80,9 @@ def _own(user: CurrentUser) -> bool:
 
 
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:
-    until = _held(db, user.id)
-    held = until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M") if until else ""
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), held=held, still=_still(db, user.id), error=error)
+    until = held(db, user.id)
+    when = until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M") if until else ""
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), held=when, still=_still(db, user.id), error=error)
     page.headers["Cache-Control"] = "no-store"
     return page
 
@@ -117,7 +117,7 @@ async def delete_account(
         raise HTTPException(403)
     if sure != "da":
         return await run_in_threadpool(_me, request, db, user, 400, "sure")
-    if await run_in_threadpool(_held, db, user.id):
+    if await run_in_threadpool(held, db, user.id):
         return await run_in_threadpool(_me, request, db, user, 409)
     await run_in_threadpool(_remove, request, db, user.id)
     toast(request, translator(request).scoped("playhub-site")[0]("Your account here is deleted, with everything you wrote."))

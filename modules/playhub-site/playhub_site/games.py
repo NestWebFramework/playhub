@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
-import urllib.request
+import socket
+import threading
+from contextlib import suppress
 from datetime import datetime
+from http.client import HTTPConnection, HTTPSConnection
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -20,6 +23,7 @@ from nest import translator
 
 log = logging.getLogger("playhub")
 WAIT = 3  # seconds a world has to answer
+WHOLE = 8  # and to finish: one that dribbles its answer is hung up on
 MOST = 65536  # bytes of its answer read
 
 
@@ -54,6 +58,33 @@ def guide(path: Path, games: list[dict[str, Any]]) -> dict[tuple[str, str], dict
     }  # fmt: skip
 
 
+def _get(url: str) -> bytes:
+    """What an address of games.yml answers: that address alone (sent elsewhere, it is not followed), within WHOLE."""
+    parts = urlsplit(url)
+    world = (HTTPSConnection if parts.scheme == "https" else HTTPConnection)(parts.netloc, timeout=WAIT)
+    try:
+        world.connect()
+        line = world.sock
+
+        def hang_up() -> None:
+            with suppress(OSError):
+                socket.socket.shutdown(line, socket.SHUT_RDWR)
+
+        late = threading.Timer(WHOLE, hang_up)
+        late.daemon = True
+        late.start()
+        try:
+            world.request("GET", parts.path or "/", headers={"User-Agent": "playhub", "Accept": "application/json"})
+            answer = world.getresponse()
+            if answer.status != 200:
+                raise ValueError(answer.status)
+            return answer.read(MOST)
+        finally:
+            late.cancel()
+    finally:
+        world.close()
+
+
 class Worlds:
     """Whether each game's world is open, as it said last. Its answer is only read for that."""
 
@@ -68,9 +99,7 @@ class Worlds:
     @staticmethod
     def _one(url: str) -> bool | None:
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "playhub", "Accept": "application/json"})
-            with urllib.request.urlopen(request, timeout=WAIT) as r:  # noqa: S310 - an address of games.yml
-                worlds = json.loads(r.read(MOST))["worlds"]
+            worlds = json.loads(_get(url))["worlds"]
             live = [w for w in worlds if w.get("mode", "live") == "live"]
             return any(w.get("open") is True for w in live)
         except Exception as e:  # noqa: BLE001 - away, or an answer that is none: the site goes on

@@ -121,7 +121,7 @@ modules:
       first_account_admin: "no"  # nest auth create-user makes it
       sign_in: /intra/
       unique_names: true
-      reserved_names: "admin, moderator, echipa, playhub, voievodate, principate, republici"
+      reserved_names: "admin, moderator, echipa, team, staff, playhub, voievodate, principate, republici"
 
 content_types:
   noutate:

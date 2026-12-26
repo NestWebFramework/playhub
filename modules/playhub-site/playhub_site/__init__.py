@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from nest import ModuleHost
 
 from . import games, seed
-from .web import day_of, router
+from .web import day_of, held, router
 
 ASKED_EVERY = 60  # seconds between two questions to a world
 
@@ -46,6 +46,8 @@ def setup(host: ModuleHost) -> None:
         return guide.get((parts.hostname or "", parts.path.rstrip("/").rsplit("/", 1)[-1])) if "/ghid/" in parts.path else None
 
     host.answer("hub.card", card)
+    # one kept from writing does not take a game off to come back by it as a new account
+    host.answer("vouch.stays", lambda user_id: held(host.bound("nest.db"), int(user_id)) is not None or None)
     host.template_filter("day", day_of)
 
     @host.context
