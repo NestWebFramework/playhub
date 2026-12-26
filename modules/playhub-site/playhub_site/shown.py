@@ -252,12 +252,12 @@ class Shown:
     # --- the talk ----------------------------------------------------------------------------
 
     def talk(self, n: int = 4, slug: str | None = None) -> list[dict[str, Any]]:
-        """The last words, of the rooms and of the forum, as far as the reader may read them; of a game, or of all (then a
+        """The last words, of the open rooms and of the forum, as far as the reader may read them; of a game, or of all (then a
         room's name comes after its game's)."""
         out = [
             {"title": m["title"] if slug else m["called"], "text": f"{m['name']}: {m['text']}", "href": m["href"], "colour": m["colour"], "at": _naive(m["at"])}
             for m in self._host.lookup("hub.latest", self._request) or []
-            if slug is None or self._levels.zone(f"hub:{m['slug']}") == slug
+            if not m["closed"] and (slug is None or self._levels.zone(f"hub:{m['slug']}") == slug)
         ]
         base, shut = self._base("forum"), closed(self._site, self._db, self._user, place_memo(self._request))
         for t, b in forum.latest_topics(self._db, n, group=slug, without=shut):

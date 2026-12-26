@@ -335,8 +335,10 @@
  "playhub-team::Higher: {name}": "Mai sus: {name}",
  "playhub-team::Lower: {name}": "Mai jos: {name}",
  "playhub-team::Closed {day}.": "Închisă {day}.",
- "playhub-team::It can be read until {day}.": "Se mai poate citi până {day}.",
+ "playhub-team::It can be opened again until {day}.": "Se mai poate deschide până {day}.",
  "playhub-team::Open again": "Deschide din nou",
+ "playhub-team::Open again: {name}": "Deschide din nou: {name}",
+ "playhub-team::Change: {name}": "Schimbă: {name}",
  "playhub-team::The name": "Numele",
  "playhub-team::In a few words": "În câteva cuvinte",
  "playhub-team::It is seen under the room's name.": "Se vede sub numele camerei.",
@@ -349,10 +351,10 @@
  "playhub-team::It cannot be changed once the room is made.": "Nu se mai poate schimba după ce faci camera.",
  "playhub-team::Make the room": "Fă camera",
  "playhub-team::Close the room": "Închide camera",
- "playhub-team::Nobody writes in it any more. What was written can be read for {n} more day, then the room goes from the list. Until then you can open it again.": [
-  "Nimeni nu mai scrie în ea. Ce s-a scris se mai poate citi {n} zi, apoi camera dispare din listă. Până atunci o poți deschide din nou.",
-  "Nimeni nu mai scrie în ea. Ce s-a scris se mai poate citi {n} zile, apoi camera dispare din listă. Până atunci o poți deschide din nou.",
-  "Nimeni nu mai scrie în ea. Ce s-a scris se mai poate citi {n} de zile, apoi camera dispare din listă. Până atunci o poți deschide din nou."
+ "playhub-team::Nobody writes in it any more. It stays in the list for {n} more day, and until then you can open it again. Each message is deleted, as in any room, {n} day after it was written.": [
+  "Nimeni nu mai scrie în ea. Rămâne în listă încă {n} zi, iar până atunci o poți deschide din nou. Fiecare mesaj se șterge, ca în orice cameră, la {n} zi după ce a fost scris.",
+  "Nimeni nu mai scrie în ea. Rămâne în listă încă {n} zile, iar până atunci o poți deschide din nou. Fiecare mesaj se șterge, ca în orice cameră, la {n} zile după ce a fost scris.",
+  "Nimeni nu mai scrie în ea. Rămâne în listă încă {n} de zile, iar până atunci o poți deschide din nou. Fiecare mesaj se șterge, ca în orice cameră, la {n} de zile după ce a fost scris."
  ],
  "playhub-team::The room is made.": "Camera e făcută.",
  "playhub-team::The room is closed.": "Camera e închisă.",

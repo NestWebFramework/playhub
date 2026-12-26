@@ -37,8 +37,8 @@ under the old one (the log says so; the levels in force are in the workspace's `
 them in `places`. The others are made in the panel, *Camere*, where PlayHub's keeper and the owner look after all, and a game's keeper after that
 game's (`team.rooms`): a name, a few words, the same in English if one wants, and who reads it, chosen once: the members (in a game's zone its
 players, by the same rule and the same function as every place) or the team. There they are renamed, moved up and down and closed. A closed room
-is read for 90 days by those who read it before, and can be opened again in that time; then it leaves the list, and its
-address is nobody else's. Never closed: *Anunțuri*, the team's rooms, and the last room in which a zone's members write. What was changed in the panel
+stays in the list for 90 days, for those who read it before, and can be opened again in that time (each message is deleted 90 days after it was
+written, as in any room); then it is gone, and its address, which begins with its zone's (`voievodate-...`), is nobody else's. Never closed: *Anunțuri*, the team's rooms, and the last room in which a zone's members write. What was changed in the panel
 wins over `module.yml` from then on.
 
 **A game that opens:** `playable: true` in `games.yml`, its world `on` in `vouch_from`. Its missing boards are made at the next

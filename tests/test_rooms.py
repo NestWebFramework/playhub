@@ -3,15 +3,17 @@ change, move and close them, and which stay open; a game that opens; the game's 
 
 import json
 import re
-from datetime import timedelta
+import sys
+from datetime import datetime, timedelta
 
 import pytest
 from conftest import SILENT, THREE, TOLD, Browser, make, problem, seeded
+from nest_auth.export import copy_of
 from nest_auth.models import AuditEntry
 from nest_chat import service as chat
 from nest_forum import community
 from nest_forum import service as forum
-from nest_hub import keeping
+from nest_hub import RoomError, keeping
 from nest_hub.models import HubRoom
 from sqlalchemy import func, select
 from test_site import words
@@ -131,6 +133,18 @@ def test_a_made_room_is_there_only_for_those_who_read_it(app, people, rooms, kin
     assert ("Când se deschide Principate" in words(page)) is (kind == ("principate", "space"))
 
 
+def test_the_name_of_a_teams_room_is_told_by_no_copy_and_no_address(app, people):
+    slug, b = new_room(people["game of the other"], "principate", "Lansare în martie", "team"), Browser(app).player("k", "Pițigoiul")
+    said_in(app.state.nest, slug, "între noi", people["game of the other"].id), b.get("/discutii/")  # (a first visit notes every room's end)
+    read = lambda who: copy_of(app.state.nest, b.db, who)["hub"]["read_until_message"]  # noqa: E731
+    theirs = read(b.me())
+    assert "voievodate" in theirs and not {slug, "cancelaria", "cancelaria-voievodate", "cancelaria-principate"} & set(theirs)
+    people["keeper"].get(f"/discutii/{slug}")
+    assert slug in read(people["keeper"].id)
+    # another zone's room of the same name has no number after its address
+    assert new_room(people["game"], "voievodate", "Lansare în martie") == "voievodate-lansare-in-martie"
+
+
 def test_what_is_reported_in_one_waits_for_its_own_team(app, people, rooms, new):  # noqa: F811
     for zone, judges in (("voievodate", {"moderator", "game", "keeper", "owner"}), ("principate", {"game of the other", "keeper", "owner"}), ("comun", {"keeper", "owner"})):
         slug, _n = rooms[zone, "space"]
@@ -198,7 +212,7 @@ def test_who_reads_is_said_by_the_zone_and_by_nothing_else_of_the_form(people):
     told = {"title": "Fără ocolișuri", "who": "space", "space": "playhub", "zone": "", "level": "public", "read": "everyone", "audience": "team", "slug": "taverna"}
     slug = b.post(f"{ROOMS}/zona/voievodate/noua", **told).headers["location"].partition("#")[2]
     levels = b.nest.module_state["playhub-site"]["levels"]
-    assert slug == "fara-ocolisuri" and (levels.level(f"hub:{slug}"), levels.zone(f"hub:{slug}")) == ("game:voievodate", "voievodate")
+    assert slug == "voievodate-fara-ocolisuri" and (levels.level(f"hub:{slug}"), levels.zone(f"hub:{slug}")) == ("game:voievodate", "voievodate")
     b.post(f"{ROOMS}/{slug}", title="Fără ocolișuri", who="team", audience="team")  # nor is it changed later
     assert levels.level(f"hub:{slug}") == "game:voievodate"
     refused = new_room(b, "voievodate", "Pentru cine", "public", 400)
@@ -256,6 +270,9 @@ def fresh(tmp_path):
     return app, Browser(app).team(name="Paznicul"), Browser(app).player("a", "Vulturul")
 
 
+DAY = r"\d{1,2} (?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)(?: \d{4})?"
+
+
 def article(page, slug):
     return re.search(rf'(?s)<article [^>]*id="{slug}".*?</article>', page)[0]
 
@@ -268,6 +285,10 @@ def test_the_list_says_what_was_drawn(fresh):
     arrows = lambda slug: ["disabled" not in x for x in re.findall(r'<button[^>]*name="way"[^>]*>', article(owner.get(ROOMS).text, slug))]  # noqa: E731
     assert (arrows("voievodate"), arrows("voievodate-ajutor"), arrows("voievodate-tara")) == ([False, True], [True, True], [True, False])
     assert arrows("cancelaria-voievodate") == arrows("republici") == arrows("cancelaria") == []  # one alone goes nowhere
+    # read aloud, each says which room it is of, and of which game
+    for told in ("Schimbă: Voievodate · Discuții generale", "Mai jos: Principate · Discuții generale", "Cameră nouă în Republici", "Cameră nouă în zona comună", "Schimbă: Taverna"):
+        assert page.count(f'aria-label="{told}"') == 1, told
+    assert 'role="group" aria-labelledby="english"' in owner.get(f"{ROOMS}/taverna").text
     assert "Nescris încă" in article(page, "taverna")
     said_in(app.state.nest, "taverna", "azi")
     assert "Scris azi" in article(owner.get(ROOMS).text, "taverna")
@@ -293,8 +314,27 @@ def test_the_list_says_what_was_drawn(fresh):
     assert "Ardealul" in player.get(f"/discutii/{slug}").text and "Peste munți." in player.get(f"/discutii/{slug}").text
 
 
+def test_today_and_yesterday_are_the_days_here(fresh, monkeypatch):
+    from sqlalchemy import text
+
+    app, owner, _player = fresh
+    kept = sys.modules[type(app.state.nest.module_state["playhub-team"]["people"]).__module__.replace(".people", ".rooms")]
+    said_in(app.state.nest, "taverna", "noaptea")
+
+    class Noon(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 7, 15, 12, tzinfo=kept.HERE)
+
+    monkeypatch.setattr(kept, "datetime", Noon)
+    for at, told in (("2026-07-14 21:30:00", "Scris azi"), ("2026-07-14 20:59:00", "Scris ieri"), ("2026-07-13 20:59:00", "Scris acum 2 zile")):  # (UTC)
+        with owner.db.session() as s, s.begin():
+            s.execute(text("UPDATE chat_message SET created_at = :at WHERE room = 'hub.taverna'"), {"at": at})
+        assert told in article(owner.get(ROOMS).text, "taverna"), at
+
+
 def test_which_rooms_are_never_closed(fresh):
-    _app, owner, _player = fresh
+    app, owner, _player = fresh
     team, spare = new_room(owner, "voievodate", "Numai echipa", "team"), new_room(owner, "comun", "Povești")
     button = lambda slug: "Închide camera" in owner.get(f"{ROOMS}/{slug}").text  # noqa: E731
     always, last = "Camera aceasta rămâne mereu deschisă.", "Ultima cameră deschisă de aici nu se poate închide."
@@ -306,6 +346,8 @@ def test_which_rooms_are_never_closed(fresh):
     assert button("taverna") and button(spare)
     assert owner.post(f"{ROOMS}/{spare}/inchide").status_code == 303 and not button("taverna")
     assert last in owner.post(f"{ROOMS}/taverna/inchide").text
+    with pytest.raises(RoomError):  # decided where the room is closed: of two closings at once the second finds it so
+        keeping.close(app.state.nest, "taverna")
     assert owner.get("/discutii/taverna").text.count("<textarea")
 
 
@@ -314,14 +356,24 @@ def test_a_closed_room_is_read_not_written_in_then_opened_again_or_gone(fresh):
     nest, db = app.state.nest, owner.db
     slug = new_room(owner, "voievodate", "Sărbători", title_en="Holidays")
     player.post(f"/discutii/{slug}", body="La mulți ani!")
-    assert "Ce s-a scris se mai poate citi 90 de zile, apoi" in owner.get(f"{ROOMS}/{slug}").text
+    assert "Rămâne în listă încă 90 de zile" in (ask := owner.get(f"{ROOMS}/{slug}").text) and "se șterge, ca în orice cameră, la 90 de zile după ce a fost scris" in ask
+    assert "La mulți ani!" in player.get("/").text and "La mulți ani!" in player.get("/jocuri/voievodate/").text
     assert owner.post(f"{ROOMS}/{slug}/inchide").status_code == 303
     page = player.get(f"/discutii/{slug}").text
     assert "La mulți ani!" in page and "Camera e închisă." in page and "<textarea" not in page
+    for road in ("/", "/jocuri/voievodate/"):  # nobody talks there now
+        assert "La mulți ani!" not in player.get(road).text, road
+    assert "La mulți ani!" in player.get("/discutii/").text
     assert player.post(f"/discutii/{slug}", body="încă un rând").status_code == 403 and "încă un rând" not in player.get(f"/discutii/{slug}").text
     assert player.c.post(f"/discutii/{slug}", data={"csrf_token": player.c.cookies["nest_csrf"], "body": "x"}, headers={"accept": "application/json"}).status_code == 403
     row = article(owner.get(ROOMS).text, slug)
-    assert "Închisă azi. Se mai poate citi până pe " in words(row) and "Deschide din nou" in row and "Schimbă" not in row
+    assert "Închisă azi. Se mai poate deschide până pe " in words(row) and 'aria-label="Deschide din nou: Voievodate · Sărbători"' in row and "Schimbă" not in row
+    with db.session() as s, s.begin():
+        s.get(HubRoom, slug).closed_at -= timedelta(days=5)
+    nest.module_state["hub"]["catalogue"].look()
+    row = words(article(owner.get(ROOMS).text, slug))
+    until = re.search(rf"Închisă pe {DAY}\. Se mai poate deschide până pe ({DAY})\. ", row)  # the month in full: its short name has a full stop of its own
+    assert until and f"Rămâne în listă până pe {until[1]}, iar" in words(player.get(f"/discutii/{slug}").text), row
     for road, form in (("", {"title": "Alt nume"}), ("/muta", {"way": "up"}), ("/inchide", {})):
         assert owner.post(f"{ROOMS}/{slug}{road}", **form).status_code == 303
     assert owner.get(f"{ROOMS}/{slug}", 303).headers["location"].endswith(f"/camere#{slug}") and "Sărbători" in owner.get(ROOMS).text
@@ -385,7 +437,7 @@ def test_a_poll_is_sent_to_the_first_room_its_players_write_in(fresh):
     owner.post(f"{ROOMS}/voievodate/inchide")
     assert sent("voievodate-caut-jucatori") == "voievodate-ajutor"
     new_room(owner, "comun", "Povești"), owner.post(f"{ROOMS}/taverna/inchide")
-    assert sent("firul-povestii") == "povesti"
+    assert sent("firul-povestii") == "playhub-povesti"
 
 
 def test_the_games_name_comes_before_its_rooms_only_away_from_it(fresh):

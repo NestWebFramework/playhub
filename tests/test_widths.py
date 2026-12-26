@@ -66,6 +66,8 @@ LOOK = """() => {
     if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
         && r.height < 45.5) wrong.push(`${name} is ${Math.round(r.height)} high`);
   }
+  const row = document.querySelector(".hub-rooms a[aria-current]");
+  if (row && getComputedStyle(row.querySelector(".hub-room-name")).color !== getComputedStyle(row).color) wrong.push("the name of the room one is in is not seen in the list");
   const say = document.querySelector(".hub-say, .talk-say")?.getBoundingClientRect();
   if (say && (say.top < 0 || say.bottom > innerHeight + 1)) wrong.push("the writing box is out of sight");
   const talk = document.querySelector(".hub-scroll");
@@ -209,6 +211,19 @@ def test_every_page_holds_on_every_width(served, chromium, who, large):
     wrong = _looked_at(context.new_page(), address, paths, large)
     context.close()
     assert not wrong, "\n".join(wrong[:40])
+
+
+def test_the_room_one_is_in_is_in_sight_in_a_long_list(served, chromium):
+    context = chromium.new_context(locale="ro-RO", service_workers="block", viewport={"width": 1024, "height": 400})
+    context.add_cookies([{"name": k, "value": v, "url": served[0]} for k, v in served[1].items()])
+    page = context.new_page()
+    page.goto(f"{served[0]}/discutii/{'inchisa' * 5}")  # the last of them
+    page.wait_for_function("""() => {
+      const list = document.querySelector(".hub-rooms"), a = list.getBoundingClientRect(), b = list.querySelector("[aria-current]").getBoundingClientRect();
+      return list.scrollHeight > list.clientHeight && b.top >= a.top && b.bottom <= a.bottom;
+    }""", timeout=5000)
+    assert page.evaluate("scrollY") == 0
+    context.close()
 
 
 @pytest.mark.parametrize("scripts", [True, False], ids=["scripts", "no-scripts"])

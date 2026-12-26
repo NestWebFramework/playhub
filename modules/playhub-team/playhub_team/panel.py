@@ -469,7 +469,7 @@ def _room_form(request: Request, zone: str, room: Any = None, said: Any = None, 
     levels, hub, more = module_state(request, "playhub-site")["levels"], nest.module_state["hub"], {"closes": False}
     if room is not None:
         who = levels.label(levels.level(f"hub:{room.slug}"))
-        more = {"name": hub["say"](room.title, locale), "who": who.get(locale) or who["ro"], "closes": rooms.stays(nest, room, zone) is None}
+        more = {"name": hub["say"](room.title, locale), "who": who.get(locale) or who["ro"], "closes": rooms.stays(nest, room) is None}
         said = said or rooms.form(nest, room)
     return _page(request, "room", status, part=zone, one=room, said=said or {}, error=error, days=hub["keep_days"], opened=bool(zone and levels.games[zone].get("playable")),
                  most={"title": hub["title_most"], "about": hub["about_most"]}, **more)  # fmt: skip

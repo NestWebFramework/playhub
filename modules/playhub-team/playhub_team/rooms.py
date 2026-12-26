@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from nest_auth import act, tidy_name
 from nest_chat import service as chat
-from nest_hub import RoomError, keeping
+from nest_hub import RoomError, day_said, keeping
 
 from nest import translator
 
@@ -46,15 +46,10 @@ def one(nest: Any, mine: list[str], slug: str) -> tuple[Any, str]:
     raise HTTPException(404)
 
 
-def stays(nest: Any, room: Any, zone: str) -> RoomError | None:
-    """What keeps an open room from being closed: it is the team's, or one always open, or the last its zone's members write in."""
-    if room.audience == "team":
-        return RoomError("keep")
-    if (why := keeping.may(nest, room.slug).why) is not None:
-        return why
-    levels = _levels(nest)
-    others = (r for r in _in(nest, zone) if r.closed_at is None and r.audience == "space" and r.slug != room.slug)
-    return None if any(levels.members_write(f"hub:{r.slug}") for r in others) else RoomError("last")
+def stays(nest: Any, room: Any) -> RoomError | None:
+    """What keeps an open room from being closed: it is the team's, or one always open, or the last its zone's members write in
+    (the hub's own rule for the last, asked again as it closes it)."""
+    return RoomError("keep") if room.audience == "team" else keeping.may(nest, room.slug).why
 
 
 def listed(request: Any, mine: list[str]) -> list[dict[str, Any]]:
@@ -68,7 +63,7 @@ def listed(request: Any, mine: list[str]) -> list[dict[str, Any]]:
         for r in _in(nest, zone):
             row = {"slug": r.slug, "name": words(r.title), "about": words(r.about)}
             if r.closed_at is not None:
-                shut.append({**row, "at": r.closed_at, "until": keeping.gone_at(nest, r)})
+                shut.append({**row, "at": r.closed_at, "day": day_said(request, r.closed_at), "until": day_said(request, keeping.gone_at(nest, r))})
                 continue
             last, may = chat.history(db, r.key, limit=1), keeping.may(nest, r.slug)
             ago = (today - datetime.fromisoformat(last[0]["at"]).replace(tzinfo=UTC).astimezone(HERE).date()).days if last else None
@@ -117,12 +112,13 @@ def _done(request: Any, user: Any, code: str, zone: str, slug: str, work: Callab
 
 
 def make(request: Any, user: Any, zone: str, said: dict[str, str]) -> Any:
+    """Its address begins with its zone's: a number after it tells nothing of another zone's rooms."""
     nest = request.app.state.nest
     title, about = _texts(nest, said)
     if said["who"] not in keeping.AUDIENCES:
         raise RoomError("audience")
     space = next(s.key for s in keeping.spaces(nest) if _levels(nest).zone_of(s.key) == zone)
-    return _done(request, user, "team.room_make", zone, "", lambda: keeping.make(nest, space, title, about, said["who"]), after=tidy_name(title["ro"]))
+    return _done(request, user, "team.room_make", zone, "", lambda: keeping.make(nest, space, title, about, said["who"], under=space), after=tidy_name(title["ro"]))
 
 
 def change(request: Any, user: Any, room: Any, zone: str, said: dict[str, str]) -> None:
@@ -141,7 +137,7 @@ def move(request: Any, user: Any, room: Any, zone: str, way: str) -> None:
 
 def close(request: Any, user: Any, room: Any, zone: str) -> None:
     nest = request.app.state.nest
-    if (why := stays(nest, room, zone)) is not None:
+    if (why := stays(nest, room)) is not None:
         raise why
     _done(request, user, "team.room_close", zone, room.slug, lambda: keeping.close(nest, room.slug), after=_name(nest, room))
 
