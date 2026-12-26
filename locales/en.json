@@ -3,5 +3,12 @@
  "Where you sign in from": "Linked games",
  "Link another": "Link another game",
  "This is the only way into your account: link another site first.": "This is the only way into your account: link another game first.",
- "hub::Write in {room}…": "Write here…"
+ "hub::Write in {room}…": "Write here…",
+ "messages::Those I have something in common with": "Those who play my games",
+ "messages::Thank you. The moderators will look at it.": "Thank you. The PlayHub team will look at it.",
+ "messages::The moderators will see this message, your name and what you write below. They see nothing else of the conversation, except what you tick.": "Only the PlayHub team will see this message, your name and what you write below. Of the rest of the conversation it sees only what you tick.",
+ "messages::Send to the moderators": "Send to the team",
+ "messages::Hidden by a moderator.": "Hidden by the PlayHub team.",
+ "hub::You will no longer see their messages; they are not told.": "You will no longer see their messages in the rooms, and they can no longer write to you privately. They are not told.",
+ "hub::Show their messages again": "Take the block off"
 }

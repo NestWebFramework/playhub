@@ -2,7 +2,7 @@
 
 **Version 0.1.0** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
-The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum,
+The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
 a game's world, which says "one of ours" and nothing else. Romanian first, English beside it.
 
@@ -49,6 +49,12 @@ name there is the one here, and it answers to `https://playhub.ro/intra/back`.
 **One name for several games:** who comes in with a second game finds *Am deja un nume aici* on the page of the name: they
 show the name they have by coming in with the first, and after a question both games open the one account.
 
+**Two accounts already made** become one from one's own page, *Mai am un cont aici* (`/intra/join`): signed in as the one that stays, one
+shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
+block of either holds; their private conversations with the same member become one; the name left is nobody else's for 180 days. An account of the team, or a suspended one, is not joined there. Every
+module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
+(`tests/test_join.py`).
+
 **The team** signs in at `/cont/login`, linked from nowhere; accounts are made with `nest auth create-user`. Whoever may
 moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
 `game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
@@ -57,6 +63,12 @@ moderate the chat and the forum has "echipă" beside the name. **A game's own te
 name in the rooms, on the forum and in the menu; *Alt semn* on one's own page takes another (three a day; not while kept from
 writing). The team gives a member another one in the admin panel, under *Semne*.
 
-**Later:** private messages (a place is kept for them on one's own page); push notifications (the `push` module; the forum takes it as it is).
+**Private messages** (`/mesaje/`, Nest's `messages` with `pairs`): one conversation for each two members, begun from a name in the rooms or
+the forum, or by the name from *Mesaje*. They are in no row of `places`: nobody but the two reads them, the team neither, except what one of the two shows it with
+a report (*Mesaje* in the admin panel, for PlayHub's own moderators; a game's team does not see it). One chooses who may begin: the players of one's
+games (at first), anyone, nobody; a block holds in the rooms too. One kept from writing everywhere begins none. `playhub_site/talks.py`. They are
+not encrypted end to end, and the privacy page says so.
+
+**Later:** push notifications (the `push` module; the forum takes it as it is).
 
 Running it on the server: [deploy/DEPLOY.md](deploy/DEPLOY.md).

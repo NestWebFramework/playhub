@@ -9,7 +9,9 @@ answers for it, whatever road one comes by (Nest's rooms and forum ask it: ``pla
 
 A place not in the table is the team's; a level not known stops the start. A game nobody can play yet has no
 players: its players' places stand at ``members`` until it opens, and say so. A place's level is noted once it is
-used, and is never made looser over what is written there: the stricter one stays (``Levels.settle``)."""
+used, and is never made looser over what is written there: the stricter one stays (``Levels.settle``).
+
+Private messages are in no place here: they are for the two who write them, whoever asks (talks.py)."""
 
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from nest_auth import active_user
 from nest_chat import service as chat
 from nest_forum import moderation
 from nest_forum import service as forum
@@ -125,6 +128,19 @@ class Levels:
         """The games with an account linked to this one, in their order."""
         found = {self.of_issuer.get(i.iss) for i in identities(self._db, user_id)}
         return [slug for slug in self.games if slug in found]
+
+    def shares(self, host: Any, one: int, other: int) -> bool:
+        """Whether two members have a game in common: an account of it each, or the care of it. PlayHub's team has all."""
+        return bool(self._games(host, one) & self._games(host, other))
+
+    def _games(self, host: Any, user_id: int) -> set[str]:
+        user = active_user(self._db, user_id)
+        if user is None:
+            return set()
+        user = host.lookup("auth.rights", user) or user
+        if user.can("hub.team"):
+            return set(self.games)
+        return {*self.played(user_id), *(slug for slug in self.games if user.can_in(f"game:{slug}", "hub.team"))}
 
     def reads(self, user: Any, place: str, memo: dict[Any, Any]) -> bool:
         kind, _, slug = self.level(place).partition(":")

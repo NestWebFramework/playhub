@@ -8,15 +8,18 @@
   {% if error %}<p class="notice danger" role="alert">{{ _("Nothing was deleted: tick the box to say you are sure.") }}</p>{% endif %}
   {% for s in stops %}<p class="notice">{% if s.game %}{{ _("A moderator of {game} has kept you from writing there until {when}.", game=s.game, when=s.until) }}{% else %}{{ _("A moderator has kept you from writing until {when}.", when=s.until) }}{% endif %}</p>{% endfor %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>
-    <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a>
-    {#- the private messages' place, once they are here -#}</p>
+    <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a></p>
   <form method="post" action="{{ auth.logout }}">{{ csrf_field }}<button class="secondary">{{ _("Sign out") }}</button></form>
+  <h2>{{ _("Private messages") }}</h2>
+  {% set unread = playhub.unread() %}<p class="acts"><a class="button" href="/mesaje/">{{ _("Your messages") }}{% if unread %} <span class="badge new">{{ unread }}</span><span class="visually-hidden"> {{ _("new") }}</span>{% endif %}</a>
+    <a class="button secondary" href="/mesaje/settings">{{ _("Who may write to me") }}</a></p>
 
   {% if own %}
   <h2>{{ _("Linked games") }}</h2>
   {% set sites = {} %}{% for s in vouch.sites() %}{% set _x = sites.update({s.slug: s}) %}{% endfor %}
   <ul class="ways">{% for i in playhub.linked() %}{% set s = sites.get(i.iss) %}<li><span class="is-{{ playhub.colour(s.title if s else i.iss) }}"><b>{{ s.title if s else i.iss }}</b><span>{{ _(s.note) if s }}</span></span></li>{% endfor %}</ul>
   <p class="more"><a href="{{ vouch.linked }}">{{ _("Link or unlink a game") }}</a></p>
+  {% if vouch.join %}<p class="more"><a href="{{ vouch.join }}?next=/eu">{{ _("I have another account here") }}</a></p>{% endif %}
   {% set marks = playhub.own_marks() %}{% if marks %}<h2 id="semne">{{ _("Beside your name") }}</h2>
   <form method="post" action="/eu/semne">{{ csrf_field }}
     {% for g in marks %}<label class="check"><input type="checkbox" name="joc" value="{{ g.slug }}"{% if g.on %} checked{% endif %}> <span class="dot is-{{ g.slug }}" aria-hidden="true"></span> {{ _("Show that I play {game}", game=g.title) }}</label>{% endfor %}
@@ -30,12 +33,13 @@
   <details><summary>{{ _("Delete everything I wrote") }}</summary>
     <form method="post" action="/eu/scrise">{{ csrf_field }}
       <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }}</p>
+      <p>{{ _("Private messages are not deleted here: you delete your copy of a conversation from its own page.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete everything I wrote") }}</button></p></form></details>
   {% if own %}<details><summary>{{ _("Delete my account here") }}</summary>
     {% if stops %}<p>{{ _("The account can be deleted after {when}, when you may write again.", when=stops[-1].until) }}</p>
     {% else %}<form method="post" action="/eu/cont">{{ csrf_field }}
-      <p>{{ _("The account goes with the name, the links to the games and everything you wrote. Your account in the game stays as it is.") }}</p>
+      <p>{{ _("The account goes with the name, the links to the games, everything you wrote and your copies of the private messages. Those you wrote to keep their copies, without your name. Your account in the game stays as it is.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete my account here") }}</button></p></form>{% endif %}</details>{% endif %}
   <p class="lead">{{ _("What PlayHub keeps about you:") }} <a href="/confidentialitate/">{{ _("Privacy") }}</a>.</p>

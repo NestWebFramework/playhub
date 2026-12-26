@@ -34,7 +34,6 @@
  "Nothing was deleted: tick the box to say you are sure.": "Nu s-a șters nimic: bifează căsuța ca să confirmi.",
  "A moderator has kept you from writing until {when}.": "Un moderator te-a oprit din scris până la {when}.",
  "The account can be deleted after {when}, when you may write again.": "Contul poate fi șters după {when}, când vei putea scrie din nou.",
- "The account goes with the name, the links to the games and everything you wrote. Your account in the game stays as it is.": "Contul dispare cu tot cu nume, cu legăturile spre jocuri și cu tot ce ai scris. Contul tău din joc rămâne cum este.",
  "Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.": "Mesajele tale din camere și de pe forum se șterg definitiv. Dacă alții au răspuns la un subiect al tău, răspunsurile lor rămân, fără titlul și numele tău. Ce au citat alții din mesajele tale rămâne în mesajele lor.",
  "Everything you wrote is deleted.": "Tot ce ai scris a fost șters.",
  "Your account here is deleted, with everything you wrote.": "Contul tău de aici a fost șters, cu tot ce ai scris.",
@@ -51,5 +50,12 @@
  "Show that I play {game}": "Arată că joc {game}",
  "playhub-site::Save": "Salvează",
  "Saved.": "Salvat.",
- "A moderator of {game} has kept you from writing there until {when}.": "Un moderator de la {game} te-a oprit din scris acolo până la {when}."
+ "A moderator of {game} has kept you from writing there until {when}.": "Un moderator de la {game} te-a oprit din scris acolo până la {when}.",
+ "Private messages": "Mesaje private",
+ "Your messages": "Mesajele tale",
+ "Who may write to me": "Cine îmi poate scrie",
+ "playhub-site::new": "noi",
+ "Private messages are not deleted here: you delete your copy of a conversation from its own page.": "Mesajele private nu se șterg de aici: îți ștergi copia fiecărei conversații din pagina ei.",
+ "The account goes with the name, the links to the games, everything you wrote and your copies of the private messages. Those you wrote to keep their copies, without your name. Your account in the game stays as it is.": "Contul dispare cu tot cu nume, cu legăturile spre jocuri, cu tot ce ai scris și cu copiile tale ale mesajelor private. Cei cărora le-ai scris își păstrează copiile, fără numele tău. Contul tău din joc rămâne cum este.",
+ "I have another account here": "Mai am un cont aici"
 }
