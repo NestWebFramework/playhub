@@ -1,0 +1,222 @@
+"""PlayHub's pages: what a visitor and a player see, coming in with a game's account, and what one can delete."""
+
+import json
+import re
+
+import pytest
+from conftest import KEY, Browser, make, seeded
+from nest_chat import service as chat
+from nest_vouch import notes
+from paths import APPLICATION
+from sqlalchemy import text
+
+PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/principate/", "/jocuri/republici/", "/noutati/", "/noutati/s-a-deschis-playhub/",
+         "/noutati/voievodate-0-232-11/", "/regulile-casei/", "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/",
+         "/forum/propuneri/", "/forum/ghiduri-si-povesti/", "/forum/caut-jucatori/", "/intra/", "/cont/login"]  # fmt: skip
+MEMBERS = ["/discutii/taverna", "/discutii/ajutor", "/discutii/voievodate", "/discutii/principate-si-republici", "/eu"]
+
+
+def words(html):
+    return re.sub(r"\s+", " ", re.sub(r"<(script|style).*?</\1>|<[^>]+>", " ", html, flags=re.S))
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_in_both_languages(site, page):
+    ro, en = site.get(page), site.get("/en" + page)
+    assert '<html lang="ro">' in ro.text and '<html lang="en">' in en.text
+    assert "style-src 'self'" in ro.headers["content-security-policy"]
+    # nothing from another site: no picture, font, style or script
+    assert not re.findall(r'(?:src|srcset|action)="https?://', ro.text)
+    assert not re.findall(r'<link rel="(?:stylesheet|preload|icon)"[^>]*href="https?://', ro.text)
+    assert " style=" not in ro.text  # (the policy refuses them)
+
+
+def test_the_pages_say_where_they_are_and_nothing_is_left_in_english(site):
+    for page in PAGES:
+        said = words(site.get(page).text)
+        for english in (
+            "Come in",
+            "In the works",
+            "The world",
+            "Skip to",
+            "House rules",
+            "Your page",
+            "Nothing yet",
+            "today",
+            "repl",
+        ):
+            assert english not in said, (page, english)
+    assert "Alfa" in site.get("/").text and "Principate" in site.get("/en/").text
+
+
+def test_a_visitor_reads_and_is_sent_to_the_games_to_come_in(site):
+    home = site.get("/").text
+    assert 'href="/intra/"' in home and "/cont/login" not in home
+    rooms = site.get("/discutii/").text
+    assert "Anunțuri" in rooms and "/discutii/taverna" not in rooms
+    for page in MEMBERS:
+        assert site.get(page, 303).headers["location"].startswith("/intra/?next=")
+    assert site.get("/forum/propuneri/new", 303).headers["location"].startswith("/intra/?next=")
+    assert site.get("/admin/", 303).headers["location"].startswith("/cont/login")  # the team's own door
+    ways = site.get("/intra/?next=/eu").text
+    assert (
+        'href="/intra/start/voievodate-alfa?next=/eu"' in ways
+        and "start/principate" not in ways
+        and "start/republici" not in ways
+    )
+    assert site.get("/cont/register", site.c.get("/cont/register").status_code).status_code in (403, 404)
+
+
+def test_the_drafts_say_so(site):
+    for page in ("/regulile-casei/", "/confidentialitate/"):
+        assert (
+            'class="draft"' in site.get(page).text and "Ciornă" in site.get(page).text and "Draft" in site.get("/en" + page).text
+        )
+
+
+def test_a_player_comes_in_with_a_game_and_talks(app):
+    one = Browser(app).player("a", "Vulturul", next="/discutii/taverna")
+    assert one.landed == "/discutii/taverna"
+    assert one.post("/discutii/taverna", body="Bună <b>seara</b>!").status_code in (200, 303)
+    assert "Bună &lt;b&gt;seara&lt;/b&gt;!" in one.get("/discutii/taverna").text
+    assert "seara" in one.get("/").text and "seara" not in Browser(app).get("/").text  # a visitor may not read there
+    # the announcements are the team's
+    assert one.post("/discutii/anunturi", body="Eu!").status_code in (403, 404)
+    boss = Browser(app).team()
+    assert boss.post("/discutii/anunturi", body="Lumea s-a deschis.").status_code in (200, 303)
+    assert "Lumea s-a deschis." in Browser(app).get("/").text
+    # the same number again is the same account, and a name is one's own
+    assert "Vulturul" in one.another().player("a", "Altul").get("/eu").text
+    with pytest.raises(AssertionError, match="(?i)nume"):
+        one.another().player("b", "vulturul")
+    with pytest.raises(AssertionError, match="(?i)nume"):
+        one.another().player("c", "Echipa PlayHub")
+
+
+def test_a_note_is_good_once_here_and_signed(app):
+    b = Browser(app)
+    begun = b.get("/intra/start/voievodate-alfa", 303).headers["location"]
+    assert begun.startswith("https://alfa.voievodate.ro/playhub/ask?to=playhub&state=")
+    state = begun.split("state=")[1]
+    for key, more in (("x" * 40, {}), (KEY, {"aud": "club"}), (KEY, {"iss": "principate"}), (KEY, {"state": "s" * 43})):
+        note = notes.make(key, **{"iss": "voievodate-alfa", "aud": "playhub", "sub": "z" * 43, "state": state, **more})
+        assert b.c.get(f"/intra/back?t={note}").status_code == 403
+    b.get("/intra/start/principate", b.c.get("/intra/start/principate").status_code)
+    assert b.c.get("/intra/start/principate").status_code in (403, 404)  # in the works
+
+
+def test_the_ways_back_stay_on_the_site(app):
+    for bad in ("https://rau.example/", "//rau.example", "/\\rau.example"):
+        assert "rau.example" not in Browser(app).player("d", "Cocorul", next=bad).landed
+
+
+def test_a_topic_has_its_games_colour(app):
+    one = Browser(app).player("e", "Sturzul")
+    r = one.post("/forum/propuneri/new", title="Principate: o gară", body="Cu orar.")
+    assert r.status_code == 303
+    page = Browser(app).get("/forum/").text
+    assert re.search(r'class="leaf is-principate"[^>]*><span><b dir="auto">Principate: o gară', page) and "Sturzul" in page
+    assert Browser(app).get(r.headers["location"]).status_code == 200
+    assert "email_daily" in one.get("/forum/settings").text  # hidden by the site's style: nobody has an address
+
+
+def test_everything_i_wrote_deleted(app):
+    one, two = Browser(app).player("f", "Graurul"), Browser(app).player("g", "Pițigoiul")
+    one.post("/discutii/ajutor", body="cuvinte de sters")
+    alone = one.post("/forum/propuneri/new", title="Subiect singur", body="singur").headers["location"]
+    shared = one.post("/forum/propuneri/new", title="Subiect cu oaspeți", body="al meu").headers["location"]
+    assert two.post(
+        shared.split("/t/")[0] + "/t/" + shared.split("/t/")[1].split("/")[0] + "/reply", body="al meu, al doilea"
+    ).status_code in (200, 303)
+    # not without the tick, not without the form's own token
+    assert one.post("/eu/scrise").status_code == 400 and "cuvinte de sters" in one.get("/discutii/ajutor").text
+    assert one.c.post("/eu/scrise", data={"sure": "da"}).status_code == 403
+    assert one.post("/eu/scrise", sure="da").status_code == 303
+    assert "cuvinte de sters" not in two.get("/discutii/ajutor").text
+    one.get(alone, 404)
+    left = two.get(shared, two.c.get(shared).status_code)
+    if left.status_code in (301, 303):
+        left = two.get(left.headers["location"])
+    assert "al doilea" in left.text and "Subiect cu oaspeți" not in left.text and "Graurul" not in left.text
+    assert "Graurul" in one.get("/eu").text  # still in
+
+
+def test_the_account_deleted_leaves_nothing(app):
+    one = Browser(app).player("h", "Mierla")
+    one.post("/discutii/taverna", body="urma mierlei")
+    number = one.me()
+    assert one.post("/eu/cont").status_code == 400
+    gone = one.post("/eu/cont", sure="da")
+    assert gone.status_code == 303 and gone.headers["location"] == "/"
+    one.get("/eu", 303)
+    with one.db.session() as s:
+        for (table,) in s.execute(text("SELECT name FROM sqlite_master WHERE type = 'table'")).all():
+            columns = [c[1] for c in s.execute(text(f'PRAGMA table_info("{table}")'))]
+            rows = [json.dumps([str(v) for v in r], ensure_ascii=False) for r in s.execute(text(f'SELECT * FROM "{table}"'))]
+            assert not any("Mierla" in r or "urma mierlei" in r or "h" * 43 in r for r in rows), table
+            if "user_id" in columns and table != "auth_audit":  # (the log keeps numbers: they mean nothing now)
+                assert not s.scalar(text(f'SELECT count(*) FROM "{table}" WHERE user_id = :n'), {"n": number}), table
+    # the game's account begins afresh, under another name if it likes
+    assert "Sticletele" in one.another().player("h", "Sticletele").get("/eu").text
+
+
+def test_one_kept_from_writing_does_not_begin_afresh(app):
+    one = Browser(app).player("i", "Corbul")
+    chat.mute(one.db, one.me(), 24)
+    page = one.get("/eu").text
+    assert "te-a oprit din scris" in page and 'action="/eu/cont"' not in page
+    assert one.post("/eu/cont", sure="da").status_code == 409 and "Corbul" in one.get("/eu").text
+    assert one.post("/eu/scrise", sure="da").status_code == 303
+
+
+def test_the_team_is_looked_after_in_the_panel(app):
+    boss = Browser(app).team("a-doua@example.ro", "Portarul")
+    page = boss.get("/eu").text
+    assert "/admin/" in page and 'action="/eu/cont"' not in page
+    assert boss.post("/eu/cont", sure="da").status_code == 403
+    boss.get("/admin/")
+
+
+# --- the worlds ---------------------------------------------------------------------------------
+
+
+def test_a_world_is_shown_as_it_says_it_is(site, monkeypatch):
+    worlds = site.nest.module_state["playhub-site"]["worlds"]
+    for said, shown in ((True, "Lumea Alfa e deschisă"), (False, "nu primește acum jucători noi"), (None, "Lumea Alfa")):
+        monkeypatch.setitem(worlds.open, "voievodate", said)
+        assert shown in site.get("/").text and "Joacă" in site.get("/").text
+
+
+@pytest.mark.parametrize(("answer", "known"), [
+    ('{"worlds": [{"mode": "live", "open": true}]}', True), ('{"worlds": [{"mode": "live", "open": false}]}', False),
+    ('{"worlds": [{"mode": "test", "open": true}]}', False), ("<html>", None), ("[]", None), ('{"worlds": 3}', None), ('{"worlds": ["x"]}', None)])  # fmt: skip
+def test_what_a_world_answers(site, tmp_path, answer, known):
+    path = tmp_path / "status.json"
+    path.write_text(answer, encoding="utf-8")
+    assert type(site.nest.module_state["playhub-site"]["worlds"])._one(path.as_uri()) is known
+
+
+# --- the first start ----------------------------------------------------------------------------
+
+
+def test_what_the_team_takes_away_does_not_come_back(tmp_path):
+    app = seeded(make(tmp_path / "ws"))
+    b = Browser(app)
+    b.get("/regulile-casei/")
+    with b.db.session() as s, s.begin():
+        s.execute(text("DELETE FROM content_entry_text"))
+        s.execute(text("DELETE FROM content_entry"))
+        s.execute(text("DELETE FROM forum_board"))
+    again = Browser(seeded(make(tmp_path / "ws")))
+    again.get("/regulile-casei/", 404)
+    again.get("/")
+    again.get("/forum/")
+
+
+def test_the_guides_pages_are_cards(app):
+    one = Browser(app).player("j", "Cinteza")
+    one.post("/discutii/voievodate", body="https://alfa.voievodate.ro/ghid/c/asezarea/dregatoriile-locului")
+    page = one.get("/discutii/voievodate").text
+    assert "Dregătoriile locului" in page and "din ghidul jocului Voievodate" in page
+    titles = json.loads((APPLICATION / "guide.json").read_text(encoding="utf-8"))["voievodate"]
+    assert len(titles) > 100

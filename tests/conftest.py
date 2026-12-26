@@ -1,0 +1,81 @@
+"""The site in a workspace of its own, a browser on it, and a game's word for a player (the note its world
+would send back: vouch's own tests have both ends)."""
+
+import re
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+from nest_auth.sessions import create_user
+from nest_vouch import notes
+from paths import APPLICATION
+
+from nest import create_app
+
+KEY, PASSWORD, ADDRESS = "k" * 40, "a-long-passphrase-9", "https://playhub.ro"
+
+
+class Browser:
+    def __init__(self, app):
+        self.app, self.nest = app, app.state.nest
+        self.db = self.nest.bindings.get("nest.db")
+        self.c = TestClient(app, base_url=ADDRESS, follow_redirects=False)
+
+    def another(self):
+        return Browser(self.app)
+
+    def get(self, url, status=200, **headers):
+        r = self.c.get(url, headers={"accept": "text/html", **headers})
+        assert r.status_code == status, (url, r.status_code)
+        return r
+
+    def post(self, url, **data):
+        self.c.get("/healthz")
+        return self.c.post(url, data={"csrf_token": self.c.cookies["nest_csrf"], **data})
+
+    def player(self, number, name, world="voievodate-alfa", next="/"):
+        """In with an account of a game: its number there, and the name chosen here (once)."""
+        begun = self.get(f"/intra/start/{world}?next={next}", 303).headers["location"]
+        state = parse_qs(urlsplit(begun).query)["state"][0]
+        note = notes.make(KEY, iss=world, aud="playhub", sub=str(number) * 43, state=state)
+        r = self.get(f"/intra/back?t={note}", 303)
+        if r.headers["location"] == "/intra/name":
+            r = self.post("/intra/name", name=name)
+        assert r.status_code == 303, re.sub(r"<[^>]+>|\s+", " ", r.text)[-600:]
+        self.landed = r.headers["location"]
+        return self
+
+    def team(self, email="echipa@example.ro", name="Paznicul"):
+        create_user(self.db, email, PASSWORD, name=name, roles=("admin",))
+        assert self.post("/cont/login", email=email, password=PASSWORD).status_code == 303
+        return self
+
+    def me(self):
+        """The account's number."""
+        from sqlalchemy import text
+
+        name = re.search(r'class="me"[^>]*><span dir="auto">([^<]*)', self.get("/").text)[1]
+        with self.db.session() as s:
+            return s.scalar(text("SELECT id FROM auth_user WHERE name = :n"), {"n": name})
+
+
+def make(workspace, **environ):
+    return create_app(APPLICATION, environ={
+        "NEST_APP_WORKSPACE": str(workspace), "NEST_ENV": "production", "NEST_MIGRATE": "auto", "NEST_SECRET_KEY": "p" * 60,
+        "NEST_PLAYHUB__PLAYHUB_SITE__ASK_WORLDS": "false", "NEST_PLAYHUB__VOUCH__KEYS": f"voievodate-alfa={KEY}", **environ})  # fmt: skip
+
+
+def seeded(app):
+    """What a first start puts in place, done now (a running site does it apart from its pages)."""
+    app.state.nest.module_state["playhub-site"]["first_start"]()
+    return app
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory):
+    return seeded(make(tmp_path_factory.mktemp("playhub")))
+
+
+@pytest.fixture
+def site(app):
+    return Browser(app)
