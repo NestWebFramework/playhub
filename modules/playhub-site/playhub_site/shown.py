@@ -15,6 +15,7 @@ from nest_forum import service as forum
 from nest_forum.models import Board
 from nest_forum.places import closed
 from nest_hub.lines import face
+from nest_proposals import of_release, readable
 from nest_vouch import identities
 from sqlalchemy import select
 
@@ -110,7 +111,7 @@ class Shown:
         head, sep, tail = str(title).rpartition(" · ")
         return head if sep and tail in {g["title"] for g in self._games} else title
 
-    def zone(self, game: Any = None, room: Any = None, board: Any = None, trail: Any = None, entry: Any = None) -> Any:
+    def zone(self, game: Any = None, room: Any = None, board: Any = None, trail: Any = None, entry: Any = None, shelf: Any = None) -> Any:
         """The game's zone a page is in, with its menu; none on the common pages. Only what the page was given is looked at,
         never its address: a page that is not there has no zone, and so tells nothing."""
         slug = ""
@@ -120,6 +121,8 @@ class Shown:
             slug = self._levels.zone(f"hub:{room.get('slug')}")
         elif board is not None and not getattr(board, "scope", None):
             slug = self._levels.zone(f"forum:{(list(trail or ()) or [board])[0].slug}")
+        elif shelf is not None:  # its proposals
+            slug = str(getattr(shelf, "key", ""))
         elif entry is not None:
             slug = str((getattr(entry, "fields", None) or {}).get("joc") or "")
         g = self.game(slug)
@@ -133,6 +136,7 @@ class Shown:
             kind, _, name = at.partition(":")
             if p.get("page"):
                 found, now = self._may(at).read, f"/jocuri/{slug}/{p['page']}/" in f"{here}/"
+                found = found or (p["page"] == "propuneri" and readable(self._request, slug))  # a document anyone may read
             elif kind == "hub":
                 found, now = self._may(at).read, isinstance(room, dict) and room.get("slug") == name
             else:
@@ -141,6 +145,12 @@ class Shown:
                 href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
                 menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
+
+    def pages(self, slug: str) -> list[dict[str, Any]]:
+        """The boards of a game that are shown on pages of their own (its proposals, its problems), those the reader may open."""
+        paged = {f"/jocuri/{slug}/{p['page']}/" for p in self._levels.places.values() if p["game"] == slug and p.get("page")}
+        zone = self.zone(slug)
+        return [m for m in zone["menu"] if m["href"] in paged] if zone else []
 
     def lacks(self, slug: str = "") -> list[str]:
         """The games one can play whose players' places this member does not see (one of them, or all): their titles."""
@@ -199,6 +209,10 @@ class Shown:
             return ""
         page = at // NEWS_PAGE + 1
         return f"/jocuri/{slug}/noutati/" + (f"?page={page}" if page > 1 else "") + f"#{rows[at]['anchor']}"
+
+    def proposed(self, slug: str, version: str) -> list[dict[str, Any]]:
+        """The proposals a version of a game brought, as far as the reader may open them: {"title", "href", "name"}."""
+        return of_release(self._request, slug, version)
 
     # --- the talk ----------------------------------------------------------------------------
 

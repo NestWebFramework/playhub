@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import Browser, make, problem, seeded
+from conftest import Browser, make, problem, propose, seeded
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -32,8 +32,9 @@ VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodat
            "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
           "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
-          "/forum/voievodate-propuneri/", "/jocuri/voievodate/probleme/", "PROBLEM", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-propuneri/new",
-          "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
+          "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
+          "/jocuri/voievodate/propuneri/new", "IDEA", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
+          "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
           "/intra/linked", "/intra/name", "/nu-exista/"]  # fmt: skip
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
@@ -65,9 +66,10 @@ def served(tmp_path_factory):
     for body in ("Bună seara!", LONG, *("Un rând." for _ in range(3))):
         one.post("/discutii/taverna", body=body)
         one.post("/discutii/voievodate", body=body)
-    topic = one.post("/forum/voievodate-propuneri/new", title="O gară " + "ținutăîmpreună" * 6, body=LONG, poll="1",
+    topic = one.post("/forum/voievodate-caut-jucatori/new", title="O gară " + "ținutăîmpreună" * 6, body=LONG, poll="1",
                      poll_question="Ce vrei? " + "ținutăîmpreună" * 6, poll_options="Da\n" + "cuvântfărăsfârșit" * 8).headers["location"]  # fmt: skip
     (at,) = problem(app, (1, "O problemă " + "ținutăîmpreună" * 6, LONG))
+    idea = propose(one, "O idee " + "ținutăîmpreună" * 6, LONG)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -76,7 +78,7 @@ def served(tmp_path_factory):
     thread.start()
     while not server.started:
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", one.c.cookies["nest_session"], topic, at
+    yield f"http://127.0.0.1:{port}", one.c.cookies["nest_session"], topic, at, idea
     server.should_exit = True
     server.force_exit = True
     thread.join(10)
@@ -99,13 +101,13 @@ def chromium():
 @pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
 @pytest.mark.parametrize("who", ["visitor", "member"])
 def test_every_page_holds_on_every_width(served, chromium, who, large):
-    address, session, topic, at = served
+    address, session, topic, at, idea = served
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     if who == "member":
         context.add_cookies([{"name": "nest_session", "value": session, "url": address}])
     page, wrong = context.new_page(), []
     for path in VISITOR if who == "visitor" else MEMBER:
-        path = {"TOPIC": topic, "PROBLEM": at}.get(path, path)
+        path = {"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(path, path)
         for width, height in SIZES:
             page.set_viewport_size({"width": width, "height": height})
             if width == SIZES[0][0]:

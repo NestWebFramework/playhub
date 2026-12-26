@@ -87,6 +87,8 @@ def _old(host: Any, levels: Any) -> None:
             topics = s.execute(select(Topic.id, Topic.title).where(Topic.board_id == b.id)).all()
         for number, title in topics:
             named = next((slug for slug, g in levels.games.items() if g["title"].casefold() in title.casefold()), first)
+            if (p := levels.places.get(f"forum:{named}-propuneri")) is not None:
+                _board(host, levels, 0, f"{named}-propuneri", p)  # (its topics are proposals from then on: Nest's proposals takes the board over)
             to = forum.board(db, f"{named}-{new}") or forum.board(db, f"{named}-propuneri")
             if to is not None:
                 moderation.move(db, number, to.id)

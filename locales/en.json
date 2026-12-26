@@ -3,5 +3,8 @@
  "Where you sign in from": "Linked games",
  "Link another": "Link another game",
  "This is the only way into your account: link another site first.": "This is the only way into your account: link another game first.",
- "hub::Write in {room}…": "Write here…"
+ "hub::Write in {room}…": "Write here…",
+ "proposals::Sent from another site": "Sent from the game",
+ "proposals::It is out, since {release}": "It is in the game, since {release}",
+ "proposals::Those who read the proposals": "The members of PlayHub"
 }

@@ -13,9 +13,13 @@
 {% macro board(r) %}<a class="leaf" href="{{ base }}/{{ r.board.slug }}/"><span><b>{{ playhub.short(r.board.title) }}</b>{% if r.board.id in new_boards %} <span class="badge new">{{ _("new") }}</span>{% endif %}
   <small dir="auto">{{ r.last.title if r.last else r.board.description }}</small></span><span class="end"><i>{{ readers(places.get(r.board.id)) }}</i>{% if r.topics %}<i>{{ ngettext("{n} topic", "{n} topics", r.topics) }}</i>{% endif %}</span></a>{% endmacro %}
 {% for r in loose if not r.board.archived %}{{ board(r) }}{% endfor %}
+{% macro apart(slug) %}{% for m in playhub.pages(slug) %}<a class="leaf" href="{{ m.href }}"><span><b>{{ m.label }}</b></span></a>{% endfor %}{% endmacro %}
 {% for g in groups %}<section class="group is-{{ g.colour }}" id="group-{{ g.key }}"><h2>{{ g.title }}</h2>
 {% for r in g.rows if not r.board.archived %}{{ board(r) }}{% endfor %}
-{% if playhub.game(g.key) %}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}</section>
+{% if playhub.game(g.key) %}{{ apart(g.key) }}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}</section>
+{% endfor %}
+{#- a game with nothing on the forum itself yet -#}
+{% for g in playhub.games if g.slug not in groups|map(attribute="key")|list and playhub.pages(g.slug) %}<section class="group is-{{ g.slug }}" id="group-{{ g.slug }}"><h2>{{ g.title }}</h2>{{ apart(g.slug) }}</section>
 {% endfor %}
 {% if not user %}<p class="lead tell">{{ _("The other boards are seen after you come in.") }} <a href="/intra/?next={{ base }}/">{{ _("Come in") }}</a></p>{% endif %}
 <p class="lead tell">{{ _("Found something wrong in the game? Write to us from the game itself: we then see where it happened too.") }}</p>

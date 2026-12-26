@@ -60,6 +60,11 @@ def setup(host: ModuleHost) -> None:
             return guide.get((parts.hostname or "", parts.path.rstrip("/").rsplit("/", 1)[-1]))
         return poll_card(db, levels, address, ask)
 
+    def told_of(ask: dict[str, Any]) -> str:
+        """proposals.news: where the version that brought a proposal is told of (the news have pages)."""
+        return Shown(ask["request"], host, listed, worlds, levels).release(ask["shelf"], ask["version"])
+
+    host.answer("proposals.news", told_of)
     host.answer("hub.card", card)
     # one kept from writing does not take a game off to come back by it as a new account
     host.answer("vouch.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)

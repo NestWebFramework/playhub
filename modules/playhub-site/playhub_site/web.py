@@ -17,6 +17,7 @@ from nest_auth import CurrentUser, erase_words, remove_account, require_user
 from nest_db import Database
 from nest_forum import erase as erase_posts
 from nest_hub import erase as erase_messages
+from nest_proposals import erase as erase_proposals
 from starlette.concurrency import run_in_threadpool
 
 from nest import bound, render, toast, translator
@@ -122,6 +123,7 @@ def show_marks(
 def _erase(request: Request, db: Any, user_id: int) -> None:
     erase_messages(request, user_id)
     erase_posts(request, user_id)
+    erase_proposals(request, user_id)  # (after the forum: what is left of their topics)
     erase_words(db, user_id)
 
 

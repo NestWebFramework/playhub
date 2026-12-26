@@ -52,5 +52,7 @@
  "playhub-site::Save": "Salvează",
  "Saved.": "Salvat.",
  "A moderator of {game} has kept you from writing there until {when}.": "Un moderator de la {game} te-a oprit din scris acolo până la {when}.",
- "What it mends": "Ce repară"
+ "What it mends": "Ce repară",
+ "From the proposals": "Din propuneri",
+ "proposed by {name}": "propusă de {name}"
 }

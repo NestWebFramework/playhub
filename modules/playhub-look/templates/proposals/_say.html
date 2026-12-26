@@ -1,0 +1,4 @@
+{#- A day as PlayHub says it: today, yesterday, 24 Dec. -#}
+{% import "playhub/rows.html" as rows with context %}
+{% macro day(at) %}{{ rows.day(at) }}{% endmacro %}
+{% macro since(at) %}{% set d = at|day %}{{ rows.day(at) if d.near else _("since {day}", day=rows.day(at)) }}{% endmacro %}

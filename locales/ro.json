@@ -10,5 +10,8 @@
  "forum::Sign in to reply.": "Intră ca să răspunzi.",
  "forum::moderator": "echipă",
  "hub::team": "echipă",
- "hub::Write in {room}…": "Scrie aici…"
+ "hub::Write in {room}…": "Scrie aici…",
+ "proposals::Sent from another site": "Trimisă din joc",
+ "proposals::It is out, since {release}": "E în joc, din {release}",
+ "proposals::Those who read the proposals": "Membrii PlayHub"
 }

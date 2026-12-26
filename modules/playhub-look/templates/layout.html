@@ -2,8 +2,8 @@
 {#- PlayHub's frame: the base theme's blocks. The rooms fill the whole page (no footer there); on a phone the menu is
     a bar at the bottom. -#}
 {% set rooms = request.url.path.startswith("/discutii") and not in_admin %}
-{#- the game's zone the page is in, by what the page was given (game, room, board, entry), never by its address -#}
-{% set zone = playhub.zone(game|default(none), room|default(none), board|default(none), trail|default(none), entry|default(none)) if playhub is defined and not in_admin else none %}
+{#- the game's zone the page is in, by what the page was given (game, room, board, entry, shelf), never by its address -#}
+{% set zone = playhub.zone(game|default(none), room|default(none), board|default(none), trail|default(none), entry|default(none), shelf|default(none)) if playhub is defined and not in_admin else none %}
 <html lang="{% block lang %}{{ locale }}{% endblock %}">
 <head>
   <meta charset="utf-8">
@@ -16,7 +16,7 @@
   {% for href in styles %}<link rel="stylesheet" href="{{ href }}">
   {% endfor %}
   {#- htmx only where a page uses it: the forum and the forms of the accounts #}
-  {% if in_admin or request.url.path.startswith(("/forum", "/cont")) or "/probleme/" in request.url.path %}{% include "htmx/head.html" %}{% endif %}
+  {% if in_admin or request.url.path.startswith(("/forum", "/cont")) or "/probleme/" in request.url.path or "/propuneri/" in request.url.path %}{% include "htmx/head.html" %}{% endif %}
   <script src="{{ asset('playhub-look', 'playhub.js') }}" defer></script>
   {% block head %}{% endblock %}
   {% include "pwa/head.html" ignore missing %}

@@ -749,6 +749,27 @@ dependencies = [
 requires-dist = [{ name = "nest-core", editable = "../nest/packages/nest-core" }]
 
 [[package]]
+name = "nest-proposals"
+version = "0.1.0"
+source = { editable = "../nest/modules/proposals" }
+dependencies = [
+    { name = "nest-auth" },
+    { name = "nest-core" },
+    { name = "nest-db" },
+    { name = "nest-forum" },
+    { name = "nest-track" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nest-auth", editable = "../nest/modules/auth" },
+    { name = "nest-core", editable = "../nest/packages/nest-core" },
+    { name = "nest-db", editable = "../nest/interfaces/db" },
+    { name = "nest-forum", editable = "../nest/modules/forum" },
+    { name = "nest-track", editable = "../nest/modules/track" },
+]
+
+[[package]]
 name = "nest-pwa"
 version = "0.2.1"
 source = { editable = "../nest/modules/pwa" }
@@ -1066,6 +1087,7 @@ dependencies = [
     { name = "nest-hub" },
     { name = "nest-media" },
     { name = "nest-notifications" },
+    { name = "nest-proposals" },
     { name = "nest-pwa" },
     { name = "nest-releases" },
     { name = "nest-search" },
@@ -1100,6 +1122,7 @@ requires-dist = [
     { name = "nest-hub", editable = "../nest/modules/hub" },
     { name = "nest-media", editable = "../nest/modules/media" },
     { name = "nest-notifications", editable = "../nest/modules/notifications" },
+    { name = "nest-proposals", editable = "../nest/modules/proposals" },
     { name = "nest-pwa", editable = "../nest/modules/pwa" },
     { name = "nest-releases", editable = "../nest/modules/releases" },
     { name = "nest-search", editable = "../nest/interfaces/search" },

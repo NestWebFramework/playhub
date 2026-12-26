@@ -5,7 +5,7 @@ import json
 import re
 
 import pytest
-from conftest import KEY, Browser, make, problem, seeded
+from conftest import KEY, Browser, make, problem, propose, seeded, topic_of
 from nest_auth.permissions import grant
 from nest_chat import service as chat
 from nest_forum import service as forum
@@ -32,9 +32,6 @@ BOARDS = {
     "voievodate-ghiduri": "public",
     "firul-povestii": "members",
     "despre-playhub": "members",
-    "voievodate-propuneri": "members",
-    "principate-propuneri": "members",
-    "republici-propuneri": "members",
     "voievodate-caut-jucatori": "voievodate",
 }
 SEES = {
@@ -67,6 +64,7 @@ def two(tmp_path_factory):
         r = who["team"].post(f"/forum/{slug}/new", title=f"Titlu {slug}", body=f"cuvinte in {slug}")
         assert r.status_code == 303, (slug, r.status_code)
         who["topics"][slug] = r.headers["location"]
+    who["ideas"] = {g: propose(who["team"], f"Titlu {g}-propuneri", "cuvinte propuse", g) for g in ("voievodate", "principate", "republici")}
     (who["problem"],) = problem(app, (1, "Titlu problema", "cuvinte in problema"))
     return who
 
@@ -179,9 +177,9 @@ def test_a_games_moderator_has_rights_in_that_game_alone(two):
     line = chat.history(other.db, "hub.voievodate", limit=1)[0]["id"]
     assert keeper.post(f"/discutii/voievodate/m/{line}", do="mute", hours="24", why="liniște").status_code in (200, 303)
     assert other.post("/discutii/voievodate", body="iar").status_code in (400, 403)
-    assert other.post("/forum/voievodate-propuneri/new", title="Iar", body="iar").status_code in (400, 403)
+    assert other.post("/jocuri/voievodate/propuneri/new", title="Iar o idee", body="iar", anyway="1").status_code in (400, 403)
     assert other.post("/discutii/taverna", body="dincolo").status_code in (200, 303)
-    assert other.post("/forum/principate-propuneri/new", title="Dincolo", body="da").status_code == 303
+    assert other.post("/jocuri/principate/propuneri/new", title="Dincolo", body="da", anyway="1").status_code == 303
     page = words(other.get("/eu").text)
     assert "Un moderator de la Voievodate te-a oprit din scris acolo" in page
     assert other.post("/eu/cont", sure="da").status_code == 409  # nor does one begin afresh
@@ -205,7 +203,7 @@ def test_a_link_on_a_games_page_stays_in_the_game(two, who, game):
             allowed = href.startswith(("https://", "/intra/")) or game in href or href.startswith("/forum/t/") or href[0] in "?#"
             assert allowed and not any(o in href for o in others), (page, href)
     # and in its room, board and topic (a visitor has none of them)
-    for page in () if who == "visitor" else (f"/discutii/{game}", f"/forum/{game}-propuneri/", two["topics"][f"{game}-propuneri"]):
+    for page in () if who == "visitor" else (f"/discutii/{game}", f"/jocuri/{game}/propuneri/", two["ideas"][game]):
         if who == "principate" and page == "/discutii/voievodate":
             continue
         for href in links(two[who].get(page).text):
@@ -213,9 +211,9 @@ def test_a_link_on_a_games_page_stays_in_the_game(two, who, game):
 
 
 def test_a_game_in_the_works_leads_to_its_proposals(two):
-    way = 'class="button" href="/forum/principate-propuneri/">Propuneri</a>'
+    way = 'class="button" href="/jocuri/principate/propuneri/">Propuneri</a>'
     assert way in two["voievodate"].get("/jocuri/principate/").text and way not in two["visitor"].get("/jocuri/principate/").text
-    assert 'class="button" href="/forum/voievodate-propuneri/"' not in two["voievodate"].get("/jocuri/voievodate/").text
+    assert 'class="button" href="/jocuri/voievodate/propuneri/"' not in two["voievodate"].get("/jocuri/voievodate/").text
 
 
 def test_where_only_members_have_written_a_visitor_is_not_told_that_nobody_has(tmp_path):
@@ -227,8 +225,8 @@ def test_where_only_members_have_written_a_visitor_is_not_told_that_nobody_has(t
 
 def test_a_games_menu_and_colour_are_on_every_page_of_its_zone(two):
     b, topic = two["voievodate"], two["problem"]
-    for page in ("/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/discutii/voievodate", "/forum/voievodate-propuneri/",
-                 "/forum/voievodate-propuneri/new", topic):  # fmt: skip
+    for page in ("/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/discutii/voievodate", "/forum/voievodate-caut-jucatori/",
+                 "/forum/voievodate-caut-jucatori/new", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/new", two["ideas"]["voievodate"], topic):  # fmt: skip
         html = b.get(page).text
         assert re.search(r'<body class="[^"]*in-zone is-voievodate', html), page
         menu = re.search(r'<nav class="zone".*?</nav>', html, re.S)[0]
@@ -307,7 +305,7 @@ def test_a_place_is_never_opened_over_what_was_written_there(tmp_path):
 def test_the_marks_are_ones_own_choice_and_go_with_the_game_and_the_account(two):
     b, other = Browser(two["visitor"].app).player("g", "Ciuful"), two["principate"]
     vouch.link(b.db, "principate", "y" * 43, b.me())
-    topic = b.post("/forum/voievodate-propuneri/new", title="Semne", body="da").headers["location"]
+    topic = propose(b, "Semne", "da")
     assert "forum-mark" not in other.get(topic).text
     assert b.post("/eu/semne", joc=["principate", "voievodate", "republici", "altceva"]).status_code == 303
     page = other.get(topic).text
@@ -330,13 +328,14 @@ def test_the_marks_are_ones_own_choice_and_go_with_the_game_and_the_account(two)
 
 def test_a_poll_is_voted_on_the_games_page_and_shown_in_its_room(two):
     b, other = two["voievodate"], two["principate"]
-    topic = b.post("/forum/voievodate-propuneri/new", title="Ce urmează", body="Alegeți.", poll="1", poll_question="Ce vrei întâi?",
-                   poll_options="Moară\nPod").headers["location"]  # fmt: skip
+    topic = propose(b, "Ce urmează", "Alegeți.")
+    assert b.post(f"{topic}poll", poll_question="Ce vrei întâi?", poll_choices="Moară\nPod").status_code == 404  # the team's to ask
+    assert two["team"].post(f"{topic}poll", poll_question="Ce vrei întâi?", poll_choices="Moară\nPod").status_code == 303
     page = b.get("/jocuri/voievodate/").text
     assert "Părerea ta" in page and "Ce vrei întâi?" in page and "Părerea ta" not in b.get("/").text
     assert "Ce vrei întâi?" not in b.get("/jocuri/principate/").text and "Ce vrei" not in two["visitor"].get("/jocuri/voievodate/").text
     option = re.search(r'name="option" value="(\d+)"', page)[1]
-    number = topic.split("/t/")[1].split("/")[0]
+    number = topic_of(b, topic)
     r = b.post(f"/forum/t/{number}/vote", option=option, back="/jocuri/voievodate/")
     assert r.status_code == 303 and r.headers["location"] == "/jocuri/voievodate/"
     assert "alegerea ta" in b.get("/jocuri/voievodate/").text
@@ -423,11 +422,13 @@ def test_a_workspace_of_before_the_zones_shows_the_new_structure(tmp_path):
                          ("caut-jucatori", "Vecini")):  # fmt: skip
         forum.start_topic(db, forum.board(db, board), ana, title, "vorbe")
     note.write_text(json.dumps(["pagina", "noutate", "boards"]), encoding="utf-8")
+    with db.session() as s, s.begin():  # (written days ago)
+        s.execute(text("UPDATE forum_topic SET created_at = '2026-12-01 10:00:00'"))
     seeded(app)
     b = Browser(app).player("a", "Vulturul")
     for board, title in (("principate-propuneri", "Principate: o gară"), ("voievodate-propuneri", "O moară"),
                          ("republici-propuneri", "Republici și eu"), ("voievodate-caut-jucatori", "Vecini")):  # fmt: skip
-        assert title in b.get(f"/forum/{board}/").text, board
+        assert title in b.c.get(f"/forum/{board}/", follow_redirects=True).text, board
     assert forum.board(db, "propuneri") is None and forum.board(db, "caut-jucatori") is None
     # done once: a board the team makes under the old name later stays
     forum.ensure_board(db, "Propuneri", slug="propuneri")

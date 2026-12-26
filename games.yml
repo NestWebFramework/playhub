@@ -83,7 +83,8 @@ places:
   - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Ce nu merge și ce ar putea fi mai bun pe acest site.", support: true}
 
   - {at: "hub:{game}", level: "game:{game}", menu: {ro: Discuții, en: Discussions}}
-  - {at: "forum:{game}-propuneri", level: members, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place.", support: true}
+  # the ideas and the design documents (Nest's proposals; module.yml, proposals): this board holds what is said under them
+  - {at: "forum:{game}-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place."}
   # the problems its players told of from the game itself (playhub-issues): this board only holds what is said under them
   - {at: "forum:{game}-probleme", level: "game:{game}", when: playable, page: probleme, menu: {ro: Probleme, en: Problems}, title: "Probleme · {title}", about: "Ce nu merge în joc."}
   - {at: "forum:{game}-ghiduri", level: public, when: playable, menu: {ro: Ghiduri și povești, en: Guides and stories}, title: "Ghiduri și povești · {title}", about: "Ce ai învățat și ce ți s-a întâmplat în joc."}

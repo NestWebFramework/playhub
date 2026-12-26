@@ -51,6 +51,7 @@ deps:
     notifications: ">=0.1,<1"
     releases: ">=0.1,<1"
     track: ">=0.1,<1"
+    proposals: ">=0.1,<1"
     base: ">=0.2,<1"
     db: ">=0.2,<1"
     db-sqlite: ">=0.1,<1"
@@ -66,7 +67,11 @@ modules:
   # what does not work in a game, told from the game (/jocuri/<game>/probleme/): read from its worlds (games.yml, issues)
   - name: playhub-issues
     route: /
-  - name: track           # the steps of a problem, and those who have it too
+  - name: track           # the steps of a problem or a proposal, and who has it too or supports it
+  # what players would like and what the team plans (/jocuri/<game>/propuneri/), on the boards *-propuneri
+  - name: proposals
+    route: /jocuri
+    config: {under: propuneri}
   - name: hub
     route: /discutii
     config:
@@ -136,6 +141,14 @@ modules:
       sign_in: /intra/
       unique_names: true
       reserved_names: "admin, moderator, echipa, team, staff, playhub, voievodate, principate, republici"
+
+# The proposals of each game: its board says who reads them (games.yml), its team looks after them by a role held in game:<slug>,
+# and a release of it that names a proposal (proposals: [12] in the portal's releases.yml) marks it released.
+proposals:
+  shelves:
+    - {key: voievodate, title: Voievodate, board: voievodate-propuneri, group: voievodate, scope: "game:voievodate", product: Voievodate, about: Ce ai vrea să fie în joc. Susține ce îți place.}
+    - {key: principate, title: Principate, board: principate-propuneri, group: principate, scope: "game:principate", product: Principate, about: Ce ai vrea să fie în joc. Susține ce îți place.}
+    - {key: republici, title: Republici, board: republici-propuneri, group: republici, scope: "game:republici", product: Republici, about: Ce ai vrea să fie în joc. Susține ce îți place.}
 
 content_types:
   noutate:

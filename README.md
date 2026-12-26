@@ -39,6 +39,16 @@ group (`forum:`) and its portal (`releases`) in `module.yml`; a test says what i
 **The games' releases come by themselves** from their portals (`https://<portal>/releases.json`, Nest's `releases` module), with
 their pictures, kept here: a portal that is down takes nothing away. The team's own news stand in the same list by date.
 
+**The proposals of a game** (`/jocuri/<game>/propuneri/`, Nest's `proposals` module; a line of `proposals: shelves:` in
+`module.yml` for each game) are the members' ideas and the team's design documents, each with its steps: proposed, seen, in
+discussion, accepted, in work, released, or not now, with a word why. A member supports an idea once; two alike are joined.
+Who reads them is the `propuneri` place in `games.yml`; a document may be opened to everyone, its reviews and discussion never.
+A document is one HTML file, shown closed off from the site: it cannot ask the network, read a cookie or lead the page away.
+Moving a step takes `proposals.manage`, reading a draft `proposals.drafts`, both given for one game (`game:<slug>`) or for all.
+A release whose entry in the portal's feed says `proposals: [12, 40]` marks those as released, and the news names who proposed
+them. A database that still has the forum boards `<game>-propuneri` loses nothing: at the start the module takes them over, a
+topic becomes an idea with its own day, the thanks on its first message its supporters, and its old address leads to the new one.
+
 **The problems of a game** (`/jocuri/<game>/probleme/`) are told in the game, not here. A player writes one there and chooses to
 let the others see it, the game's team reads it and shows it, and this site asks each world for those every five minutes
 (`issues` in `games.yml`: a world of the game's `accounts`, and where its Nest `issues` module is). The question is signed with

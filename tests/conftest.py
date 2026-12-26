@@ -69,6 +69,7 @@ def seeded(app):
     """What a first start puts in place, done now (a running site does it apart from its pages)."""
     app.state.nest.module_state["playhub-site"]["first_start"]()
     app.state.nest.module_state["playhub-issues"]["first_start"]()
+    app.state.nest.module_state["proposals"]["adopt"]()
     return app
 
 
@@ -86,6 +87,21 @@ def problem(app, *rows, game="voievodate", site="voievodate-alfa"):
 
         found = s.execute(text("SELECT id FROM playhub_issues_problem WHERE source = :s AND NOT gone ORDER BY number"), {"s": site}).scalars()
         return [f"/jocuri/{game}/probleme/{i}/" for i in found]
+
+
+def propose(b, title, body="vorbe", game="voievodate", **more):
+    """An idea of a player's: its page."""
+    r = b.post(f"/jocuri/{game}/propuneri/new", title=title, body=body, anyway="1", **more)
+    assert r.status_code == 303, (r.status_code, re.sub(r"<[^>]+>|\s+", " ", r.text)[-300:])
+    return r.headers["location"]
+
+
+def topic_of(b, page):
+    """The number of the forum's topic a proposal is talked about in."""
+    from sqlalchemy import text
+
+    with b.db.session() as s:
+        return s.scalar(text("SELECT topic_id FROM proposals_proposal WHERE id = :n"), {"n": int(page.rstrip("/").rsplit("/", 1)[1])})
 
 
 @pytest.fixture(scope="module")

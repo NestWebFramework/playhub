@@ -22,6 +22,7 @@ dependencies = [
     "nest-notifications>=0.1,<1",
     "nest-releases>=0.1,<1",
     "nest-track>=0.1,<1",
+    "nest-proposals>=0.1,<1",
     "nest-theme-base>=0.2,<1",
     "nest-db>=0.2,<1",
     "nest-db-sqlite>=0.1,<1",
@@ -56,6 +57,7 @@ nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }
 nest-media = { path = "../nest/modules/media", editable = true }
 nest-notifications = { path = "../nest/modules/notifications", editable = true }
+nest-proposals = { path = "../nest/modules/proposals", editable = true }
 nest-pwa = { path = "../nest/modules/pwa", editable = true }
 nest-releases = { path = "../nest/modules/releases", editable = true }
 nest-search = { path = "../nest/interfaces/search", editable = true }

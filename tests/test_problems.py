@@ -369,5 +369,5 @@ def test_the_news_of_a_version_says_what_it_mends(two, app, ana, monkeypatch):
 
 def test_the_forum_has_no_other_road_to_them(app, ana):
     assert forum.board(ana.db, "voievodate-probleme").owner == "playhub-issues"
-    for road in ("/forum/", "/forum/voievodate-propuneri/new", "/forum/recent"):
+    for road in ("/forum/", "/forum/voievodate-caut-jucatori/new", "/forum/recent"):
         assert "voievodate-probleme" not in ana.get(road).text, road

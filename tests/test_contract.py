@@ -76,3 +76,8 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
     sources = [tuple(x.strip() for x in line.split("|")) for line in config["releases"]["sources"].splitlines() if line.strip()]
     assert sources == [(g["portal"], g["title"]) for g in games.values() if g.get("portal")]
     assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)
+    # each game's proposals: a shelf on the board games.yml names, its team's scope, its releases
+    shelves = {s["key"]: s for s in said["proposals"]["shelves"]}
+    assert list(shelves) == list(games) and config["proposals"]["under"] == next(p["page"] for p in whole["places"] if p["at"].endswith("-propuneri"))
+    for slug, s in shelves.items():
+        assert f"forum:{s['board']}" in levels and (s["group"], s["scope"], s["title"], s["product"]) == (slug, f"game:{slug}", games[slug]["title"], games[slug]["title"])

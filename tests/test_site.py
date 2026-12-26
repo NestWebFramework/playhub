@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager, suppress
 
 import pytest
-from conftest import KEY, Browser, make, seeded
+from conftest import KEY, Browser, make, propose, seeded, topic_of
 from nest_chat import service as chat
 from nest_vouch import notes, service
 from paths import APPLICATION
@@ -18,7 +18,7 @@ PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", 
          "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
          "/confidentialitate/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
          "/intra/", "/cont/login"]  # fmt: skip
-MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/forum/voievodate-propuneri/",
+MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/jocuri/voievodate/propuneri/", "/jocuri/principate/propuneri/board",
            "/jocuri/voievodate/probleme/", "/forum/voievodate-caut-jucatori/"]  # fmt: skip
 
 
@@ -123,11 +123,9 @@ def test_the_ways_back_stay_on_the_site(app):
 def test_everything_i_wrote_deleted(app):
     one, two = Browser(app).player("f", "Graurul"), Browser(app).player("g", "Pițigoiul")
     one.post("/discutii/taverna", body="cuvinte de sters")
-    alone = one.post("/forum/voievodate-propuneri/new", title="Subiect singur", body="singur").headers["location"]
-    shared = one.post("/forum/voievodate-propuneri/new", title="Subiect cu oaspeți", body="al meu").headers["location"]
-    assert two.post(
-        shared.split("/t/")[0] + "/t/" + shared.split("/t/")[1].split("/")[0] + "/reply", body="al meu, al doilea"
-    ).status_code in (200, 303)
+    alone = propose(one, "Subiect singur", "singur")
+    shared = propose(one, "Subiect cu oaspeți", "al meu")
+    assert two.post(f"/forum/t/{topic_of(two, shared)}/reply", body="al meu, al doilea").status_code in (200, 303)
     # not without the tick, not without the form's own token
     assert one.post("/eu/scrise").status_code == 400 and "cuvinte de sters" in one.get("/discutii/taverna").text
     assert one.c.post("/eu/scrise", data={"sure": "da"}).status_code == 403
@@ -166,7 +164,7 @@ def test_one_kept_from_writing_does_not_begin_afresh(app):
     page = one.get("/eu").text
     assert "te-a oprit din scris" in page and 'action="/eu/cont"' not in page
     # the word was given in the rooms: it holds on the forum too
-    assert one.post("/forum/voievodate-propuneri/new", title="Tot scriu", body="aici").status_code in (400, 403)
+    assert one.post("/jocuri/voievodate/propuneri/new", title="Tot scriu", body="aici", anyway="1").status_code in (400, 403)
     assert one.post("/eu/cont", sure="da").status_code == 409 and "Corbul" in one.get("/eu").text
     assert one.post("/eu/scrise", sure="da").status_code == 303
 
