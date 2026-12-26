@@ -66,13 +66,17 @@ games:
 #          game:{game}    those with an account of that game linked (until it is playable: members)
 #          team:{game}    that game's own keepers and moderators
 #          team           the team of all PlayHub; also every place not written here
+#   game   <slug>         a place of that game alone, in its zone (written with {game}: one in each)
 #   write  team           only the team writes
 #   when   playable       only for the games one can play
 #   menu   the word for it in its game's menu
+#   covers rooms          that word stands for all the game's rooms without one of their own: it leads to the first open one
+#                         the reader may read, and is lit in each
 #   page   where the menu leads, under the game's address, for a board shown on pages of its own (/jocuri/<game>/<page>/)
 #   title, about, support (votes), statuses, notice: a board's, put in place once; then the team's, in the admin panel
 #
-# The rooms' names are in module.yml (hub:), the boards' groups too (forum:). A level may be made stricter at any time;
+# The rooms' names are in module.yml (hub:), the boards' groups too (forum:). A room made in the panel (Camere) is in neither:
+# levels.py knows whose it is by its zone. A level may be made stricter at any time;
 # looser only while nothing is written there (else the stricter one stays, and the log says so).
 places:
   - {at: "hub:anunturi", level: public, write: team}
@@ -84,7 +88,10 @@ places:
   # the ideas for PlayHub itself (module.yml, proposals: the shelf playhub)
   - {at: "forum:playhub-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · PlayHub", about: "Ce ai vrea să fie pe PlayHub. Susține ce îți place."}
 
-  - {at: "hub:{game}", level: "game:{game}", menu: {ro: Discuții, en: Discussions}}
+  - {at: "hub:{game}", level: "game:{game}", covers: rooms, menu: {ro: Discuții, en: Discussions}}
+  - {at: "hub:voievodate-ajutor", level: "game:voievodate", game: voievodate}
+  - {at: "hub:voievodate-tara", level: "game:voievodate", game: voievodate}
+  - {at: "hub:principate-in-lucru", level: "game:principate", game: principate}
   # the ideas and the design documents (Nest's proposals; module.yml, proposals): this board holds what is said under them
   - {at: "forum:{game}-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place."}
   # the problems its players told of from the game itself (playhub-issues): this board only holds what is said under them

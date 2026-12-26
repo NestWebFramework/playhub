@@ -10,7 +10,7 @@ module:
   id: ro.playhub.pages
   type: module
   title: PlayHub · the site
-  version: 0.1.1
+  version: 0.1.2
   description: The home page, the games and one's own page.
   license: MIT
   created: "2026-12-26"
@@ -30,7 +30,7 @@ deps:
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
   forum: ">=0.13,<1"
-  hub: ">=0.2,<1"
+  hub: ">=0.3,<1"
   messages: ">=0.10,<1"
   proposals: ">=0.1,<1"
   releases: ">=0.1,<1"

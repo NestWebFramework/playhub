@@ -23,6 +23,7 @@ from nest_chat import service as chat
 from nest_contact.models import Message
 from nest_forum import community, moderation, talk
 from nest_forum import service as forum
+from nest_hub import keeping
 from nest_messages import pairs
 from nest_messages.models import Conversation, Shown
 from nest_proposals import service as proposals
@@ -64,6 +65,7 @@ EVERYWHERE = OWNER | {"ingrijitor"}  # what is asked of all of PlayHub at once
 LETTERS = EVERYWHERE | {"ingrijitor-joc"}  # what is written to us from Scrie-ne
 JUDGE = LETTERS | {"moderator"}  # reports, hiding, stopping, the team's rooms
 WRITE = LETTERS | {"redactor"}  # news
+KEEP = LETTERS  # the rooms: made, renamed, moved, closed
 MOVE = LETTERS  # a proposal's next step and all about it, the documents not published yet, a topic's status: the keepers', no moderator's
 TEAM = JUDGE | WRITE
 
@@ -138,6 +140,16 @@ ROADS = [
     Road("GET /admin/playhub-team/noutati/{number:int}", WRITE, "news"),
     Road("POST /admin/playhub-team/noutati/{number:int}", WRITE, "news", {"title": ""}),
     Road("POST /admin/playhub-team/noutati/{number:int}/scoate", WRITE, "news", used=True),
+    # the rooms, each in its zone
+    Road("GET /admin/playhub-team/camere", KEEP),
+    Road("GET /admin/playhub-team/camere/zona/{zone}/noua", KEEP, "zone of rooms"),
+    Road("POST /admin/playhub-team/camere/zona/{zone}/noua", KEEP, "zone of rooms"),
+    Road("GET /admin/playhub-team/camere/{slug}", KEEP, "made room"),
+    Road("GET /admin/playhub-team/camere/{slug}", KEEP, "team room"),
+    Road("POST /admin/playhub-team/camere/{slug}", KEEP, "made room", {"title": ""}),
+    Road("POST /admin/playhub-team/camere/{slug}/muta", KEEP, "made room", {"way": "up"}),
+    Road("POST /admin/playhub-team/camere/{slug}/inchide", KEEP, "made room", used=True),
+    Road("POST /admin/playhub-team/camere/{slug}/deschide", KEEP, "closed room", used=True),
     # the people of the team
     Road("GET /admin/playhub-team/drepturi", OWNER),
     Road("GET /admin/playhub-team/echipa", OWNER),
@@ -166,6 +178,9 @@ ROADS = [
     Road("POST /discutii/{slug}", JUDGE, "team room", {"body": "între noi"}),
     Road("POST /discutii/{slug}/read", JUDGE, "team room", {"upto": "1"}),
     Road("GET /_nest/events", JUDGE, "live team room"),
+    *(Road(line, JUDGE, "made team room", form) for line, form in (("GET /discutii/{slug}", {}), ("GET /discutii/{slug}/lines", {}),
+                                                                   ("POST /discutii/{slug}", {"body": "între noi"}))),
+    Road("GET /_nest/events", JUDGE, "live made team room"),
     Road("GET /discutii/{slug}/m/{message_id:int}", JUDGE, "team message"),
     Road("POST /discutii/{slug}/m/{message_id:int}", JUDGE, "team message", {"do": "hide", **WHY}, used=True),
     Road("POST /discutii/{slug}/m/{message_id:int}", JUDGE, "message", {"do": "hide", **WHY}, used=True, seen=True),
@@ -266,11 +281,13 @@ def lines(text):
     return {f"{method} {path}" for methods, path in pairs for method in methods.split("+")}
 
 
-def routes(found):
+def routes(found, within=None):
     """The application's routes, those of its modules too, as they are asked for."""
     for r in found:
         if hasattr(r, "effective_candidates"):
-            yield from routes(r.effective_candidates())
+            yield from routes(r.effective_candidates(), r.include_context)
+        elif hasattr(r, "compiled_path"):  # FastAPI since 0.168: the route itself, and where it was put
+            yield from (f"{m} {within.path_for(r.original_route)}" for m in r.original_route.methods if m != "HEAD")
         elif getattr(r, "methods", None):
             yield from (f"{m} {r.path}" for m in r.methods if m != "HEAD")
         else:
@@ -364,6 +381,14 @@ class World:
         board = "firul-povestii" if zone == "comun" else "voievodate-ghiduri"
         if what in ("team room", "live team room"):
             return {"slug": team_room}, {"topic": f"hub.live.{team_room}"} if what.startswith("live") else {}
+        if what == "zone of rooms":
+            return {"zone": zone}, {}
+        if what in ("made room", "closed room", "made team room", "live made team room"):
+            audience = "team" if "team" in what else "space"
+            slug = keeping.make(self.nest, "playhub" if zone == "comun" else zone, f"Camera {self.n}", audience=audience).slug
+            if what == "closed room":
+                keeping.close(self.nest, slug)
+            return {"slug": slug}, {"topic": f"hub.live.{slug}"} if what.startswith("live") else {}
         if what in ("message", "team message", "room report", "report to keep"):
             slug = team_room if what == "team message" else room
             for scope in ("", self.scope(zone)):  # stopped for the one before
@@ -561,7 +586,7 @@ def test_the_servers_own_addresses_open_to_nobody_signed_in(world):
 
 @pytest.mark.parametrize(("page", "at", "who"), [
     (f"{PANEL}/", "room report", JUDGE), (f"{PANEL}/", "forum report", JUDGE), (f"{PANEL}/opriti", "stopped", JUDGE),
-    (f"{PANEL}/noutati", "news", WRITE), ("/admin/contact/", "letter", LETTERS), ("/admin/contact/", "private letter", OWNER),
+    (f"{PANEL}/noutati", "news", WRITE), (f"{PANEL}/camere", "made room", KEEP), ("/admin/contact/", "letter", LETTERS), ("/admin/contact/", "private letter", OWNER),
 ])  # fmt: skip
 def test_a_list_shows_what_is_ones_own_and_no_word_of_the_rest(world, page, at, who):
     road = Road(f"GET {page}", who, at)
@@ -575,7 +600,7 @@ def test_a_list_shows_what_is_ones_own_and_no_word_of_the_rest(world, page, at, 
         for zone in ZONES:
             named = world.kept[at, zone][0]
             shown = {"room report": f"/sesizari/room/{named.get('item')}\"", "forum report": f"/sesizari/forum/{named.get('item')}\"",
-                     "news": f"/noutati/{named.get('number')}\"", "stopped": STOPPED[zone]}.get(at, f'/contact/{named.get("message_id")}"')  # fmt: skip
+                     "news": f"/noutati/{named.get('number')}\"", "made room": f'id="{named.get("slug")}"', "stopped": STOPPED[zone]}.get(at, f'/contact/{named.get("message_id")}"')  # fmt: skip
             assert (shown in (said if at == "stopped" else r.text)) is allowed(held, road, zone), (key, zone, r.status_code)
 
 
@@ -612,4 +637,5 @@ def test_what_waits_is_counted_for_each_alone(world):
         roles = {role for role, _zone in held}
         assert ("Scrisori" in menu) is bool(roles & LETTERS) and ("Sesizări" in menu) is bool(roles & JUDGE), (key, menu)
         assert ("Noutăți" in menu) is bool(roles & WRITE) and ("Ce poate fiecare" in menu) is ("proprietar" in roles), (key, menu)
+        assert ("Camere" in menu) is bool(roles & KEEP), (key, menu)
         assert ("Propuneri" in menu) is bool(roles & MOVE) and ("Mesaje private" in menu) is ("Semne" in menu) is bool(roles & EVERYWHERE), (key, menu)

@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import KEY, Browser, make, problem, propose, seeded
 from nest_contact.models import Message
+from nest_hub import keeping
 from nest_vouch import notes
 from PIL import Image
 
@@ -36,7 +37,7 @@ SIZES = [
 VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
            "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
-          "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
+          "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", f"/discutii/{'camera' * 6}", f"/discutii/{'inchisa' * 5}", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
           "/jocuri/voievodate/propuneri/new", "IDEA", "PLAN", "PLANread", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
           "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
@@ -47,7 +48,8 @@ PANEL = "/admin/playhub-team"
 OWNER = [f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
          f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi",
          "/admin/", "/admin/contact/", "/admin/contact/LETTER", "/admin/contact/?status=read",
-         f"{PANEL}/propuneri", "/admin/messages/", "/admin/auth/HELPER", "/admin/avatars/?who=NAMED"]  # fmt: skip
+         f"{PANEL}/camere", f"{PANEL}/camere/zona/voievodate/noua", f"{PANEL}/camere/zona/principate/noua", f"{PANEL}/camere/voievodate-ajutor",
+         f"{PANEL}/camere/{'camera' * 6}", f"{PANEL}/propuneri", "/admin/messages/", "/admin/auth/HELPER", "/admin/avatars/?who=NAMED"]  # fmt: skip
 CALLED = ["/eu", "/eu/chemare", "/forum/notices"]
 HELPER = ["/eu", "/cont/panel", f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric"]
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
@@ -78,6 +80,10 @@ def served(tmp_path_factory):
 
     app = seeded(make(tmp_path_factory.mktemp("widths"), NEST_ENV="development"))
     one = Browser(app).player("a", "Unnumelungdetotcaresaincapaundeva")
+    for name in ("camera" * 6, "inchisa" * 5):  # made in the panel, their names as long as they may be, in one word
+        keeping.make(app.state.nest, "voievodate", name, "despre" * 16)
+        one.post(f"/discutii/{name}", body=LONG)
+    keeping.close(app.state.nest, "inchisa" * 5)
     for body in ("Bună seara!", LONG, *("Un rând." for _ in range(3))):
         one.post("/discutii/taverna", body=body)
         one.post("/discutii/voievodate", body=body)

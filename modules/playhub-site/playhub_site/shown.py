@@ -14,6 +14,7 @@ from nest_forum import community, judging
 from nest_forum import service as forum
 from nest_forum.models import Board
 from nest_forum.places import closed
+from nest_hub import keeping
 from nest_hub.lines import face
 from nest_messages import pairs
 from nest_proposals import of_release, readable
@@ -151,6 +152,10 @@ class Shown:
             if p.get("page"):
                 found, now = self._may(at).read, f"/jocuri/{slug}/{p['page']}/" in f"{here}/"
                 found = found or (p["page"] == "propuneri" and readable(self._request, slug))  # a document anyone may read
+            elif p.get("covers") == "rooms":
+                there = [r.slug for r in self._rooms(slug) if self._may(f"hub:{r.slug}").read]
+                found, name = bool(there), there[0] if there else name
+                now = isinstance(room, dict) and self._levels.row(f"hub:{room.get('slug')}").get("menu", p["menu"]) == p["menu"]
             elif kind == "hub":
                 found, now = self._may(at).read, isinstance(room, dict) and room.get("slug") == name
             else:
@@ -159,6 +164,10 @@ class Shown:
                 href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
                 menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
+
+    def _rooms(self, slug: str) -> list[Any]:
+        """The open rooms of a game ("": the common ones), in their order, whoever reads them."""
+        return [r for s in keeping.spaces(self._site) if self._levels.zone_of(s.key) == slug for r in s.rooms if r.closed_at is None]
 
     def pages(self, slug: str) -> list[dict[str, Any]]:
         """The boards of a game that are shown on pages of their own (its proposals, its problems), those the reader may open;
@@ -178,7 +187,7 @@ class Shown:
             return []
         return [
             g["title"] for g in self._games
-            if g.get("playable") and slug in ("", g["slug"]) and not self._may(f"hub:{g['slug']}").read
+            if g.get("playable") and slug in ("", g["slug"]) and not self._levels.sees(user, f"game:{g['slug']}", place_memo(self._request))
         ]  # fmt: skip
 
     def answers(self, entry: Any) -> str:
@@ -243,9 +252,10 @@ class Shown:
     # --- the talk ----------------------------------------------------------------------------
 
     def talk(self, n: int = 4, slug: str | None = None) -> list[dict[str, Any]]:
-        """The last words, of the rooms and of the forum, as far as the reader may read them; of a game, or of all."""
+        """The last words, of the rooms and of the forum, as far as the reader may read them; of a game, or of all (then a
+        room's name comes after its game's)."""
         out = [
-            {"title": m["title"], "text": f"{m['name']}: {m['text']}", "href": m["href"], "colour": m["colour"], "at": _naive(m["at"])}
+            {"title": m["title"] if slug else m["called"], "text": f"{m['name']}: {m['text']}", "href": m["href"], "colour": m["colour"], "at": _naive(m["at"])}
             for m in self._host.lookup("hub.latest", self._request) or []
             if slug is None or self._levels.zone(f"hub:{m['slug']}") == slug
         ]
@@ -279,10 +289,14 @@ class Shown:
         return {**found[0], "colour": slug or "playhub", "may_vote": user is not None and may.write and may.held is None}
 
     def share(self, board: Any, trail: Any, topic: Any) -> str:
-        """Where a poll is sent to be talked about: its game's room (the common ones': the tavern), with its address in the
-        writing box; "" when one may not write there, or some who read there could not open it."""
+        """Where a poll is sent to be talked about: the first room its game's players write in (the common ones': the members),
+        with its address in the writing box; "" when there is none, one may not write there, or some who read there could not
+        open it."""
         place = f"forum:{(list(trail or ()) or [board])[0].slug}"
-        room = f"hub:{self._levels.zone(place) or 'taverna'}"
+        theirs = [r for r in self._rooms(self._levels.zone(place)) if r.audience == "space" and self._levels.members_write(f"hub:{r.slug}")]
+        if not theirs:
+            return ""
+        room = f"hub:{theirs[0].slug}"
         may = self._may(room)
         if self._user is None or not may.write or may.held is not None or not holds(self._levels.level(place), self._levels.level(room)):
             return ""

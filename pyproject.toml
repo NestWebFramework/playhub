@@ -1,13 +1,13 @@
 [project]
 name = "playhub"
-version = "0.1.1"
+version = "0.1.2"
 description = "PlayHub, the players' meeting place of Voievodate, Principate and Republici, an application on Nest."
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     # the versions module.yml's deps give, by ecosystem
     "nest-core>=0.5.5,<1",  # the host
-    "nest-hub>=0.2,<1",
+    "nest-hub>=0.3,<1",
     "nest-chat>=0.5,<1",
     "nest-messages>=0.10,<1",
     "nest-avatars>=0.1,<1",

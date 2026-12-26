@@ -20,10 +20,15 @@ from .roles import COMMON, in_order, parse, role_of, zone_of
 E = AuditEntry
 HIDES = ("chat.hide", "forum.post_hide", "forum.topic_hide", "messages.hide", "playhub-issues.hide")
 STOPS = ("chat.mute", "forum.member_mute")
+ROOMS = {
+    "team.room_make": "Made a room", "team.room_change": "Changed a room", "team.room_move": "Moved a room",
+    "team.room_close": "Closed a room", "team.room_open": "Opened a room again",
+}  # fmt: skip
 KINDS = {  # what one may look for: (words, the acts)
-    "roluri": ("Roles", or_(E.action.like("auth.%"), and_(E.action.like("team.%"), E.action.not_in(("team.pass_up", "team.news"))))),
+    "roluri": ("Roles", or_(E.action.like("auth.%"), and_(E.action.like("team.%"), E.action.not_in(("team.pass_up", "team.news", *ROOMS))))),
     "ascunse": ("Hidden messages", E.action.in_(HIDES)),
     "propuneri": ("Proposals and problems", or_(E.action.like("proposals.%"), E.action.like("playhub-issues.%"), E.action == "forum.topic_status")),
+    "camere": ("Rooms", E.action.in_(tuple(ROOMS))),
     "opriri": ("Stops", E.action.in_((*STOPS, "chat.unmute", "forum.member_unmute"))),
 }
 ROLES = KINDS["roluri"][1]
@@ -58,6 +63,7 @@ ACTS: dict[str, Any] = {
     "auth.role_left": ("No longer tied to them, so the role is gone", _roles),
     "team.pass_up": "Passed a report up",
     "team.news": "Wrote news",
+    **ROOMS,
 }
 
 

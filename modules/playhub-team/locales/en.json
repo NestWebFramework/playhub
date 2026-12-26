@@ -57,5 +57,11 @@
  "playhub-team::Gave them a role": "gave a role",
  "playhub-team::Changed their role": "changed the role",
  "playhub-team::Took their role away": "took the role away",
- "playhub-team::No longer tied to them, so the role is gone": "is no longer tied to the account, so the role is gone"
+ "playhub-team::No longer tied to them, so the role is gone": "is no longer tied to the account, so the role is gone",
+ "playhub-team::Made a room": "made a room",
+ "playhub-team::Changed a room": "changed a room",
+ "playhub-team::Moved a room": "moved a room",
+ "playhub-team::Closed a room": "closed a room",
+ "playhub-team::Opened a room again": "opened a room again",
+ "playhub-team::you: Makes, changes and closes the rooms": "You make, change and close the rooms"
 }

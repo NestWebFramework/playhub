@@ -13,7 +13,7 @@ from nest_contact import subjects
 
 from nest import ModuleHost, admin_url, translator
 
-from . import history, reports, roles
+from . import history, reports, roles, rooms
 from .news import News, zones
 from .panel import admin, chips, sources
 from .people import People
@@ -29,6 +29,7 @@ ROWS = (
     ("Closes a PlayHub account", "auth.accounts"),
     ("Writes news and guides", "team.news"),
     ("Puts up polls", "team.news"),
+    ("Makes, changes and closes rooms", "team.rooms"),
     ("Proposals: the next step", "proposals.manage"),
     ("Proposals: the documents not published yet", "proposals.drafts"),
     ("Problems: answer and step", "forum.status"),
@@ -127,6 +128,8 @@ def setup(host: ModuleHost) -> None:
             links.append({"href": f"{base}/opriti", "label": _("People kept from writing")})
         if writes:
             links.append({"href": f"{base}/noutati", "label": _("News")})
+        if rooms.zones(user, list(levels().games)):
+            links.append({"href": f"{base}/camere", "label": _("Rooms")})
         if user.can_anywhere("proposals.manage"):
             links.append({"href": f"{base}/propuneri", "label": _("Proposals")})
         reach = subjects.reach(host.host_of("contact").state["settings"], user)

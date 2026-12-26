@@ -1,0 +1,13 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Rooms") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1>{{ _("Rooms") }}</h1>
+{% for z in zones %}{% set at = base ~ "/camere/" %}
+<section class="team-stack rooms is-{{ z.slug or 'playhub' }}"><div class="team-top"><h2>{{ helpers.game(z.slug) or _("The common zone") }}</h2><a class="button secondary" href="{{ at }}zona/{{ z.slug or 'comun' }}/noua">{{ _("New room") }}</a></div>
+{% for r in z.rooms %}<article class="who no-face is-{{ z.slug or 'playhub' }}" id="{{ r.slug }}"><div><b dir="auto">{{ r.name }}</b>{% if r.about %}<p class="muted" dir="auto">{{ r.about }}</p>{% endif %}
+  <p class="chips"><span class="tag">{{ r.who }}</span> <span class="muted">{% if r.ago is none %}{{ _("Nothing written yet") }}{% elif r.ago < 1 %}{{ _("Written today") }}{% elif r.ago == 1 %}{{ _("Written yesterday") }}{% else %}{{ ngettext("Written {n} day ago", "Written {n} days ago", r.ago) }}{% endif %}</span></p></div>
+  <div class="moves">{% if r.up or r.down %}<form method="post" action="{{ at }}{{ r.slug }}/muta">{{ csrf_field }}<button class="secondary" name="way" value="up" aria-label="{{ _('Higher: {name}', name=r.name) }}"{% if not r.up %} disabled{% endif %}>↑</button><button class="secondary" name="way" value="down" aria-label="{{ _('Lower: {name}', name=r.name) }}"{% if not r.down %} disabled{% endif %}>↓</button></form>{% endif %}<a class="button secondary" href="{{ at }}{{ r.slug }}">{{ _("Change") }}</a></div></article>{% endfor %}
+{% for r in z.closed %}<article class="who no-face shut" id="{{ r.slug }}"><div><b dir="auto">{{ r.name }}</b> <p class="muted">{{ _("Closed {day}.", day=b.till(r.at)|trim) }} {{ _("It can be read until {day}.", day=b.till(r.until)|trim) }}</p></div>
+  <div class="moves"><form method="post" action="{{ at }}{{ r.slug }}/deschide">{{ csrf_field }}<button class="secondary">{{ _("Open again") }}</button></form></div></article>{% endfor %}</section>{% endfor %}</div>
+{% endblock %}

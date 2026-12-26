@@ -1,6 +1,6 @@
 # PlayHub — playhub.ro
 
-**Version 0.1.1** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
+**Version 0.1.2** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
 The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
@@ -13,7 +13,7 @@ guide.json                 the guide's pages, for the cards in the rooms (tools/
 modules/playhub-look/      the look: the frame, the band, the fonts, the pictures, the pages coming in
 modules/playhub-site/      who reads each place (levels.py), home, the games' zones, news, one's own page
 modules/playhub-issues/     what does not work in a game, told from the game: read from its worlds, shown to its players
-modules/playhub-team/      the team: the roles, calling somebody, the reports, people stopped, news, the history (its pages in the panel)
+modules/playhub-team/      the team: the roles, calling somebody, the reports, people stopped, news, the rooms, the history (its pages in the panel)
 static/site.css            the rooms, the forum and the news in the site's look
 site/ro, site/en           the first texts (pages, news), put in place once, at the first start
 ```
@@ -25,7 +25,7 @@ uv run pytest                                       # the site
 uv run --with playwright pytest tests/test_widths.py  # every page on every width (needs a Chromium)
 ```
 
-**A game's zone.** Each game has its pages in its own colour, under its own menu: its page, its news, its room, its boards.
+**A game's zone.** Each game has its pages in its own colour, under its own menu: its page, its news, its rooms (one word, *Discuții*), its boards.
 A page is in a zone by what it shows, whatever its address. What belongs to all the games is under PlayHub.
 
 **Who reads what** is one table, `places` in `games.yml`, asked by every road to a place (`levels.py`): everyone, members, a
@@ -33,8 +33,16 @@ game's players, a game's team, PlayHub's team. A place not written there is the 
 found, as if it were not there. A level made stricter holds at once; one made looser waits while there is anything written
 under the old one (the log says so; the levels in force are in the workspace's `playhub-levels.json`).
 
+**The rooms.** Those the site begins with stand in `module.yml` (`hub: spaces`, each space with its game's slug as `key`), and who reads
+them in `places`. The others are made in the panel, *Camere*, where PlayHub's keeper and the owner look after all, and a game's keeper after that
+game's (`team.rooms`): a name, a few words, the same in English if one wants, and who reads it, chosen once: the members (in a game's zone its
+players, by the same rule and the same function as every place) or the team. There they are renamed, moved up and down and closed. A closed room
+is read for 90 days by those who read it before, and can be opened again in that time; then it leaves the list, and its
+address is nobody else's. Never closed: *Anunțuri*, the team's rooms, and the last room in which a zone's members write. What was changed in the panel
+wins over `module.yml` from then on.
+
 **A game that opens:** `playable: true` in `games.yml`, its world `on` in `vouch_from`. Its missing boards are made at the next
-start, and its players' places become theirs alone. A new game also needs its space and its two rooms (`hub:`), its boards'
+start, and its players' places become theirs alone. A new game also needs its space, with its `key`, and its two rooms (`hub:`), its boards'
 group (`forum:`) and its portal (`releases`) in `module.yml`; a test says what is missing.
 
 **The games' releases come by themselves** from their portals (`https://<portal>/releases.json`, Nest's `releases` module), with

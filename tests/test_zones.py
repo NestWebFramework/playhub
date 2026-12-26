@@ -21,7 +21,10 @@ ROOMS = {
     "anunturi": "public",
     "taverna": "members",
     "voievodate": "voievodate",
+    "voievodate-ajutor": "voievodate",
+    "voievodate-tara": "voievodate",
     "principate": "members",
+    "principate-in-lucru": "members",
     "republici": "members",
     "cancelaria": "team",
     "cancelaria-voievodate": "team:voievodate",
@@ -449,6 +452,8 @@ def test_a_draft_nobody_touched_follows_its_file(tmp_path):
 
     write("regulile-casei", '<p class="draft">vechi</p>')
     write("confidentialitate", '<p class="draft">al echipei</p>', by=1)
+    note = tmp_path / "ws" / "playhub-site.json"  # as a site of before has it: without what was last put in place of each page
+    note.write_text(json.dumps([x for x in json.loads(note.read_text(encoding="utf-8")) if not x.startswith("pagina:")]), encoding="utf-8")
     seeded(app)
     b = Browser(app)
     assert "Ce credem" in b.get("/regulile-casei/").text and "What we believe" in b.get("/en/regulile-casei/").text

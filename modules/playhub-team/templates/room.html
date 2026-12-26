@@ -1,0 +1,24 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{# (not "zone" nor "room": those are the frame's own words, set before this block) #}
+{% set game = helpers.game(part) %}
+{% set called = name if one else _("A new room in {game}", game=game) if game else _("A new room in the common zone") %}
+{% block title %}{{ called }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><h1 dir="auto">{{ called }}</h1>
+{% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
+<form class="team-stack team-narrow is-{{ part or 'playhub' }}" method="post">{{ csrf_field }}
+  {% if one %}<p class="chips">{{ b.tag(part) }}<span class="tag">{{ who }}</span></p>{% endif %}
+  {% macro fields(end, lang, must) %}
+  <p><label for="title{{ end }}">{{ _("The name") }}</label><input id="title{{ end }}" name="title{{ end }}" lang="{{ lang }}" maxlength="{{ most.title }}" autocomplete="off" value="{{ said.get('title' ~ end, '') }}"{% if must %} required{% endif %}></p>
+  <p><label for="about{{ end }}">{{ _("In a few words") }}</label><input id="about{{ end }}" name="about{{ end }}" lang="{{ lang }}" maxlength="{{ most.about }}" autocomplete="off" value="{{ said.get('about' ~ end, '') }}"{% if must %} aria-describedby="under"{% endif %}>{% if must %}<small id="under">{{ _("It is seen under the room's name.") }}</small>{% endif %}</p>
+  {% endmacro %}
+  {{ fields("", "ro", True) }}
+  <details{% if said.get("title_en") or said.get("about_en") %} open{% endif %}><summary>{{ _("The same thing in English") }}</summary><div class="team-stack">{{ fields("_en", "en", False) }}</div></details>
+  {% if not one %}<fieldset aria-describedby="for-good"><legend>{{ _("Who reads and writes") }}</legend>
+    <label class="pick"><input type="radio" name="who" value="space"{% if said.get("who") != "team" %} checked{% endif %}><span>{% if not game %}{{ _("The members") }}{% elif opened %}{{ _("The {game} players", game=game) }}{% else %}{{ _("The members; once {game} opens, only its players", game=game) }}{% endif %}</span></label>
+    <label class="pick"><input type="radio" name="who" value="team"{% if said.get("who") == "team" %} checked{% endif %}><span>{{ _("Only the {game} team", game=game or app.title) }}</span></label>
+    <small id="for-good">{{ _("It cannot be changed once the room is made.") }}</small></fieldset>{% endif %}
+  <p class="acts"><button>{{ _("Save") if one else _("Make the room") }}</button> <a class="button secondary" href="{{ base }}/camere">{{ _("Give up") }}</a></p></form>
+{% if closes %}<details class="ask-first"><summary class="button danger">{{ _("Close the room") }}</summary><form method="post" action="{{ base }}/camere/{{ one.slug }}/inchide">{{ csrf_field }}<p>{{ ngettext("Nobody writes in it any more. What was written can be read for {n} more day, then the room goes from the list. Until then you can open it again.", "Nobody writes in it any more. What was written can be read for {n} more days, then the room goes from the list. Until then you can open it again.", days) }}</p><button class="danger">{{ _("Close the room") }}</button></form></details>{% endif %}</div>
+{% endblock %}

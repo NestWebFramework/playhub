@@ -39,7 +39,8 @@ FLAG: frozenset[Held] = frozenset({("keeper", "")})  # the one role given here: 
 # lack; "" for what no permission gives). Each line is shown only while the matrix says so
 CAN = (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
        ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
-       ("Writes news and polls", "team.news"), ("Moves the proposals to the next step", "proposals.manage"),
+       ("Writes news and polls", "team.news"), ("Makes, changes and closes the rooms", "team.rooms"),
+       ("Moves the proposals to the next step", "proposals.manage"),
        ("Decides about the private messages somebody reported", "messages.judge"))
 CANNOT = (("Gives no roles and changes no settings", "team.roles panel.settings"), ("Does not read private messages", ""))
 BY_KEY = {r.key: r for r in ROLES}

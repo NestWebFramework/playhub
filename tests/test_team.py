@@ -849,6 +849,7 @@ def test_the_table_says_what_was_approved_and_what_is_so(app, team):
         "Închide un cont PlayHub": ["da", "nu", "nu", "nu", "nu"],
         "Scrie noutăți și ghiduri": [every, every, game, "nu", game],
         "Pune sondaje": [every, every, game, "nu", game],
+        "Face, schimbă și închide camere": [every, every, game, "nu", "nu"],
         "Propuneri: pasul următor": [every, every, game, "nu", "nu"],
         "Propuneri: documentele nepublicate": [every, every, game, "nu", "nu"],
         "Probleme: răspuns și pas": [every, every, game, "nu", "nu"],

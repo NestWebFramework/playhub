@@ -59,12 +59,22 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
 
     said = yaml.safe_load((APPLICATION / "module.yml").read_text(encoding="utf-8"))
     whole = yaml.safe_load((APPLICATION / "games.yml").read_text(encoding="utf-8"))
-    games, levels = {g["slug"]: g for g in whole["games"]}, {}
+    games, levels, zones = {g["slug"]: g for g in whole["games"]}, {}, {}
     for p in whole["places"]:
-        for slug in games if "{game}" in p["at"] else [""]:
+        for slug in games if "{game}" in p["at"] else [p.get("game", "")]:
             levels[p["at"].replace("{game}", slug)] = (p["level"].partition(":")[0], p.get("write"))
+            zones[p["at"].replace("{game}", slug)] = slug
+            assert p["level"].partition(":")[2] in ("", "{game}", slug), p["at"]  # a place is read by its own zone's people
     rooms = {f"hub:{r['slug']}": r for s in said["hub"]["spaces"] for r in s["rooms"]}
     assert set(rooms) == {at for at in levels if at.startswith("hub:")}
+    # a room's space is its zone, by its key; each has its team's room, the last and always open, and one for its members before
+    assert [s.get("key") for s in said["hub"]["spaces"]] == ["playhub", *games]
+    for s in said["hub"]["spaces"]:
+        assert {zones[f"hub:{r['slug']}"] or "playhub" for r in s["rooms"]} == {s["key"]}
+        of = [levels[f"hub:{r['slug']}"] for r in s["rooms"]]
+        assert [level == "team" for level, _write in of] == [False] * (len(of) - 1) + [True] and any(write != "team" for _level, write in of[:-1])
+        assert [r["slug"] for r in s["rooms"] if r.get("keep")] == [r["slug"] for r, (level, write) in zip(s["rooms"], of, strict=True) if "team" in (level, write)]
+    assert [p["at"] for p in whole["places"] if p.get("covers")] == ["hub:{game}"]
     for at, r in rooms.items():
         level, write = levels[at]
         assert r.get("read", "members") == ("everyone" if level == "public" else "staff" if level == "team" else "members"), at

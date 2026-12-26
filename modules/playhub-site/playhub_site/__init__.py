@@ -23,7 +23,7 @@ ASKED_EVERY = 60  # seconds between two questions to a world
 def setup(host: ModuleHost) -> None:
     root, db = host.app_root, host.bound("nest.db")
     listed, places = games.load(root / "games.yml", games.elsewhere(str(host.settings.get("world_urls") or "")))
-    levels = Levels(places, listed, db, Path(host.workspace) / "playhub-levels.json")
+    levels = Levels(places, listed, db, Path(host.workspace) / "playhub-levels.json", lambda at: host.lookup("hub.place", at))
     guide = games.guide(root / "guide.json", listed)
     worlds = games.Worlds(listed)
     address = str(host.settings.get("address") or "").rstrip("/")

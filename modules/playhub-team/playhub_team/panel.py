@@ -1,9 +1,8 @@
-"""The team's pages in the panel, /admin/playhub-team/…: reports, those kept from writing, news, the history; and for the owner
+"""The team's pages in the panel, /admin/playhub-team/…: reports, those kept from writing, news, the rooms, the history; and for the owner
 the people, calling somebody, and what each role may do. Everybody finds their own part; the rest is not there."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
 from typing import Any
 from urllib.parse import urlencode
@@ -15,13 +14,14 @@ from nest_auth.audit import ActRefused
 from nest_auth.sessions import AccountError, close_all_sessions
 from nest_content.service import ContentError
 from nest_db import Database
+from nest_hub import RoomError
 from nest_proposals import service as proposals
 from starlette.concurrency import run_in_threadpool
 
 from nest import admin_url, bound, render, toast, translator
 from nest.host import module_state
 
-from . import history, news, reports, roles
+from . import history, news, reports, roles, rooms
 from .roles import in_order, role_of
 
 admin = APIRouter()
@@ -71,6 +71,11 @@ def _said(request: Request, e: Any) -> str:
 
 async def _form(request: Request) -> Any:
     return await request.form()
+
+
+def _line(form: Any, name: str, most: int) -> str:
+    """A field of one line."""
+    return " ".join(str(form.get(name) or "").split())[:most]
 
 
 # --- reports -------------------------------------------------------------------------------------------
@@ -404,8 +409,7 @@ def _save(request: Request, user: Any, number: int | None, form: Any) -> Any:
     e = w.one(number, mine) if number is not None else None
     if e is not None and w.form(e) is None:
         raise HTTPException(409)
-    line: Callable[[str, int], str] = lambda name, most: " ".join(str(form.get(name) or "").split())[:most]  # noqa: E731
-    said = {k: line(k, news.TITLE) for k in ("title", "title_en")} | {k: line(k, news.SHORT) for k in ("excerpt", "excerpt_en")}
+    said = {k: _line(form, k, news.TITLE) for k in ("title", "title_en")} | {k: _line(form, k, news.SHORT) for k in ("excerpt", "excerpt_en")}
     said |= {k: str(form.get(k) or "").strip()[: news.BODY] for k in ("body", "body_en")}
     zone = str(form.get("zone") or "")
     if zone not in mine:
@@ -429,3 +433,148 @@ def news_remove(request: Request, number: int, user: CurrentUser = Depends(requi
     w.remove(request, user, w.one(number, _writes(request, user)))
     toast(request, _words(request)("Taken off the site."))
     return _to(request, "noutati")
+
+
+# --- the rooms ---------------------------------------------------------------------------------------------
+
+TYPED = 300  # characters of a field shown again when it is refused: more than a name or a description may have
+
+
+def _keeps(request: Request, user: Any) -> list[str]:
+    mine = rooms.zones(user, _games(request))
+    if not mine:
+        raise HTTPException(404)
+    return mine
+
+
+def _why_not(request: Request, e: RoomError) -> str:
+    return translator(request).scoped("hub")[0](e.key, **e.params)
+
+
+def _to_room(request: Request, slug: str) -> RedirectResponse:
+    """The list, at the room something was done with."""
+    to = _to(request, "camere")
+    to.headers["location"] += f"#{slug}"
+    return to
+
+
+@admin.get("/camere")
+def rooms_page(request: Request, user: CurrentUser = Depends(require_user)):
+    return _page(request, "rooms", zones=rooms.listed(request, _keeps(request, user)))
+
+
+def _room_form(request: Request, zone: str, room: Any = None, said: Any = None, status: int = 200, error: str = "") -> Any:
+    """The form of a new room of a zone, or to change one."""
+    nest, locale = request.app.state.nest, translator(request).locale
+    levels, hub, more = module_state(request, "playhub-site")["levels"], nest.module_state["hub"], {"closes": False}
+    if room is not None:
+        who = levels.label(levels.level(f"hub:{room.slug}"))
+        more = {"name": hub["say"](room.title, locale), "who": who.get(locale) or who["ro"], "closes": rooms.stays(nest, room, zone) is None}
+        said = said or rooms.form(nest, room)
+    return _page(request, "room", status, part=zone, one=room, said=said or {}, error=error, days=hub["keep_days"], opened=bool(zone and levels.games[zone].get("playable")),
+                 most={"title": hub["title_most"], "about": hub["about_most"]}, **more)  # fmt: skip
+
+
+def _typed(form: Any) -> dict[str, str]:
+    return {k: _line(form, k, TYPED) for k in ("title", "about", "title_en", "about_en", "who")}
+
+
+def _new_in(request: Request, user: Any, zone: str) -> str:
+    """The zone an address names ("comun": the common one), if they look after its rooms."""
+    mine, slug = _keeps(request, user), "" if zone == "comun" else zone
+    if slug not in mine:
+        raise HTTPException(404)
+    return slug
+
+
+@admin.get("/camere/zona/{zone}/noua")
+def room_new(request: Request, zone: str, user: CurrentUser = Depends(require_user)):
+    return _room_form(request, _new_in(request, user, zone))
+
+
+@admin.post("/camere/zona/{zone}/noua")
+async def room_make(request: Request, zone: str, user: CurrentUser = Depends(require_user)):
+    return await run_in_threadpool(_make_room, request, user, zone, await _form(request))
+
+
+def _make_room(request: Request, user: Any, zone: str, form: Any) -> Any:
+    slug, said = _new_in(request, user, zone), _typed(form)
+    try:
+        made = rooms.make(request, user, slug, said)
+    except RoomError as e:
+        return _room_form(request, slug, None, said, 400, _why_not(request, e))
+    toast(request, _words(request)("The room is made."))
+    return _to_room(request, made.slug)
+
+
+def _of_theirs(request: Request, user: Any, slug: str) -> tuple[Any, str]:
+    return rooms.one(request.app.state.nest, _keeps(request, user), slug)
+
+
+@admin.get("/camere/{slug}")
+def room_page(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    room, zone = _of_theirs(request, user, slug)
+    if room.closed_at is not None:  # opened again first, from the list
+        return _to_room(request, slug)
+    return _room_form(request, zone, room)
+
+
+@admin.post("/camere/{slug}")
+async def room_change(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    return await run_in_threadpool(_change_room, request, user, slug, await _form(request))
+
+
+def _change_room(request: Request, user: Any, slug: str, form: Any) -> Any:
+    (room, zone), said = _of_theirs(request, user, slug), _typed(form)
+    if room.closed_at is not None:
+        return _refused(request, slug, RoomError("closed"))
+    try:
+        rooms.change(request, user, room, zone, said)
+    except RoomError as e:
+        return _room_form(request, zone, room, said, 400, _why_not(request, e))
+    toast(request, _words(request)("Saved."))
+    return _to_room(request, slug)
+
+
+def _refused(request: Request, slug: str, e: RoomError) -> RedirectResponse:
+    """The page was old: the list as it is now, and why."""
+    toast(request, _why_not(request, e), level="warning")
+    return _to_room(request, slug)
+
+
+@admin.post("/camere/{slug}/muta")
+async def room_move(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    return await run_in_threadpool(_move_room, request, user, slug, str((await _form(request)).get("way") or ""))
+
+
+def _move_room(request: Request, user: Any, slug: str, way: str) -> Any:
+    room, zone = _of_theirs(request, user, slug)
+    try:
+        rooms.move(request, user, room, zone, way)
+    except RoomError as e:
+        return _refused(request, slug, e)
+    return _to_room(request, slug)
+
+
+@admin.post("/camere/{slug}/inchide")
+def room_close(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    room, zone = _of_theirs(request, user, slug)
+    try:
+        rooms.close(request, user, room, zone)
+    except RoomError as e:
+        if e.code == "closed":
+            return _refused(request, slug, e)
+        return _room_form(request, zone, room, None, 400, _why_not(request, e))
+    toast(request, _words(request)("The room is closed."))
+    return _to_room(request, slug)
+
+
+@admin.post("/camere/{slug}/deschide")
+def room_reopen(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    room, zone = _of_theirs(request, user, slug)
+    try:
+        rooms.reopen(request, user, room, zone)
+    except RoomError as e:
+        return _refused(request, slug, e)
+    toast(request, _words(request)("The room is open again."))
+    return _to_room(request, slug)

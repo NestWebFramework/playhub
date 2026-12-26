@@ -1,6 +1,7 @@
 #
 # playhub-team — PlayHub's team: who has which role and where, an invitation taken up by the one called, one page for the
-# reports of the rooms and of the forum, the people kept from writing, the team's news, what each has done. The rights
+# reports of the rooms and of the forum, the people kept from writing, the team's news, the rooms made, renamed, moved and closed,
+# what each has done. The rights
 # themselves are auth's (its matrix, by module.yml of the application), the panel is Nest's, and the panel's own step on
 # each device is auth's too (panel_step).
 #
@@ -9,7 +10,7 @@ module:
   id: ro.playhub.team
   type: module
   title: The team
-  version: 0.1.1
+  version: 0.1.2
   description: "The team: roles, invitations, reports, the people kept from writing, news, and what each has done."
   license: Proprietary
   created: "2026-12-26"
@@ -28,7 +29,7 @@ deps:
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
   forum: ">=0.13,<1"
-  hub: ">=0.2,<1"
+  hub: ">=0.3,<1"
   messages: ">=0.10,<1"
   proposals: ">=0.1,<1"
   playhub-site: ">=0.1,<1"
@@ -42,6 +43,7 @@ db:
 permissions:
   team.panel: {label: "Enter the team's panel", level: read, roles: [moderator, editor]}
   team.news: {label: "Write news and guides, in Romanian and in English", level: write, roles: [editor]}
+  team.rooms: {label: "Make, change and close the rooms of their part", level: write, roles: [keeper]}
   team.history: {label: "Read what the whole team did in their part", level: read, roles: [keeper]}
   team.roles: {label: "Call people into the team, change and take away roles", level: danger, roles: []}
 
