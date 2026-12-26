@@ -20,5 +20,11 @@
  "messages::Hidden by a moderator.": "Ascuns de echipa PlayHub.",
  "hub::You will no longer see their messages; they are not told.": "Nu îi mai vezi mesajele din camere și nu îți mai poate scrie în privat. Nu i se spune.",
  "Two accounts of yours can be made one, with what both wrote.": "Două conturi ale tale pot deveni unul singur, cu tot ce ai scris din amândouă.",
- "vouch::{site} opened the very account you are in. Sign in there with the other one, then try again.": "{site} a deschis chiar contul în care ești. Intră în joc cu celălalt cont, apoi încearcă din nou."
+ "vouch::{site} opened the very account you are in. Sign in there with the other one, then try again.": "{site} a deschis chiar contul în care ești. Intră în joc cu celălalt cont, apoi încearcă din nou.",
+ "messages@admin.title": "Mesaje private",
+ "hub::Show their messages again": "Deblochează",
+ "vouch::Your account on {site} has no name here yet, so there is nothing to make one. If it was not the right one, say no, sign in there with the other and try again.": "Contul tău din {site} nu are încă un nume aici, așa că nu e nimic de unit. Dacă nu era cel potrivit, alege „Nu”, intră în joc cu celălalt și încearcă din nou.",
+ "vouch::You are signed in as {name}. With this link you can also come into this account from {site}.": "Ești în contul {name}. Cu această legătură poți intra în el și din {site}.",
+ "vouch::Your account on {site} is already linked to another account here. To come into that one, sign out first.": "Contul tău din {site} este deja legat de alt cont de aici. Ca să intri în acela, ieși mai întâi din cel de acum.",
+ "vouch::You can now sign in from {site} too.": "De acum poți intra și din {site}."
 }

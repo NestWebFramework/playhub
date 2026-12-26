@@ -7,7 +7,7 @@
   <h1>{{ _("I have another account here") }}</h1>
   {% if allowed %}
   <p class="lead" dir="auto">{{ _("You are signed in as {name}. This is the account that stays.", name=me) }}</p>
-  <p>{{ _("With which game do you come into the other one? Be signed in to that game with the account that opens it. We then ask you once more.") }}</p>
+  <p>{{ _("Choose the game you come into the other account with. You go there, say it is you, and are asked once more here. Be signed in to that game with the right account.") }}</p>
   <form method="post" action="{{ base }}/join">
     {{ csrf_field }}<input type="hidden" name="next" value="{{ next }}">
     <ul class="ways">
@@ -16,6 +16,7 @@
     </ul>
   </form>
   <p class="lead">{{ _("Would you rather keep the other name? Sign out, come in with that account, and begin from there.") }}</p>
+  <p class="more"><a href="/eu">{{ _("Back to your page") }}</a></p>
   {% else %}<p class="notice" role="alert">{{ _("One of the two accounts looks after the site, so only the team can make them one. Write to them.") }}</p>{% endif %}
 </section>
 {% endblock %}

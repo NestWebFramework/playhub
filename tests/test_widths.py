@@ -36,7 +36,7 @@ MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri
           "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-propuneri/", "/forum/voievodate-probleme/", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-propuneri/new",
           "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
-          "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
+          "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/en/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
           "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 
@@ -48,6 +48,7 @@ LOOK = """() => {
     if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .toasts")) continue;
     const name = `${e.tagName}.${e.className}`;
     if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band")) wrong.push(`${name} is out of the page`);
+    if (e.matches(".menu a") && e.scrollWidth > e.clientWidth + 1) wrong.push(`${e.textContent.trim()} is cut in the menu`);
     if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
         && r.height < 45.5) wrong.push(`${name} is ${Math.round(r.height)} high`);
   }

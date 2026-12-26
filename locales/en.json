@@ -9,5 +9,6 @@
  "messages::The moderators will see this message, your name and what you write below. They see nothing else of the conversation, except what you tick.": "Only the PlayHub team will see this message, your name and what you write below. Of the rest of the conversation it sees only what you tick.",
  "messages::Send to the moderators": "Send to the team",
  "messages::Hidden by a moderator.": "Hidden by the PlayHub team.",
- "hub::You will no longer see their messages; they are not told.": "You will no longer see their messages in the rooms, and they can no longer write to you privately. They are not told."
+ "hub::You will no longer see their messages; they are not told.": "You will no longer see their messages in the rooms, and they can no longer write to you privately. They are not told.",
+ "hub::Show their messages again": "Take the block off"
 }

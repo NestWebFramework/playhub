@@ -146,7 +146,7 @@ body:not([hx-headers]) .forum-quote { display: none; } /* a visitor has nowhere 
 .post-author a { display: inline-flex; align-items: center; color: inherit; }
 .forum-staff { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 5px; background: var(--accent); color: #fff; font-weight: 500; line-height: 1.6; }
 main form.stack summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; }
-main form.stack summary::before { content: "›"; width: 1rem; }
+main form.stack summary::before { content: "›"; width: 1rem; text-align: center; }
 main form.stack details[open] > summary::before { transform: rotate(90deg); }
 #reply, main form.stack { max-width: 760px; }
 .in-rooms main:not(:has(> .hub)) { max-width: 760px; }
@@ -156,3 +156,7 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 .entry h2 { margin: 1.6em 0 .4em; }
 .entry .draft { padding: 10px 14px; border-left: 8px solid #b4530a; border-radius: var(--radius); background: #fdeedd; }
 .toasts { bottom: calc(var(--bottom) + 12px); }
+
+/* --- private messages: a conversation has the page to itself, as a room has --- */
+body:has(> main > .talk) > .site-footer { display: none; }
+.vouch h2 { font-size: 1.5rem; }
