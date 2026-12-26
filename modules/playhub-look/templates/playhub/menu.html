@@ -1,0 +1,6 @@
+{#- The theme's menu ("Label = /path; ..."): at the top, or at the bottom of a phone. -#}
+<ul>
+{%- for item in theme_setting("menu").split(";") if "=" in item %}{% set label, _sep, path = item.partition("=") %}{% set path = path.strip() %}
+  <li><a href="{{ path }}"{% if request.url.path == path or (path != "/" and request.url.path.startswith(path)) %} aria-current="page"{% endif %}>{{ _(label.strip()) }}</a></li>
+{%- endfor %}
+</ul>

@@ -1,0 +1,17 @@
+{#- The boards as tabs, then what the forum has besides: what is new, the search, one's notices. -#}
+<nav class="tabs" aria-label="{{ _('Boards') }}">
+  <a href="{{ base }}/"{% if request.url.path == base ~ '/' %} aria-current="page"{% endif %}>{{ _("All") }}</a>
+  {% for b in playhub.boards() %}<a href="{{ base }}/{{ b.slug }}/"{% if board is defined and board.slug == b.slug %} aria-current="page"{% endif %}>{{ b.title }}</a>{% endfor %}
+</nav>
+{% if topic is not defined and bar is defined and bar %}
+<div class="forum-bar">
+  {% if user %}<a href="{{ base }}/recent?show=new">{{ _("New posts") }}{% if new_count %} <span class="badge new">{{ new_count }}</span>{% endif %}</a>
+  <a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a>
+  <a href="{{ base }}/settings">{{ _("Settings") }}</a>{% endif %}
+  {% if reports is defined and reports is not none %}<a href="{{ base }}/reports">{{ _("Reports") }}{% if reports %} <span class="badge">{{ reports }}</span>{% endif %}</a>{% endif %}
+  <form class="forum-search" role="search" method="get" action="{{ base }}/search">
+    <input type="search" name="q" value="{{ q if q is defined else '' }}" placeholder="{{ _('Search the forum') }}" aria-label="{{ _('Search the forum') }}" maxlength="200">
+    <button type="submit" class="secondary">{{ _("Search") }}</button>
+  </form>
+</div>
+{% endif %}

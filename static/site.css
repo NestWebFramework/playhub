@@ -1,0 +1,115 @@
+/* site.css — the modules' own pages in PlayHub's look (after their stylesheets: the rooms, the forum, the news). */
+
+/* --- the rooms: rooms | talk | who is here, over the whole page --- */
+body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(100dvh - var(--keys, 0px)); min-height: 0; } /* whatever the header takes, the rest is the rooms' */
+.in-rooms main:has(> .hub) { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; }
+.hub { --hub-c: var(--c); flex: 1; min-width: 0; grid-template-columns: clamp(210px, 20vw, 290px) minmax(0, 1fr) clamp(170px, 15vw, 230px); min-height: 0; height: auto; border: 0; border-radius: 0; }
+.hub:not(:has(.hub-here)) { grid-template-columns: clamp(210px, 20vw, 290px) minmax(0, 1fr); }
+.hub h2 { font-size: 1.05rem; }
+.hub-rooms { padding: 18px 12px; border: 0; }
+.hub-rooms p a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.hub-rooms h2 { margin: 0 10px 6px; }
+.hub-rooms ul { margin-bottom: 18px; }
+.hub-rooms li a { min-height: var(--tap); gap: 11px; padding: 4px 12px; border-radius: var(--radius); }
+.hub-rooms li a::before { width: 12px; height: 12px; background: var(--c); }
+.hub-rooms li a:hover { background: var(--quiet); }
+.hub-rooms li a[aria-current] { background: var(--c); color: #fff; font-weight: 500; }
+.hub-rooms li a[aria-current]::before { background: #fff; }
+.hub-count { padding: 1px 9px; border-radius: 7px; background: var(--c); color: #fff; font-size: .85rem; font-weight: 700; }
+.hub-room { box-shadow: 0 0 0 1px var(--border); }
+.hub-top { padding: 12px clamp(14px, 2vw, 28px); }
+.hub-top h1 { font-size: 1.5rem; }
+.hub-top p { font-size: .92em; }
+.hub-scroll { padding: 16px clamp(14px, 2vw, 28px); }
+.hub-older { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius); background: var(--quiet); color: var(--text); font-weight: 500; text-decoration: none; }
+.hub-lines { gap: 16px; }
+.hub-line { gap: 12px; max-width: 78ch; }
+.hub-line:target { background: none; }
+.hub-face { width: 38px; height: 38px; border-radius: var(--radius); }
+.hub-time { margin-left: 4px; font-size: .86em; }
+.hub-team { margin-left: 4px; padding: 0 7px; border-radius: 5px; background: var(--accent); color: #fff; font-size: .82em; font-weight: 500; }
+.hub-more { display: inline-block; margin: -11px 0; padding: 11px 14px; line-height: 1.5; }
+.hub-new { color: #a8500a; font-weight: 500; }
+.hub-new::before, .hub-new::after { height: 2px; background: #f3c79b; opacity: 1; }
+.hub-card { max-width: 460px; padding: 10px 14px; border: 0; border-radius: var(--radius); background: var(--t); }
+.hub-say { gap: 10px; padding: 10px clamp(14px, 2vw, 28px) max(14px, env(safe-area-inset-bottom)); }
+.hub-say textarea { min-height: var(--tap); }
+.hub-say button { align-self: end; }
+.hub-note { padding-inline: clamp(14px, 2vw, 28px); }
+.hub-note a, .hub-enter a, .hub-blocked a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.hub-here { padding: 18px; border: 0; }
+.hub-here li { gap: 10px; }
+.hub-here li .hub-face { width: 30px; height: 30px; border-radius: 8px; }
+.hub-latest ul { padding: 14px clamp(14px, 2vw, 28px); }
+.hub-latest li { padding: 0; border: 0; }
+.hub-latest li a { margin-bottom: 8px; padding: 11px 14px; border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--bg); }
+.hub-dialog { border: 0; border-radius: 14px; }
+.hub-menu ul:has(> .muted) { padding: 0; list-style: none; }
+.hub-menu a { display: inline-flex; align-items: center; min-height: var(--tap); }
+@media (max-width: 1023px) { .hub, .hub:not(:has(.hub-here)) { grid-template-columns: clamp(200px, 28vw, 260px) minmax(0, 1fr); } }
+@media (max-width: 699px) {
+  .hub, .hub:not(:has(.hub-here)) { display: block; margin: 0; }
+  .hub-in-room .hub-rooms, .hub-in-list .hub-room { display: none; }
+  body:has(> main > .hub-in-list) { height: auto; min-height: 100dvh; }
+  .hub-room { height: 100%; }
+  .hub-back { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); margin: -8px 0 -8px -14px; }
+}
+@media (min-width: 700px) { /* (the module's own phone begins a little higher) */
+  .hub, .hub:not(:has(.hub-here)) { display: grid; margin: 0; }
+  .hub-in-room .hub-rooms { display: block; } .hub-in-list .hub-room { display: flex; }
+  .hub-back { display: none; }
+}
+@media (max-height: 480px) { .hub-top { padding-block: 6px; } .hub-top h1 { font-size: 1.2rem; } .hub-top p { display: none; } .hub-say { padding-block: 6px; } .hub-scroll { padding-block: 8px; } }
+
+/* --- the forum: its tables as leaves --- */
+.bar:has(> .choose) { position: relative; z-index: 3; }
+.choose summary { list-style: none; }
+.choose summary::-webkit-details-marker { display: none; }
+.choose > div { position: absolute; z-index: 3; right: 0; width: min(340px, calc(100vw - 2 * var(--side))); margin-top: 6px; padding: 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 6px 28px rgb(20 32 43 / .25); }
+.choose p { margin: 0 8px 4px; color: var(--muted); }
+.choose a { display: block; min-height: var(--tap); padding: 8px; border-radius: 8px; color: inherit; text-decoration: none; }
+.choose a:hover { background: var(--quiet); }
+.choose b { font-weight: 500; } .choose small { display: block; color: var(--muted); }
+.forum-bar { gap: 4px 18px; padding: 0; margin-bottom: 14px; border: 0; }
+.forum-bar > a, .forum-trail a, .pager a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.forum-bar .forum-search { margin: 0; flex: 0 1 24rem; gap: 8px; }
+.forum-trail { margin: 0; }
+main:has(.tabs) > .forum-trail:has(> a:only-child) { display: none; } /* the tabs say it */
+main > h2 { margin: 30px 0 10px; }
+main form.forum-follow, main form.forum-markboard { display: inline-block; margin: 10px 6px 14px 0; }
+form:has(> [name="part"]) label:has(> [name="email_daily"]) { display: none; } /* nobody has an address here */
+.post > details > summary.forum-act { border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.forum-act { min-height: 38px; max-width: 100%; padding: 0 12px; white-space: normal; border-color: var(--edge); border-radius: 8px; color: var(--text); font-weight: 400; }
+.table-wrap:has(> table.forum) { overflow: visible; border: 0; }
+table.forum, table.forum tbody { display: block; background: none; }
+table.forum thead { display: none; }
+table.forum tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; margin-bottom: 8px; padding: 13px 16px; border: 0; border-left: 8px solid var(--c, var(--accent)); border-radius: var(--radius); background: var(--surface); }
+table.forum td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+table.forum td:first-child { grid-row: 1 / span 4; }
+table.forum td:first-child a:not(.badge) { color: inherit; text-decoration: none; }
+table.forum td strong { font-weight: 500; }
+table.forum tr.unread strong { font-weight: 700; }
+table.forum td[data-label] { display: block; color: var(--muted); font-size: .92em; text-align: right; }
+table.forum td[data-label] a { color: inherit; }
+table.forum td[data-label]::before { content: attr(data-label) ": "; opacity: 1; }
+table.forum td[data-label] br { display: none; }
+table.forum td[data-label] + td[data-label]::before { content: attr(data-label) ": "; }
+@media (max-width: 699px) {
+  table.forum tr { grid-template-columns: minmax(0, 1fr); padding: 13px 16px; }
+  table.forum td:first-child { grid-row: auto; }
+  table.forum td[data-label] { text-align: left; }
+  .forum-bar .forum-search { flex-basis: 100%; }
+}
+ol.posts { margin: 14px 0; }
+.post { margin-bottom: 8px; padding: 14px 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
+.post-author a { display: inline-flex; align-items: center; color: inherit; }
+.forum-staff { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 5px; background: var(--accent); color: #fff; font-weight: 500; line-height: 1.6; }
+main form.stack summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; }
+#reply, main form.stack { max-width: 760px; }
+.in-rooms main:not(:has(> .hub)) { max-width: 760px; }
+
+/* --- the news and the pages written in the admin panel --- */
+.entry { max-width: 72ch; }
+.entry h2 { margin: 1.6em 0 .4em; }
+.entry .draft { padding: 10px 14px; border-left: 8px solid #b4530a; border-radius: var(--radius); background: #fdeedd; }
+.toasts { bottom: calc(var(--bottom) + 12px); }

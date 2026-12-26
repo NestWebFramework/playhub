@@ -1,0 +1,47 @@
+#
+# playhub-look — PlayHub's look: a bright ground, white leaves, dark ink, each game's colour on what is its own.
+# The band under the header is its one ornament: a folk stitch, a railway track, blocks of flats, in the order
+# of the games. Built from 320 px up; one stylesheet, a few lines of script, fonts served by the site itself.
+#
+module:
+  name: playhub-look
+  id: ro.playhub.look
+  type: theme
+  title: PlayHub
+  version: 0.1.0
+  description: "PlayHub's look: bright, three colours, and a band whose pattern changes with the time."
+  license: Proprietary
+  created: "2026-12-26"
+
+nest: ">=0.5,<1"
+
+extends: base
+deps:
+  base: ">=0.2,<1"
+  htmx: ">=0.1,<1"
+
+settings:
+  menu:  # (a module's page asks whether the theme has a menu of its own)
+    label: Menu
+    description: "The menu, as \"Label = /path; Label = /path\", in English (the language packs translate it)."
+    default: "Home = /; Discussions = /discutii/; Forum = /forum/; Games = /jocuri/"
+
+styles: [playhub.css]
+
+locales:
+  - {locale: ro, file: locales/ro.json}
+  - {locale: en, file: locales/en.json}
+
+preview: {bg: "#f3f7f9", surface: "#ffffff", text: "#14202b", muted: "#52626e", accent: "#14202b", border: "#dbe3e8"}
+
+menus:
+  - {name: main, title: Main menu}
+
+regions:
+  - {name: home, title: Home page, description: "Under the home page's own content."}
+  - {name: after_content, title: Under every page, description: "Under each page's content."}
+  - {name: footer, title: Footer, description: "In the footer, on every page."}
+
+pwa:
+  icons:
+    default: {svg: icon.svg, png192: icon-192.png, png512: icon-512.png, maskable: icon-maskable.png, color: "#ffffff"}

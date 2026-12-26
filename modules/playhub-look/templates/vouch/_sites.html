@@ -1,0 +1,6 @@
+{# The games' worlds to come in from, each in its game's colour. #}
+<ul class="ways">
+  {% for s in sites %}{% set colour = playhub.colour(s.title) %}<li>{% if s.open %}<a class="is-{{ colour }}" href="{{ s.start }}{% if next|default('/') != '/' %}?next={{ next|urlencode }}{% endif %}" rel="nofollow"><b>{{ _(s.title) }}</b><span>{{ _(s.note) if s.note }} ›</span></a>
+    {% else %}<span class="is-{{ colour }} off"><b>{{ _(s.title) }}</b><span>{{ _(s.note) if s.note and playhub.game(colour) and not playhub.game(colour).world else _("not open yet") }}</span></span>{% endif %}</li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,3 @@
+{#- Who is signed in, or the way in. -#}
+{% if user is defined and user %}{% set called = user.name or "?" %}<a class="me" href="/eu" title="{{ _('Your page') }}"><span dir="auto">{{ called }}</span><b aria-hidden="true">{{ called[0]|upper }}</b></a>
+{% else %}<a class="button me-in" href="/intra/">{{ _("Come in") }}</a>{% endif %}

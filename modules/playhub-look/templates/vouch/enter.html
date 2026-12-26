@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}{{ _("Come in to {here}", here=app.title) }}{% endblock %}
+{% block content %}
+<section class="one">
+  <h1>{{ _("Come in to {here}", here=app.title) }}</h1>
+  <p class="lead">{{ _("With the account you already have in the game. You make no new one and type no password here.") }}</p>
+  {% include "vouch/_sites.html" %}
+  <p class="lead">{{ _("Not playing yet? You can read the announcements and the forum without an account.") }}</p>
+</section>
+{% endblock %}

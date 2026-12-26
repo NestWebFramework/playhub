@@ -1,0 +1,49 @@
+<!doctype html>
+{#- PlayHub's frame: the base theme's blocks. The rooms fill the whole page (no footer there); on a phone the menu is
+    a bar at the bottom. -#}
+{% set rooms = request.url.path.startswith("/discutii") and not in_admin %}
+<html lang="{% block lang %}{{ locale }}{% endblock %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="{{ asset('playhub-look', 'icon.svg') }}" type="image/svg+xml">
+  <title>{% block title %}{{ app.title }}{% endblock %}</title>
+  <link rel="preload" href="{{ asset('playhub-look', 'fonts/ubuntu-playhub-400.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ asset('playhub-look', 'fonts/ubuntu-playhub-condensed.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% for href in styles %}<link rel="stylesheet" href="{{ href }}">
+  {% endfor %}
+  {#- htmx only where a page uses it: the forum and the forms of the accounts #}
+  {% if in_admin or request.url.path.startswith(("/forum", "/cont")) %}{% include "htmx/head.html" %}{% endif %}
+  <script src="{{ asset('playhub-look', 'playhub.js') }}" defer></script>
+  {% block head %}{% endblock %}
+  {% include "pwa/head.html" ignore missing %}
+</head>
+<body{% if rooms %} class="in-rooms"{% endif %}{% if (user is defined and user) or in_admin %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
+  <a class="skip" href="#main">{{ _("Skip to content") }}</a>
+  <header class="site-header">
+    <div class="top">
+      {% block header %}<a class="brand" href="/"><i aria-hidden="true"><b class="is-voievodate"></b><b class="is-principate"></b><b class="is-republici"></b></i>{{ app.title }}</a>{% endblock %}
+      <nav class="menu" aria-label="{{ _('Menu') }}">{% block nav %}{% include "playhub/menu.html" %}{% endblock %}</nav>
+      {% include "playhub/person.html" %}
+    </div>
+    <div class="band" aria-hidden="true"><i class="is-voievodate"></i><i class="is-principate"></i><i class="is-republici"></i></div>
+  </header>
+  <main id="main">
+    {% block content %}{% endblock %}
+    {% if region is defined and not in_admin and not rooms %}{% if request.url.path in ("/", (lang_prefix or "") ~ "/") %}{{ region("home") }}{% endif %}{{ region("after_content") }}{% endif %}
+  </main>
+  {% if not rooms %}
+  <footer class="site-footer">
+    <p>{% block footer %}<a href="/regulile-casei/">{{ _("House rules") }}</a> <a href="/confidentialitate/">{{ _("Privacy") }}</a>{% endblock %}</p>
+    {% block language %}{% if not in_admin %}{% include "widgets/language.html" %}{% endif %}{% endblock %}
+    {{ nest_credit }}
+    {% if region is defined and not in_admin %}{{ region("footer") }}{% endif %}
+  </footer>
+  {% endif %}
+  {% include "admin/preview_bar.html" ignore missing %}
+  {% include "notifications/region.html" ignore missing %}
+  {% include "pwa/body.html" ignore missing %}
+  {% include "seo/analytics.html" ignore missing %}
+</body>
+</html>

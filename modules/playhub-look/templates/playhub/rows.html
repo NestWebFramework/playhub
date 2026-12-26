@@ -1,0 +1,6 @@
+{#- A leaf of a list: what it is about in its game's colour, a title, a line, and what stands at its end. -#}
+{% macro row(colour, href, title, line="") %}
+<a class="leaf is-{{ colour }}" href="{{ href }}"><span><b dir="auto">{{ title }}</b>{% if line %}<small dir="auto">{{ line }}</small>{% endif %}</span>
+  {% set ends = varargs | select | list %}{% if ends %}<span class="end">{% for e in ends %}<i>{{ e }}</i>{% endfor %}</span>{% endif %}</a>
+{% endmacro %}
+{% macro day(at) %}{% set d = at | day %}{% if d.near %}{{ _(d.near) }}{% elif d %}{{ d.day }} {{ _(d.month) }}{% if d.year %} {{ d.year }}{% endif %}{% endif %}{% endmacro %}

@@ -1,0 +1,154 @@
+/* playhub.css — the look: tokens, the frame, and the pieces every page is made of. From 320 px up.
+   (static/site.css of the application dresses the modules' own pages: rooms, forum.) */
+@font-face { font-family: "Ubuntu derivative PlayHub"; font-weight: 400; font-display: swap; src: url("fonts/ubuntu-playhub-400.woff2") format("woff2"); }
+@font-face { font-family: "Ubuntu derivative PlayHub"; font-weight: 500; font-display: swap; src: url("fonts/ubuntu-playhub-500.woff2") format("woff2"); }
+@font-face { font-family: "Ubuntu derivative PlayHub"; font-weight: 700; font-display: swap; src: url("fonts/ubuntu-playhub-700.woff2") format("woff2"); }
+@font-face { font-family: "Ubuntu Condensed derivative PlayHub"; font-weight: 400; font-display: swap; src: url("fonts/ubuntu-playhub-condensed.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --bg: #f3f7f9; --surface: #fff; --text: #14202b; --muted: #52626e; --border: #dbe3e8; --edge: #7f909b;
+  --accent: #14202b; --accent-text: #fff; --focus: #1f5fbf; --ok: #12804f; --danger: #a32121; --quiet: #e7edf1;
+  --radius: 10px; --gap: clamp(14px, 2.4vw, 28px); --tap: 46px; --side: clamp(14px, 3vw, 40px);
+  --font: "Ubuntu derivative PlayHub", Ubuntu, "Segoe UI", system-ui, sans-serif;
+  --narrow: "Ubuntu Condensed derivative PlayHub", "Ubuntu Condensed", "Arial Narrow", sans-serif;
+  --bar: 60px; --band: 16px; --bottom: 0px;
+  /* the band's patterns: a stitch, a track, blocks */
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cpath fill='%23fff' d='M14 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2H8V6h2V4h2V2h2zM15 6v4h2V6zM0 6h2v4H0zM30 6h2v4h-2z'/%3E%3C/svg%3E");
+  --track: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath fill='%23fff' d='M0 3h16v2H0zM0 11h16v2H0zM6 1h4v14H6z'/%3E%3C/svg%3E");
+  --blocks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16'%3E%3Cpath fill='%23fff' d='M0 6h8v10H0zM10 2h6v14h-6zM18 9h12v7H18zM32 0h5v16h-5zM39 5h7v11h-7z'/%3E%3C/svg%3E");
+}
+/* what is a game's own wears its colour; white on it keeps 4.5:1 */
+.is-voievodate, .hub-c-voievodate { --c: #1f5fbf; --t: #e6effb; --pattern: var(--stitch); }
+.is-principate, .hub-c-principate { --c: #12804f; --t: #e2f4ea; --pattern: var(--track); }
+.is-republici, .hub-c-republici { --c: #b4530a; --t: #fdeedd; --pattern: var(--blocks); }
+.is-playhub, .hub-c-playhub, .hub-c-slate { --c: #14202b; --t: #e7edf1; --pattern: none; }
+
+body { min-height: 100dvh; font: clamp(1rem, .35vw + .91rem, 1.125rem)/1.5 var(--font); }
+h1, h2, h3 { font-family: var(--narrow); font-weight: 700; line-height: 1.12; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.8rem, 1.2rem + 2.4vw, 3.2rem); }
+h2 { font-size: 1.5rem; }
+p, li, b, small { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* the frame */
+.site-header { border: 0; padding-top: env(safe-area-inset-top); }
+.top { display: flex; align-items: center; gap: var(--gap); min-height: var(--bar); padding-inline: max(var(--side), env(safe-area-inset-left)) max(var(--side), env(safe-area-inset-right)); }
+.brand { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font: 700 min(1.65rem, 9vw)/1 var(--narrow); }
+.brand i { display: flex; gap: 3px; }
+.brand i b { width: 8px; height: 24px; background: var(--c); }
+.menu { flex: 1; min-width: 0; }
+.menu ul { gap: 2px; }
+.menu a { display: flex; align-items: center; min-height: var(--tap); padding: 0 14px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.menu a:hover { color: var(--text); }
+.menu a[aria-current] { background: var(--quiet); color: var(--text); }
+.me { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin-left: auto; color: inherit; text-decoration: none; min-width: 0; }
+.me span { max-width: min(12rem, 18vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me b { flex: none; font-size: 16px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius); background: #5d707b; color: #fff; }
+.me-in { margin-left: auto; padding-inline: min(20px, 4vw); font-size: min(1em, 6vw); white-space: nowrap; }
+.band { display: grid; grid-template-columns: repeat(3, 1fr); height: var(--band); }
+.band i, .strip { background: var(--pattern) left center / auto var(--band) repeat-x var(--c); }
+.strip { height: var(--band); }
+main { width: 100%; max-width: 1320px; margin-inline: auto; padding: clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-right)) clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-left)); }
+.site-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.5rem; width: 100%; max-width: 1320px; margin-inline: auto; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); }
+.site-footer p { margin: 0; }
+.site-footer a { display: inline-flex; align-items: center; min-height: var(--tap); margin-right: 1rem; color: inherit; }
+.site-footer .language a { min-width: 2.2rem; margin: 0; text-decoration: none; }
+.site-footer .language a[aria-current] { color: var(--text); font-weight: 700; }
+.nest-credit { margin-left: auto; }
+
+/* pieces */
+button, .button { justify-content: center; min-height: var(--tap); padding: 0 20px; border-radius: var(--radius); font-weight: 500; line-height: 1.2; }
+button.secondary, .button.secondary { border: 1.5px solid var(--edge); color: var(--text); }
+button.danger { background: var(--danger); border-color: var(--danger); }
+button.link { min-height: var(--tap); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]), select, textarea { min-height: var(--tap); padding: 9px 14px; border: 1.5px solid var(--edge); font-size: max(1em, 16px); }
+label { font-weight: 500; }
+label.check { display: flex; align-items: center; min-height: var(--tap); }
+label.check input { width: 1.35rem; height: 1.35rem; }
+.badge { margin-left: 6px; }
+.badge.new { background: var(--accent); color: #fff; }
+.lead { max-width: 60ch; margin: 8px 0 0; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 0; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.more a, .tell a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.leaf { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; min-height: var(--tap); margin-bottom: 8px; padding: 13px 16px; border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--surface); color: inherit; text-decoration: none; }
+.leaf:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.leaf b { font-weight: 500; }
+.leaf small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: .92em; }
+.leaf .end { color: var(--muted); font-size: .92em; text-align: right; }
+.leaf .end i { display: block; font-style: normal; }
+.tabs { display: flex; gap: 8px; margin: 16px 0 14px; padding: 3px; margin-inline: -3px; overflow-x: auto; scrollbar-width: none; }
+.tabs a { display: flex; align-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius); background: var(--quiet); font-weight: 500; white-space: nowrap; }
+.tabs a, .tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { background: var(--accent); color: #fff; }
+
+/* the games */
+.games { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); margin: clamp(18px, 2.6vw, 32px) 0 clamp(26px, 4vw, 48px); }
+.game { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--c); color: #fff; }
+.pic { aspect-ratio: 2; overflow: hidden; background: var(--c); }
+.pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.is-republici .pic { background: var(--pattern) left bottom / auto 74% repeat-x #e08a35; }
+.game .in { display: flex; flex-direction: column; flex: 1; gap: 6px; padding: 12px 20px 20px; }
+.game h2 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); }
+.game h2 a { color: inherit; text-decoration: none; }
+.game h2 a::after { content: ""; position: absolute; inset: 0; } /* the whole leaf leads there */
+.game:hover h2 a { text-decoration: underline; text-underline-offset: 4px; }
+.game :focus-visible { outline-color: #fff; outline-offset: -6px; }
+.game p { margin: 0; }
+.game .state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; margin-top: auto; padding-top: 14px; font-weight: 500; }
+.game .button { position: relative; background: #fff; border-color: #fff; color: var(--c); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: clamp(24px, 4vw, 56px); }
+.two > section { min-width: 0; }
+.two h2 { margin-bottom: 10px; }
+.about { max-width: 760px; overflow: hidden; border-radius: 14px; background: var(--surface); }
+.about .in { padding: 16px clamp(16px, 3vw, 32px) 20px; }
+.about h1 { color: var(--c); }
+.about .years { color: var(--muted); font-weight: 500; }
+.about .button:not(.secondary) { background: var(--c); border-color: var(--c); }
+.list { margin-top: 18px; }
+
+/* a page of one thing: coming in, the name, one's own page */
+.one { max-width: 480px; margin-inline: auto; }
+.one h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.4rem); }
+.one .lead { margin: 10px 0 22px; }
+.one h2 { margin: 28px 0 10px; }
+.ways { list-style: none; margin: 0 0 22px; padding: 0; }
+.ways li > * { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; min-height: 62px; margin-bottom: 10px; padding: 8px 18px; border-radius: 12px; background: var(--c); color: #fff; text-decoration: none; }
+.ways b { font-size: 1.15em; font-weight: 500; }
+.ways .off { background: var(--t); color: #46545f; }
+.mine details { margin-bottom: 8px; padding: 0 16px; border-radius: var(--radius); background: var(--surface); }
+.mine summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 500; }
+.mine summary::before { content: "›"; width: 1rem; }
+.mine details[open] summary::before { transform: rotate(90deg); }
+
+/* a phone: the menu at the bottom, under the thumb */
+@media (min-width: 700px) {
+  .games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 700px) and (max-width: 900px) { .game .in { padding: 10px 14px 14px; } }
+@media (max-width: 699px) {
+  :root { --bar: 54px; --band: 12px; --bottom: calc(58px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: var(--bottom); }
+  .menu { position: fixed; z-index: 5; inset: auto 0 0; background: var(--surface); box-shadow: 0 -1px var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  .menu ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .menu a { justify-content: center; height: 58px; padding: 0 2px; border-radius: 0; font-size: 15px; font-weight: 400; overflow: hidden; }
+  .menu a[aria-current] { background: none; font-weight: 700; box-shadow: inset 0 4px var(--accent); }
+  .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .game .pic { aspect-ratio: 16 / 7; }
+  .is-principate.game .pic, .is-republici.game .pic { display: none; }
+  .leaf { grid-template-columns: minmax(0, 1fr); }
+  .leaf .end { text-align: left; }
+  .leaf .end i { display: inline; }
+  .leaf .end i + i::before { content: " · "; }
+  .nest-credit { margin-left: 0; }
+}
+@media (max-height: 480px) { :root { --bar: 46px; --band: 8px; } }
+@media (max-height: 480px) and (max-width: 699px) { /* a small phone held sideways: the height is for what one reads */
+  .menu { position: static; box-shadow: none; } .menu a { height: var(--tap); padding: 0 6px; }
+  .menu a[aria-current] { box-shadow: inset 0 -3px var(--accent); }
+  :root { --bottom: 0px; }
+}
+/* the on-screen keyboard is open (playhub.js): the menu gives its place to what is written */
+.typing { --bottom: 0px; }
+@media (max-width: 699px) { .typing .menu { display: none; } }
