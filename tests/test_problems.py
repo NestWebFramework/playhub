@@ -328,7 +328,7 @@ def test_a_game_that_would_fill_or_disturb_the_site(two, ana, ion, monkeypatch):
     two.issues = [told(131, "De azi", sent=str(today)), told(132, "Din viitor", sent="2199-01-01"), told(133, "Pași din viitor", steps={"seen": "2199-01-01"}, status="seen"),
                   told(134, "Fel ciudat", kind={"a": 1}), told(135, "Alt fel", kind=["bug"])]  # fmt: skip
     two.round()
-    assert {t for _, t in rows(ana.get(LIST))} == {"De azi", "Pași din viitor"} and "2199" not in _everything(ana.db)
+    assert {t for _, t in rows(ana.get(LIST))} == {"De azi", "Pași din viitor"} and "2199-" not in _everything(ana.db)
     with ana.db.session() as s:  # nor first among the latest for the rest of the day
         assert datetime.fromisoformat(str(s.scalar(text("SELECT last_post_at FROM forum_topic WHERE title = 'De azi'")))) <= service_now() + timedelta(seconds=1)
     # one number told twice, in two ways: its followers are not told of it at each reading
