@@ -10,7 +10,7 @@ module:
   title: PlayHub
   version: 0.1.0
   description: "PlayHub's look: bright, three colours, and a band whose pattern changes with the time."
-  license: Proprietary
+  license: MIT
   created: "2026-12-26"
 
 nest: ">=0.5,<1"

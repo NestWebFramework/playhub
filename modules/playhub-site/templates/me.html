@@ -29,7 +29,10 @@
   <p class="acts">{% if admin_root is defined and admin_root is not none %}<a class="button secondary" href="{{ admin_root }}/">{{ _("The admin panel") }}</a>{% endif %} <a class="button secondary" href="{{ auth.account }}">{{ _("Your password") }}</a></p>
   {% endif %}
 
+  {% with label = _("Put PlayHub on the phone") %}{% include "pwa/offer.html" ignore missing %}{% endwith %}
+
   <h2>{{ _("Deleting") }}</h2>
+  {% if waits %}<p class="notice">{{ _("The team has yet to judge a report about something you wrote. You can delete after that, or on {when} at the latest.", when=waits) }}</p>{% else %}
   <details><summary>{{ _("Delete everything I wrote") }}</summary>
     <form method="post" action="/eu/scrise">{{ csrf_field }}
       <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }}</p>
@@ -41,7 +44,7 @@
     {% else %}<form method="post" action="/eu/cont">{{ csrf_field }}
       <p>{{ _("The account goes with the name, the links to the games, everything you wrote and your copies of the private messages. Those you wrote to keep their copies, without your name. Your account in the game stays as it is.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
-      <p class="acts"><button class="danger">{{ _("Delete my account here") }}</button></p></form>{% endif %}</details>{% endif %}
+      <p class="acts"><button class="danger">{{ _("Delete my account here") }}</button></p></form>{% endif %}</details>{% endif %}{% endif %}
   <p class="lead">{{ _("What PlayHub keeps about you:") }} <a href="/confidentialitate/">{{ _("Privacy") }}</a>.</p>
 </section>
 {% endblock %}

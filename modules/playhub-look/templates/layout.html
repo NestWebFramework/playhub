@@ -39,6 +39,7 @@
   {% if not rooms %}
   <footer class="site-footer">
     <p>{% block footer %}<a href="/regulile-casei/">{{ _("House rules") }}</a> <a href="/confidentialitate/">{{ _("Privacy") }}</a>{% endblock %}</p>
+    {% with label = _("Put PlayHub on the phone") %}{% include "pwa/offer.html" ignore missing %}{% endwith %}
     {% block language %}{% if not in_admin %}{% include "widgets/language.html" %}{% endif %}{% endblock %}
     {{ nest_credit }}
     {% if region is defined and not in_admin %}{{ region("footer") }}{% endif %}

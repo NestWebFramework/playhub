@@ -6,14 +6,16 @@ import socket
 import threading
 import time
 from contextlib import contextmanager, suppress
+from datetime import datetime, timedelta
 
 import pytest
 from conftest import KEY, Browser, make, propose, seeded, topic_of
 from nest_auth import icons_beside
 from nest_chat import service as chat
+from nest_chat.models import ChatMessage, ChatReport
 from nest_vouch import notes, service
 from paths import APPLICATION
-from sqlalchemy import text
+from sqlalchemy import select, text, update
 
 PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/principate/", "/jocuri/principate/noutati/",
          "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
@@ -168,6 +170,35 @@ def test_one_kept_from_writing_does_not_begin_afresh(app):
     assert one.post("/jocuri/voievodate/propuneri/new", title="Tot scriu", body="aici", anyway="1").status_code in (400, 403)
     assert one.post("/eu/cont", sure="da").status_code == 409 and "Corbul" in one.get("/eu").text
     assert one.post("/eu/scrise", sure="da").status_code == 303
+
+
+def test_a_report_not_judged_holds_the_deleting(app):
+    one, other = Browser(app).player("q", "Gaita"), Browser(app).player("r", "Mierla")
+    one.post("/discutii/taverna", body="vorba semnalata")
+    me = one.me()
+    with one.db.session() as s:
+        said = s.scalar(select(ChatMessage.id).where(ChatMessage.user_id == me))
+    assert chat.report(one.db, said, other.me())
+    page = one.get("/eu").text
+    assert "mai are de judecat o semnalare" in page and 'action="/eu/cont"' not in page and 'action="/eu/scrise"' not in page
+    for way in ("/eu/cont", "/eu/scrise"):
+        assert one.post(way, sure="da").status_code == 409
+    assert "Gaita" in one.get("/eu").text and "vorba semnalata" in other.get("/discutii/taverna").text
+    assert 'action="/eu/cont"' in other.get("/eu").text  # not the one who reported
+    with one.db.session() as s, s.begin():  # nobody judged it for a month: no longer held back
+        s.execute(update(ChatReport).where(ChatReport.message_id == said).values(created_at=datetime.now() - timedelta(days=32)))
+    assert 'action="/eu/cont"' in one.get("/eu").text
+    with one.db.session() as s, s.begin():
+        s.execute(update(ChatReport).where(ChatReport.message_id == said).values(created_at=datetime.now(), resolved=True))
+    assert one.post("/eu/cont", sure="da").status_code == 303
+
+
+def test_a_name_given_up_is_nobody_elses(app):
+    one, other = Browser(app).player("v", "Botgrosul"), Browser(app).player("w", "Scatiul")
+    assert one.post("/intra/name", name="Pitulicea").status_code == 303
+    assert other.post("/intra/name", name="Botgroșul").status_code == 400
+    assert one.post("/intra/name", name="Botgrosul").status_code == 303  # its owner takes it back
+    assert other.post("/intra/name", name="Pitulicea").status_code == 400
 
 
 def test_one_kept_from_writing_does_not_take_a_game_off(tmp_path):

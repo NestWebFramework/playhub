@@ -18,7 +18,9 @@ Requires=snap.docker.dockerd.service
 Type=simple
 # its data: under /var/snap/docker/common, the folders the docker snap may mount
 Environment=DATA=/var/snap/docker/common/nest/playhub
-Environment=IMAGE=miraur/nest-sites:playhub-latest
+# the image as you named it: IMAGE=... in /etc/default/nest-playhub
+Environment=IMAGE=playhub:latest
+EnvironmentFile=-/etc/default/nest-playhub
 
 ExecStartPre=-/snap/bin/docker pull ${IMAGE}
 ExecStartPre=-/snap/bin/docker rm -f nest-playhub
