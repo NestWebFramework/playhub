@@ -68,6 +68,12 @@ def _held(db: Any, user_id: int) -> datetime | None:
     return max(filter(None, (chat.muted_until(db, user_id), moderation.muted_until(db, user_id))), default=None)
 
 
+def _still(db: Any, user_id: int) -> str:
+    """Where one kept from writing may still write (the rooms and the forum are held apart)."""
+    rooms, posts = chat.muted_until(db, user_id), moderation.muted_until(db, user_id)
+    return "" if bool(rooms) == bool(posts) else "forum" if rooms else "rooms"
+
+
 def _own(user: CurrentUser) -> bool:
     """Whether the account is a player's: the team's are looked after in the admin panel."""
     return not user.staff and not user.roles
@@ -76,7 +82,7 @@ def _own(user: CurrentUser) -> bool:
 def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: str = "") -> Response:
     until = _held(db, user.id)
     held = until.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m, %H:%M") if until else ""
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), held=held, error=error)
+    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), held=held, still=_still(db, user.id), error=error)
     page.headers["Cache-Control"] = "no-store"
     return page
 

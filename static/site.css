@@ -21,6 +21,7 @@ body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(10
 .hub-top h1 { font-size: 1.5rem; }
 .hub-top p { font-size: .92em; }
 .hub-scroll { padding: 16px clamp(14px, 2vw, 28px); }
+.hub-down { min-height: var(--tap); }
 .hub-older { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius); background: var(--quiet); color: var(--text); font-weight: 500; text-decoration: none; }
 .hub-lines { gap: 16px; }
 .hub-line { gap: 12px; max-width: 78ch; }
@@ -44,7 +45,7 @@ body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(10
 .hub-latest li { padding: 0; border: 0; }
 .hub-latest li a { margin-bottom: 8px; padding: 11px 14px; border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--bg); }
 .hub-dialog { border: 0; border-radius: 14px; }
-.hub-menu ul:has(> .muted) { padding: 0; list-style: none; }
+.hub-menu ul { padding: 0; list-style: none; }
 .hub-menu a { display: inline-flex; align-items: center; min-height: var(--tap); }
 @media (max-width: 1023px) { .hub, .hub:not(:has(.hub-here)) { grid-template-columns: clamp(200px, 28vw, 260px) minmax(0, 1fr); } }
 @media (max-width: 699px) {
@@ -102,9 +103,16 @@ table.forum td[data-label] + td[data-label]::before { content: attr(data-label) 
 }
 ol.posts { margin: 14px 0; }
 .post { margin-bottom: 8px; padding: 14px 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
+.post { display: flex; flex-direction: column; } /* what one may report stands last, under the text */
+.post > p:empty { display: none; }
+.post > .forum-thanks { order: 1; } .post > .forum-report { order: 2; }
+.post > .post-body { margin-top: 6px; }
+body:not([hx-headers]) .forum-quote { display: none; } /* a visitor has nowhere to quote it */
 .post-author a { display: inline-flex; align-items: center; color: inherit; }
 .forum-staff { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 5px; background: var(--accent); color: #fff; font-weight: 500; line-height: 1.6; }
 main form.stack summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; }
+main form.stack summary::before { content: "›"; width: 1rem; }
+main form.stack details[open] > summary::before { transform: rotate(90deg); }
 #reply, main form.stack { max-width: 760px; }
 .in-rooms main:not(:has(> .hub)) { max-width: 760px; }
 

@@ -10,7 +10,7 @@
     {{ csrf_field }}
     <input type="hidden" name="next" value="{{ next }}">
     <label class="visually-hidden" for="name">{{ _("Name") }}</label>
-    <input id="name" name="name" value="{{ name }}" minlength="3" maxlength="40" autocomplete="nickname" required{% if error %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+    <input id="name" name="name" value="{{ name }}" minlength="3" maxlength="40" autocomplete="nickname" required{% if first or error %} autofocus{% endif %}{% if error %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
     <p class="acts"><button type="submit">{{ _("Come in") if first else _("Save") }}</button></p>
   </form>
   {% if first %}<p class="lead">{{ _("That is all. You can delete whenever you like everything you wrote, and the link to the game.") }}

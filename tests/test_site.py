@@ -165,6 +165,7 @@ def test_one_kept_from_writing_does_not_begin_afresh(app):
     chat.mute(one.db, one.me(), 24)
     page = one.get("/eu").text
     assert "te-a oprit din scris" in page and 'action="/eu/cont"' not in page
+    assert "Pe forum poți scrie în continuare." in page  # held in the rooms alone
     assert one.post("/eu/cont", sure="da").status_code == 409 and "Corbul" in one.get("/eu").text
     assert one.post("/eu/scrise", sure="da").status_code == 303
 

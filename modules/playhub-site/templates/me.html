@@ -5,7 +5,8 @@
 <section class="one mine">
   <h1 dir="auto">{{ user.name or _("Your page") }}</h1>
   {% if error %}<p class="notice danger" role="alert">{{ _("Nothing was deleted: tick the box to say you are sure.") }}</p>{% endif %}
-  {% if held %}<p class="notice">{{ _("A moderator has kept you from writing until {when}.", when=held) }}</p>{% endif %}
+  {% if held %}<p class="notice">{{ _("A moderator has kept you from writing until {when}.", when=held) }}
+    {%- if still == "forum" %} {{ _("You may still write on the forum.") }}{% elif still == "rooms" %} {{ _("You may still write in the rooms.") }}{% endif %}</p>{% endif %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>
     <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a></p>
   <form method="post" action="{{ auth.logout }}">{{ csrf_field }}<button class="secondary">{{ _("Sign out") }}</button></form>

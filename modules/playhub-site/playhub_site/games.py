@@ -13,6 +13,7 @@ from urllib.parse import urlsplit, urlunsplit
 import yaml
 from nest_auth import current_user, known_as
 from nest_forum import service as forum
+from nest_hub.lines import face
 from nest_vouch import identities
 
 from nest import translator
@@ -110,6 +111,10 @@ class Shown:
         or by its title in a topic's. "playhub" when none is."""
         said = " ".join(str(t or "") for t in texts).casefold()
         return next((g["slug"] for g in self._games if g["title"].casefold() in said), "playhub")
+
+    def letter(self, name: str) -> str:
+        """What stands for a person in place of a picture, as in the rooms."""
+        return face(name, "")["letter"]
 
     def talk(self, n: int = 4) -> list[dict[str, Any]]:
         """The last words, of the rooms and of the forum, as far as the reader may read them."""
