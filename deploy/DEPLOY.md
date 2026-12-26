@@ -1,0 +1,71 @@
+# Running playhub.ro
+
+| | |
+|---|---|
+| image | `miraur/nest-sites:playhub-latest` (private, beside the other sites) |
+| service | `nest-playhub`: `deploy/nest-playhub.service` |
+| data | `/var/snap/docker/common/nest/playhub`, owned by the website's user: accounts, talk, forum |
+| port | `127.0.0.1:8540` |
+| domain | `playhub.ro` |
+
+## 1. The image (on the development machine)
+
+```sh
+../nest/deploy/site/nest-images build playhub
+../nest/deploy/site/nest-images push playhub
+```
+
+## 2. The data folder and its secrets (on the server)
+
+```sh
+sudo mkdir -p /var/snap/docker/common/nest/playhub
+sudo chown <web user>:<web group> /var/snap/docker/common/nest/playhub
+sudo sh nest-secret-key /var/snap/docker/common/nest/playhub     # writes .env with NEST_SECRET_KEY
+```
+
+One key for each world (32 characters at least; `openssl rand -hex 32`), in that same `.env`, never in the repository:
+
+```
+NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=<the key>"
+```
+
+The world has the same key, and one secret more (its README): there `VOUCH_TO` names `https://playhub.ro/intra/back`.
+Until both ends have it, "Voievodate" on the sign-in page is not open; the rest of the site works.
+
+## 3. The service
+
+```sh
+sudo install -m 0644 nest-playhub.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now nest-playhub
+curl -s 127.0.0.1:8540/healthz
+```
+
+**One worker** (`NEST_WORKERS=1`), as in the service: the rooms are live within a process. For more of them bind
+`nest.pubsub` to a redis first (nest's docs, hub).
+
+## 4. The address
+
+The proxy or tunnel sends `playhub.ro` to `http://127.0.0.1:8540`. Two things for a proxy of one's own (nginx):
+
+- `/_nest/events` is a long answer: `proxy_buffering off; proxy_read_timeout 1h;`
+- the address of `/intra/back` carries the note that signs a player in, good once and for a minute: keep what
+  follows the `?` out of its access log (`log_format` with `$uri` in place of `$request`). Nest's own log leaves it out.
+
+## 5. The team
+
+```sh
+sudo docker exec -it nest-playhub nest auth create-user /src/app <email> --name "<name>" --role admin
+```
+
+Sign in at https://playhub.ro/cont/login. Then read the two drafts (Regulile casei, Confidențialitate) in the panel,
+in both languages, add the address to write to, and take their first line away.
+
+## 6. The keeper's window (optional)
+
+```sh
+sudo sh nest-agent-tokens playhub
+```
+
+## Updating
+
+Build and push a new image, then `sudo systemctl restart nest-playhub`. Back up the data folder: the forum is only there.
