@@ -6,6 +6,7 @@
   <h1 dir="auto">{{ user.name or _("Your page") }}</h1>
   {% if error %}<p class="notice danger" role="alert">{{ _("Nothing was deleted: tick the box to say you are sure.") }}</p>{% endif %}
   {% for s in stops %}<p class="notice">{% if s.game %}{{ _("A moderator of {game} has kept you from writing there until {when}.", game=s.game, when=s.until) }}{% else %}{{ _("A moderator has kept you from writing until {when}.", when=s.until) }}{% endif %}</p>{% endfor %}
+  {% if stops %}<p class="more"><a href="/scrie-ne/">{{ _("Do you think we were wrong? Write to us") }}</a></p>{% endif %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>
     <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a>
     {#- the private messages' place, once they are here -#}</p>
@@ -28,7 +29,7 @@
   <h2>{{ _("Deleting") }}</h2>
   <details><summary>{{ _("Delete everything I wrote") }}</summary>
     <form method="post" action="/eu/scrise">{{ csrf_field }}
-      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }}</p>
+      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }} {{ _("What you sent us by the page Write to us with your name goes too.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete everything I wrote") }}</button></p></form></details>
   {% if own %}<details><summary>{{ _("Delete my account here") }}</summary>

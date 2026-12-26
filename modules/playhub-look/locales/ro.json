@@ -50,5 +50,24 @@
  ],
  "The other boards are seen after you come in.": "Celelalte secțiuni se văd după ce intri.",
  "The other rooms are seen after you come in.": "Celelalte camere se văd după ce intri.",
- "Send to the discussions": "Trimite în discuții"
+ "Send to the discussions": "Trimite în discuții",
+ "Write to us": "Scrie-ne",
+ "The one who answers for PlayHub:": "De PlayHub răspunde:",
+ "Thank you, your message has arrived.": "Mulțumim, mesajul a ajuns.",
+ "If you left an address, we answer you there.": "Dacă ne-ai lăsat o adresă, îți răspundem acolo.",
+ "What is it about?": "Despre ce e vorba?",
+ "The message": "Mesajul",
+ "Where we answer you": "Unde îți răspundem",
+ "your email address": "adresa ta de email",
+ "We use the address only to answer you. Without it we read the message, but cannot answer.": "Adresa o folosim numai ca să îți răspundem. Fără ea citim mesajul, dar nu îți putem răspunde.",
+ "Send my name here too: {name}": "Trimite și numele meu de aici: {name}",
+ "Unticked, we do not see who wrote. If it is about your account, we need it.": "Dacă nu bifezi, nu vedem cine a scris. Dacă e vorba de contul tău, avem nevoie de nume.",
+ "The message stays here {n} day, then it is deleted by itself.": [
+  "Mesajul stă aici {n} zi, apoi se șterge singur.",
+  "Mesajul stă aici {n} zile, apoi se șterge singur.",
+  "Mesajul stă aici {n} de zile, apoi se șterge singur."
+ ],
+ "A copy goes to the team's email.": "O copie ajunge pe e-mailul echipei.",
+ "You can write to us through the page": "Ne poți scrie prin pagina",
+ "Echipa PlayHub": "Echipa PlayHub"
 }

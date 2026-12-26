@@ -51,5 +51,11 @@
  "Show that I play {game}": "Arată că joc {game}",
  "playhub-site::Save": "Salvează",
  "Saved.": "Salvat.",
- "A moderator of {game} has kept you from writing there until {when}.": "Un moderator de la {game} te-a oprit din scris acolo până la {when}."
+ "A moderator of {game} has kept you from writing there until {when}.": "Un moderator de la {game} te-a oprit din scris acolo până la {when}.",
+ "Still to be set": "Mai e de completat",
+ "The privacy page does not say who answers for PlayHub: the setting \"Who answers for PlayHub\" is empty.": "Pagina Confidențialitate nu spune cine răspunde de PlayHub: setarea „Cine răspunde de PlayHub” e goală.",
+ "What is written to us is only in this panel, mailed to nobody: {names}.": "Ce ni se scrie rămâne numai în acest panou, nu ajunge pe niciun e-mail: {names}.",
+ "Who answers for PlayHub": "Cine răspunde de PlayHub",
+ "Do you think we were wrong? Write to us": "Crezi că s-a greșit? Scrie-ne",
+ "What you sent us by the page Write to us with your name goes too.": "Se șterge și ce ne-ai trimis cu numele tău pe pagina Scrie-ne."
 }

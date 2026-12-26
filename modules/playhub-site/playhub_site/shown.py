@@ -28,6 +28,11 @@ from .levels import Levels, holds
 TEAM_NEWS = 200  # the most of the team's own news looked through
 
 
+def responsible(host: Any) -> str:
+    """Who answers for the site, by the server's settings; "" while they do not say."""
+    return " ".join(str(host.settings.get("responsible") or "").split())[:200]
+
+
 class Shown:
     def __init__(self, request: Any, host: Any, games: list[dict[str, Any]], worlds: Worlds, levels: Levels) -> None:
         self._request, self._host, self._games, self._worlds, self._levels = request, host, games, worlds, levels
@@ -148,6 +153,10 @@ class Shown:
             g["title"] for g in self._games
             if g.get("playable") and slug in ("", g["slug"]) and not self._may(f"hub:{g['slug']}").read
         ]  # fmt: skip
+
+    def answers(self, entry: Any) -> str:
+        """Who answers for the site, for the end of the privacy page; "" on any other."""
+        return responsible(self._host) if getattr(entry, "path", "").endswith("/confidentialitate/") else ""
 
     # --- the news ----------------------------------------------------------------------------
 

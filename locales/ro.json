@@ -10,5 +10,10 @@
  "forum::Sign in to reply.": "Intră ca să răspunzi.",
  "forum::moderator": "echipă",
  "hub::team": "echipă",
- "hub::Write in {room}…": "Scrie aici…"
+ "hub::Write in {room}…": "Scrie aici…",
+ "My data": "Datele mele",
+ "I want to help": "Vreau să ajut",
+ "That was quick. Please send it again.": "Prea repede. Mai trimite o dată.",
+ "Please write a little more.": "Scrie puțin mai mult.",
+ "Too many messages from here; please try again later.": "Prea multe mesaje de aici. Încearcă mai târziu."
 }

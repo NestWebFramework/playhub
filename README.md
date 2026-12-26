@@ -39,8 +39,18 @@ group (`forum:`) and its portal (`releases`) in `module.yml`; a test says what i
 their pictures, kept here: a portal that is down takes nothing away. The team's own news stand in the same list by date.
 
 After the first start the texts, the news and the boards are the team's, in the admin panel (`/admin`): the files in
-`site/` are not read again, but for a page still marked as a draft that nobody has changed. **The house rules and the privacy page are drafts**, and say so at their top, until the
-one who answers for PlayHub has read them, added an address to write to, and taken the note away.
+`site/` are not read again. **The house rules and the privacy page** are the approved texts. A site begun with their drafts gets
+them by itself at the next start, in both languages, if nobody had changed the draft in the panel; the log says so. One whose
+team had changed it: copy the text of `site/ro/pagina/` and `site/en/pagina/` into the page in the panel, or delete the page there,
+take `"pagina"` out of the workspace's `playhub-site.json` and start again. The last line of the privacy page, who answers for
+PlayHub, is a setting (`responsible` in `module.yml`, or the server's `NEST_PLAYHUB__PLAYHUB_SITE__RESPONSIBLE`); left empty, the page does not
+say it, and the panel's first page and the log remind of it.
+
+**Scrie-ne** (`/scrie-ne/`) is Nest's contact form, for a visitor, a member, and one kept from writing. What it is about says who
+reads it in the panel (`topic_scopes`, `private_topics` in `module.yml`): a game's subject, that game's own team too; *Datele mele*, the
+administrators alone. No page shows an address, and none is in this repository: they are in the server's environment
+([deploy/DEPLOY.md](deploy/DEPLOY.md)). A member is asked whether to send their name; what they send with it goes with all they wrote.
+Messages stay 180 days (`keep_days`).
 
 **A world to come in from** is a line of `vouch_from` in `module.yml`, `on`, and its key in the environment, the same as
 the world's own (`NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=…"`). The world's end is Nest's `vouch` module: its short

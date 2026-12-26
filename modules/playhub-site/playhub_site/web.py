@@ -1,7 +1,7 @@
 """The pages: / · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /eu (one's own), with its marks and
 its two deletions.
 
-What one wrote goes from the rooms, the forum and the words the audit log kept; the account with all of it. An
+What one wrote goes from the rooms, the forum, what one sent us with one's name, and the words the audit log kept; the account with all of it. An
 account kept from writing for a while may delete its words, but itself only once that has passed: a new sign-in
 would begin afresh."""
 
@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from nest_auth import CurrentUser, erase_words, remove_account, require_user
+from nest_contact import erase as erase_letters
 from nest_db import Database
 from nest_forum import erase as erase_posts
 from nest_hub import erase as erase_messages
@@ -122,6 +123,7 @@ def show_marks(
 def _erase(request: Request, db: Any, user_id: int) -> None:
     erase_messages(request, user_id)
     erase_posts(request, user_id)
+    erase_letters(request, user_id)
     erase_words(db, user_id)
 
 

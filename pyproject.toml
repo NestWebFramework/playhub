@@ -16,6 +16,7 @@ dependencies = [
     "nest-agent>=0.2,<1",
     "nest-pwa>=0.2.1,<1",
     "nest-seo>=0.2,<1",
+    "nest-contact>=0.5,<1",
     "nest-content>=0.3.3,<1",
     "nest-translations>=0.2,<1",
     "nest-media>=0.1,<1",
@@ -46,6 +47,7 @@ nest-admin = { path = "../nest/modules/admin", editable = true }
 nest-agent = { path = "../nest/modules/agent", editable = true }
 nest-auth = { path = "../nest/modules/auth", editable = true }
 nest-chat = { path = "../nest/modules/chat", editable = true }
+nest-contact = { path = "../nest/modules/contact", editable = true }
 nest-content = { path = "../nest/modules/content", editable = true }
 nest-core = { path = "../nest/packages/nest-core", editable = true }
 nest-db = { path = "../nest/interfaces/db", editable = true }

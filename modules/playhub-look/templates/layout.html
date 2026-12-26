@@ -34,11 +34,13 @@
   </header>
   <main id="main">
     {% block content %}{% endblock %}
+    {%- set who = playhub.answers(entry) if playhub is defined and entry is defined and entry and not in_admin else "" %}
+    {% if who %}<p class="entry">{{ _("The one who answers for PlayHub:") }} <strong dir="auto">{{ _(who) }}</strong>. {{ _("You can write to us through the page") }} <a href="/scrie-ne/">{{ _("Write to us") }}</a>.</p>{% endif %}
     {% if region is defined and not in_admin and not rooms %}{% if request.url.path in ("/", (lang_prefix or "") ~ "/") %}{{ region("home") }}{% endif %}{{ region("after_content") }}{% endif %}
   </main>
   {% if not rooms %}
   <footer class="site-footer">
-    <p>{% block footer %}<a href="/regulile-casei/">{{ _("House rules") }}</a> <a href="/confidentialitate/">{{ _("Privacy") }}</a>{% endblock %}</p>
+    <p>{% block footer %}<a href="/scrie-ne/">{{ _("Write to us") }}</a> <a href="/regulile-casei/">{{ _("House rules") }}</a> <a href="/confidentialitate/">{{ _("Privacy") }}</a>{% endblock %}</p>
     {% block language %}{% if not in_admin %}{% include "widgets/language.html" %}{% endif %}{% endblock %}
     {{ nest_credit }}
     {% if region is defined and not in_admin %}{{ region("footer") }}{% endif %}

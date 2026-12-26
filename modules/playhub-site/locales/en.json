@@ -1,4 +1,10 @@
 {
  "@title": "PlayHub · the site",
- "@description": "The home page, the games and one's own page."
+ "@description": "The home page, the games and one's own page.",
+ "Still to be set": "Still to be set",
+ "The privacy page does not say who answers for PlayHub: the setting \"Who answers for PlayHub\" is empty.": "The privacy page does not say who answers for PlayHub: the setting \"Who answers for PlayHub\" is empty.",
+ "What is written to us is only in this panel, mailed to nobody: {names}.": "What is written to us is only in this panel, mailed to nobody: {names}.",
+ "Who answers for PlayHub": "Who answers for PlayHub",
+ "Do you think we were wrong? Write to us": "Do you think we were wrong? Write to us",
+ "What you sent us by the page Write to us with your name goes too.": "What you sent us by the page Write to us with your name goes too."
 }

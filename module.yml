@@ -45,6 +45,7 @@ deps:
     agent: ">=0.2,<1"
     pwa: ">=0.2.1,<1"
     seo: ">=0.2,<1"
+    contact: ">=0.5,<1"
     content: ">=0.3.3,<1"
     translations: ">=0.2,<1"
     media: ">=0.1,<1"
@@ -62,6 +63,8 @@ modules:
   # the site's own pages: the home page, the games, one's own page (before content, which keeps /)
   - name: playhub-site
     route: /
+    config:
+      responsible: Echipa PlayHub  # who answers for the site, at the end of the privacy page
   - name: hub
     route: /discutii
     config:
@@ -87,6 +90,18 @@ modules:
         voievodate-alfa | Voievodate | https://alfa.voievodate.ro/playhub/ask | on | the Alfa world
         principate | Principate | https://principate.ro/playhub/ask | off | in the works
         republici | Republici | https://republici.ro/playhub/ask | off | in the works
+  # Scrie-ne: one form, for a visitor, a member, and one kept from writing. No address is here nor on any page: they are
+  # in the server's environment, the general one (NEST_PLAYHUB__CONTACT__FORWARD_TO) and, for a subject with its own,
+  # NEST_PLAYHUB__CONTACT__TOPIC_ADDRESSES="voievodate = ...; ..." (deploy/DEPLOY.md)
+  - name: contact
+    route: /scrie-ne
+    config:
+      topics: "playhub = PlayHub; voievodate = Voievodate; principate = Principate; republici = Republici; datele-mele = My data; ajut = I want to help"
+      topic_scopes: "voievodate = game:voievodate; principate = game:principate; republici = game:republici"  # each game's own team
+      private_topics: datele-mele  # the administrators' alone
+      member_name: true
+      photos: 0
+      keep_days: 180
   - name: content         # the news, the house rules, the privacy page: edited in the admin panel
     core: true
     route: /

@@ -588,6 +588,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "nest-contact"
+version = "0.5.0"
+source = { editable = "../nest/modules/contact" }
+dependencies = [
+    { name = "nest-auth" },
+    { name = "nest-core" },
+    { name = "nest-db" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nest-auth", editable = "../nest/modules/auth" },
+    { name = "nest-core", editable = "../nest/packages/nest-core" },
+    { name = "nest-db", editable = "../nest/interfaces/db" },
+]
+
+[[package]]
 name = "nest-content"
 version = "0.3.3"
 source = { editable = "../nest/modules/content" }
@@ -1043,6 +1060,7 @@ dependencies = [
     { name = "nest-agent" },
     { name = "nest-auth" },
     { name = "nest-chat" },
+    { name = "nest-contact" },
     { name = "nest-content" },
     { name = "nest-core" },
     { name = "nest-db" },
@@ -1076,6 +1094,7 @@ requires-dist = [
     { name = "nest-agent", editable = "../nest/modules/agent" },
     { name = "nest-auth", editable = "../nest/modules/auth" },
     { name = "nest-chat", editable = "../nest/modules/chat" },
+    { name = "nest-contact", editable = "../nest/modules/contact" },
     { name = "nest-content", editable = "../nest/modules/content" },
     { name = "nest-core", editable = "../nest/packages/nest-core" },
     { name = "nest-db", editable = "../nest/interfaces/db" },

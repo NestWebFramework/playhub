@@ -75,4 +75,8 @@ def test_games_yml_and_module_yml_tell_of_the_same_places():
     assert {a for g in games.values() for a in g["accounts"]} == from_
     sources = [tuple(x.strip() for x in line.split("|")) for line in config["releases"]["sources"].splitlines() if line.strip()]
     assert sources == [(g["portal"], g["title"]) for g in games.values() if g.get("portal")]
+    pairs = lambda name: dict(tuple(x.strip() for x in part.split("=")) for part in config["contact"][name].split(";"))  # noqa: E731
+    assert pairs("topic_scopes") == {slug: f"game:{slug}" for slug in games}
+    assert {slug: pairs("topics").get(slug) for slug in games} == {slug: g["title"] for slug, g in games.items()}
+    assert "@" not in (APPLICATION / "module.yml").read_text(encoding="utf-8")  # no address in a public repository
     assert said["content_types"]["noutate"]["fields"]["joc"]["choices"] == list(games)
