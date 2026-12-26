@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from conftest import ADDRESS, Browser, make, propose, seeded
+from nest_proposals.files import QUIET
 from test_site import words
 from test_zones import BOTH, raise_up
 
@@ -57,7 +58,7 @@ def test_a_draft_is_its_teams_and_a_document_for_anyone_is_read_without_an_accou
     assert "Linia de la port" in page.text and "Vorba unui" not in page.text and "Cucul" not in page.text
     assert """content="frame-src 'self'">""" in page.text.split("</head>")[0]  # (the news may frame a video; this page nothing else)
     file = visitor.get(f"{draft}file/1", **{"sec-fetch-dest": "iframe"})
-    assert file.content == FILE and file.headers["content-security-policy"].startswith("sandbox allow-scripts; default-src 'none'") and "set-cookie" not in file.headers
+    assert file.text.replace(QUIET, "") == FILE.decode() and file.headers["content-security-policy"].startswith("sandbox allow-scripts; default-src 'none'") and "set-cookie" not in file.headers
     assert visitor.get(f"{draft}file/1", 303, **{"sec-fetch-dest": "document"}).headers["location"] == draft
     assert f"{ADDRESS}{draft}" in visitor.get("/sitemap.xml").text
     assert 'href="/jocuri/principate/propuneri/"' in visitor.get("/jocuri/principate/").text  # its menu leads there now

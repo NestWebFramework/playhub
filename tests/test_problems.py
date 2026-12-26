@@ -271,6 +271,105 @@ def test_hidden_here_by_a_moderator_whatever_the_game_says(two, ana, paznic):
     ana.get(at)
 
 
+def _count(b, what, **k):
+    with b.db.session() as s:
+        return s.scalar(text(f"SELECT count(*) FROM {what}"), k)
+
+
+def test_a_hidden_one_is_named_nowhere_and_stays_hidden_when_sent_again(two, ana, ion, paznic):
+    two.issues = [told(111, "Cu numele cuiva"), told(112, "Tot așa", status="duplicate", duplicate_of=111)]
+    two.round()
+    ((at, _),) = rows(ana.get(LIST))
+    topic = _topic(ana, at)
+    other = f"{LIST}{int(at.rstrip('/').rsplit('/', 1)[1]) + 1}/"
+    assert "Cu numele cuiva" in ana.get(other).text
+    before = _count(ana, "track_support")
+    for road, on, off in ((at + "ascunde", {"on": "1"}, {"on": "0"}), (f"/forum/t/{topic}/moderate", {"action": "hide"}, {"action": "show"})):
+        assert paznic.post(road, why="un nume", **on).status_code == 303
+        ana.get(at, 404)
+        assert "Cu numele cuiva" not in ana.get(other).text and "Ascunsă" in paznic.get(at).text  # nor on the page of the one like it
+        assert ana.post(at + "si-eu", on="1").status_code == 404 and _count(ana, "track_support") == before
+        # its writer makes it private, then lets it be seen again: what a moderator hid here is still hidden
+        kept, two.issues = two.issues, []
+        two.round()
+        two.issues = kept
+        two.round()
+        ana.get(at, 404)
+        assert paznic.post(road, why="gata", **off).status_code == 303
+        ana.get(at)
+        two.issues = []
+        two.round()
+        two.issues = kept
+        two.round()
+        ana.get(at)  # nobody hid it: seen again
+
+
+def test_a_withdrawal_cut_short_is_done_to_its_end(two, app, ana, monkeypatch):
+    two.issues = [told(121, "Vorbe luate înapoi", text="Un text luat înapoi")]
+    two.round()
+    ((at, _),) = rows(ana.get(LIST))
+    service = sys.modules[type(app.state.nest.module_state["playhub-issues"]["reader"]).__module__].service
+    two.issues = []
+    monkeypatch.setattr(service.talk, "retitle", lambda *_a, **_k: 1 / 0)
+    two.round()  # (the site is stopped just then, say)
+    monkeypatch.undo()
+    monkeypatch.setattr(net, "get", two.get)
+    ana.get(at, 404)
+    two.round()
+    ana.get(at, 404)
+    kept = _everything(ana.db)
+    assert "Vorbe luate înapoi" not in kept and "Un text luat înapoi" not in kept
+
+
+def test_a_game_that_would_fill_or_disturb_the_site(two, ana, ion, monkeypatch):
+    from datetime import datetime, timedelta  # noqa: PLC0415
+
+    today = date.today()
+    two.issues = [told(131, "De azi", sent=str(today)), told(132, "Din viitor", sent="2199-01-01"), told(133, "Pași din viitor", steps={"seen": "2199-01-01"}, status="seen"),
+                  told(134, "Fel ciudat", kind={"a": 1}), told(135, "Alt fel", kind=["bug"])]  # fmt: skip
+    two.round()
+    assert {t for _, t in rows(ana.get(LIST))} == {"De azi", "Pași din viitor"} and "2199" not in _everything(ana.db)
+    with ana.db.session() as s:  # nor first among the latest for the rest of the day
+        assert datetime.fromisoformat(str(s.scalar(text("SELECT last_post_at FROM forum_topic WHERE title = 'De azi'")))) <= service_now() + timedelta(seconds=1)
+    # one number told twice, in two ways: its followers are not told of it at each reading
+    at = {t: h for h, t in rows(ana.get(LIST))}["De azi"]
+    ion.post(f"/forum/t/{_topic(ana, at)}/follow", on="1")
+    before = _count(ion, "forum_notice")
+    two.issues = [told(131, "De azi", status="seen"), told(131, "De azi", status="planned")]
+    for _ in range(3):
+        two.round()
+    assert _count(ion, "forum_notice") == before + 1
+    # more than any game has: none of it
+    two.issues = [told(n, f"Potop {n}") for n in range(1000, 1000 + 5001)]
+    two.round()
+    assert [t for _, t in rows(ana.get(LIST))] == ["De azi"] and _count(ana, "playhub_issues_problem WHERE title LIKE '%Potop%'") == 0
+
+
+def test_it_came_back_pressed_twice_at_once(two, ana):
+    import threading  # noqa: PLC0415
+
+    two.issues = [told(141, "Iar nu merge", status="fixed", fixed_in="0.232.12")]
+    two.round()
+    ((at, _),) = rows(ana.get(LIST))
+    before, token, cookies, codes = _count(ana, "playhub_issues_again"), ana.c.cookies["nest_csrf"], dict(ana.c.cookies.items()), []
+
+    def press(what):
+        c = Browser(ana.app).c
+        c.cookies.update(cookies)
+        codes.append(c.post(at + what, data={"csrf_token": token, "on": "1"}).status_code)
+
+    threads = [threading.Thread(target=press, args=(w,)) for w in ("din-nou", "si-eu") * 4]
+    [t.start() for t in threads], [t.join() for t in threads]
+    assert codes == [303] * 8 and _count(ana, "playhub_issues_again") == before + 1
+    assert _count(ana, "track_support WHERE item = :i", i=int(at.rstrip("/").rsplit("/", 1)[1])) == 1
+
+
+def service_now():
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
 # --- the game's own module at the other end ---------------------------------------------------------
 
 GAME = """

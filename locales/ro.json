@@ -15,5 +15,5 @@
  "proposals::It is out, since {release}": "E în joc, din {release}",
  "proposals::Those who read the proposals": "Membrii PlayHub",
  "proposals::Then those who read the proposals read it.": "Apoi îl citesc membrii PlayHub.",
- "proposals::The reviews and the discussion stay with those who read the proposals, whatever you choose here.": "Recenziile și discuția le văd numai membrii, orice alegi aici."
+ "proposals::The reviews, the discussion and the versions from before stay with those who read the proposals, whatever you choose here.": "Recenziile, discuția și versiunile de dinainte le văd numai membrii, orice alegi aici."
 }
