@@ -63,6 +63,8 @@ def setup(host: ModuleHost) -> None:
     host.answer("hub.card", card)
     # one kept from writing does not take a game off to come back by it as a new account
     host.answer("vouch.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
+    # ... nor takes another icon, to be seen as somebody else
+    host.answer("avatars.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
     host.template_filter("day", day_of)
 
     @host.context

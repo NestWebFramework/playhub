@@ -4,6 +4,7 @@
 {% block content %}
 <section class="one mine">
   <h1 dir="auto">{{ user.name or _("Your page") }}</h1>
+  {% with back = "/eu" %}{% include "avatars/_mine.html" %}{% endwith %}
   {% if error %}<p class="notice danger" role="alert">{{ _("Nothing was deleted: tick the box to say you are sure.") }}</p>{% endif %}
   {% for s in stops %}<p class="notice">{% if s.game %}{{ _("A moderator of {game} has kept you from writing there until {when}.", game=s.game, when=s.until) }}{% else %}{{ _("A moderator has kept you from writing until {when}.", when=s.until) }}{% endif %}</p>{% endfor %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>

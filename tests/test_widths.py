@@ -33,7 +33,7 @@ VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodat
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
           "/confidentialitate/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-propuneri/", "/forum/voievodate-probleme/", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-propuneri/new",
-          "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu",
+          "/forum/voievodate-propuneri/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
           "/intra/linked", "/intra/name", "/nu-exista/"]  # fmt: skip
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
 

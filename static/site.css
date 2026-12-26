@@ -27,6 +27,7 @@ body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(10
 .hub-line { gap: 12px; max-width: 78ch; }
 .hub-line:target { background: none; }
 .hub-face { width: 38px; height: 38px; border-radius: var(--radius); }
+.hub-face:has(svg) { width: 39px; height: 39px; }
 .hub-time { margin-left: 4px; font-size: .86em; }
 .hub-team { margin-left: 4px; padding: 0 7px; border-radius: 5px; background: var(--accent); color: #fff; font-size: .82em; font-weight: 500; }
 .hub-more { display: inline-block; margin: -11px 0; padding: 11px 14px; line-height: 1.5; }
@@ -45,6 +46,7 @@ body:has(> main > .hub) { display: flex; flex-direction: column; height: calc(10
 .hub-here { padding: 18px; border: 0; }
 .hub-here li { gap: 10px; }
 .hub-here li .hub-face { width: 30px; height: 30px; border-radius: 8px; }
+.hub-here li .hub-face:has(svg) { width: 26px; height: 26px; border-radius: 6px; }
 .hub-latest ul { padding: 14px clamp(14px, 2vw, 28px); }
 .hub-latest li { padding: 0; border: 0; }
 .hub-latest li a { margin-bottom: 8px; padding: 11px 14px; border-left: 8px solid var(--c); border-radius: var(--radius); background: var(--bg); }
@@ -139,6 +141,7 @@ table.forum td[data-label] + td[data-label]::before { content: attr(data-label) 
 ol.posts { margin: 14px 0; }
 .post { margin-bottom: 8px; padding: 14px 16px; border: 0; border-radius: var(--radius); background: var(--surface); }
 .post { display: flex; flex-direction: column; } /* what one may report stands last, under the text */
+.post-meta > .member-icon { width: 39px; height: 39px; border-radius: var(--radius); } .forum-profile > .member-icon { width: 104px; height: 104px; }
 .post > p:empty { display: none; }
 .post > .forum-thanks { order: 1; } .post > .forum-report { order: 2; }
 .post > .post-body { margin-top: 6px; }

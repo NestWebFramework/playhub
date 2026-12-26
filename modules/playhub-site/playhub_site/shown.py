@@ -7,7 +7,7 @@ from datetime import datetime, time
 from typing import Any
 from urllib.parse import urlsplit
 
-from nest_auth import current_user, known_as, place_access, place_memo, place_shown
+from nest_auth import current_user, icons_of, known_as, place_access, place_memo, place_shown
 from nest_content import service as content
 from nest_content import translated
 from nest_forum import community
@@ -240,8 +240,13 @@ class Shown:
     # --- people ------------------------------------------------------------------------------
 
     def letter(self, name: str) -> str:
-        """What stands for a person in place of a picture, as in the rooms."""
+        """What stands for a person without an icon, as in the rooms."""
         return face(name, "")["letter"]
+
+    def icon(self) -> dict[str, str] | None:
+        """The reader's own icon."""
+        user = self._user
+        return icons_of(self._request, [user.id]).get(user.id) if user else None
 
     def names(self, ids: list[int]) -> dict[int, str]:
         found = known_as(self._nest, self._db, [i for i in set(ids) if i])

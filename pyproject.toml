@@ -12,6 +12,7 @@ dependencies = [
     "nest-forum>=0.11.5,<1",
     "nest-vouch>=0.1,<1",
     "nest-auth>=0.12.6,<1",
+    "nest-avatars>=0.1,<1",
     "nest-admin>=0.8.2,<1",
     "nest-agent>=0.2,<1",
     "nest-pwa>=0.2.1,<1",
@@ -45,6 +46,7 @@ package = false  # an application folder, which Nest runs; not a package of its 
 nest-admin = { path = "../nest/modules/admin", editable = true }
 nest-agent = { path = "../nest/modules/agent", editable = true }
 nest-auth = { path = "../nest/modules/auth", editable = true }
+nest-avatars = { path = "../nest/modules/avatars", editable = true }
 nest-chat = { path = "../nest/modules/chat", editable = true }
 nest-content = { path = "../nest/modules/content", editable = true }
 nest-core = { path = "../nest/packages/nest-core", editable = true }

@@ -53,6 +53,10 @@ show the name they have by coming in with the first, and after a question both g
 moderate the chat and the forum has "echipă" beside the name. **A game's own team**: a role given in the admin panel for
 `game:<slug>` alone (`game:principate`) moderates that game's room and boards, reads its Cancelaria, and nothing more.
 
+**Everyone's icon** is Nest's `avatars` module: a stitched motif given by itself, never the same for two. It stands beside the
+name in the rooms, on the forum and in the menu; *Alt semn* on one's own page takes another (three a day; not while kept from
+writing). The team gives a member another one in the admin panel, under *Semne*.
+
 **Later:** private messages (a place is kept for them on one's own page); push notifications (the `push` module; the forum takes it as it is).
 
 Running it on the server: [deploy/DEPLOY.md](deploy/DEPLOY.md).

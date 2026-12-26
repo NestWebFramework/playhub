@@ -41,6 +41,7 @@ deps:
     forum: ">=0.11.5,<1"
     vouch: ">=0.1,<1"
     auth: ">=0.12.6,<1"
+    avatars: ">=0.1,<1"
     admin: ">=0.8.2,<1"
     agent: ">=0.2,<1"
     pwa: ">=0.2.1,<1"
@@ -87,6 +88,8 @@ modules:
         voievodate-alfa | Voievodate | https://alfa.voievodate.ro/playhub/ask | on | the Alfa world
         principate | Principate | https://principate.ro/playhub/ask | off | in the works
         republici | Republici | https://republici.ro/playhub/ask | off | in the works
+  - name: avatars         # each member's icon, a stitched motif, by itself; another by a button on one's own page
+    route: /semn
   - name: content         # the news, the house rules, the privacy page: edited in the admin panel
     core: true
     route: /
@@ -116,7 +119,7 @@ modules:
       site_url: https://playhub.ro
       description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri din istoria noastră. Discuții, forum, noutăți."
       keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
-      robots_closed: "/eu, /intra"
+      robots_closed: "/eu, /intra, /semn"
   - name: agent           # the keeper's window on it
     route: /_agent
   - name: admin

@@ -9,6 +9,7 @@ from contextlib import contextmanager, suppress
 
 import pytest
 from conftest import KEY, Browser, make, seeded
+from nest_auth import icons_beside
 from nest_chat import service as chat
 from nest_vouch import notes, service
 from paths import APPLICATION
@@ -183,6 +184,41 @@ def test_one_kept_from_writing_does_not_take_a_game_off(tmp_path):
     assert r.status_code == 409 and "hotărârea unui moderator" in r.text and len(service.identities(one.db, me)) == 2
     chat.unmute(one.db, me)
     assert one.post("/intra/unlink", identity=second).status_code == 303
+
+
+def test_each_has_an_icon_of_their_own_and_may_take_another(app):
+    one, two = Browser(app).player("s", "Ciocârlia"), Browser(app).player("t", "Pupăza")
+    icons = {b: icons_beside(app.state.nest, [n := b.me()])[n]["path"] for b in (one, two)}
+    assert icons[one] != icons[two]
+    for page in ("/", "/eu", "/en/eu", "/forum/", "/discutii/taverna"):  # the menu, on every page
+        assert icons[one] in one.get(page).text, page
+    one.post("/discutii/taverna", body="cântă ciocârlia")
+    assert icons[one] in two.get("/discutii/taverna").text
+    guide = one.post("/forum/voievodate-ghiduri/new", title="Cum se cântă", body="Din zori.").headers["location"]
+    visitor = one.another()
+    assert icons[one] in visitor.get(guide).text  # a public place: beside the name
+    assert icons[one] not in visitor.get("/").text and "/semn" not in visitor.get("/").text
+    visitor.get("/semn/", 303)
+    assert "Alt semn</button>" in one.get("/eu").text and "Another icon</button>" in one.get("/en/eu").text
+    r = one.post("/semn/another", next="/eu")
+    page = one.get("/eu").text
+    assert r.headers["location"] == "/eu" and "Ai alt semn." in page and icons[one] not in page
+    now = icons_beside(app.state.nest, [one.me()])[one.me()]["path"]
+    assert now in visitor.get(guide).text and icons[one] not in visitor.get(guide).text
+
+
+def test_one_kept_from_writing_keeps_their_icon(app):
+    one = Browser(app).player("u", "Gaița")
+    me = one.me()
+    before = icons_beside(app.state.nest, [me])
+    chat.mute(one.db, me, 24, scope="game:voievodate")  # in one game's places alone
+    page = one.get("/eu").text
+    assert "Alt semn</button>" not in page and "cât timp ești oprit din scris" in page
+    one.post("/semn/another")
+    assert icons_beside(app.state.nest, [me]) == before
+    chat.unmute(one.db, me, "game:voievodate")
+    one.post("/semn/another")
+    assert icons_beside(app.state.nest, [me]) != before
 
 
 def test_nobody_is_called_as_the_team(app):
