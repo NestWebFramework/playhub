@@ -4,7 +4,7 @@
 
 The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
-a game's world, which says "one of ours" and nothing else. Romanian first, English beside it.
+a game's world, which says "one of ours", and of its own team which role they have there, nothing else. Romanian first, English beside it.
 
 ```
 module.yml                 the site: its modules, the rooms (hub:), the worlds one comes in from (vouch_from)
@@ -91,7 +91,7 @@ show the name they have by coming in with the first, and after a question both g
 shows the other by its game, reads what happens and says yes once more. What the other wrote stays, under the name kept; a mute or a
 block of either holds; their private conversations with the same member become one; so do two
 words of support, two *Pățesc și eu* and two reviews of the same thing (the kept account's review stays); the name left is nobody else's for 180 days. PlayHub's keeper, the owner, or a suspended account is not joined there; a role from a game goes as the two are
-made one, and is told again when they next come in from that game. An invitation into the team and the letters signed go on with the account that stays. Every
+made one, and is told again when they next come in from that game; whoever has one joins only with the panel open here, and by a note that tells the role. An invitation into the team and the letters signed go on with the account that stays. Every
 module with something of a member's answers `account.join` (Nest, *Lookups*); while one does not, the page is not there
 (`tests/test_join.py`).
 
@@ -105,10 +105,14 @@ higher role, nor sees a report about themselves; no role but the owner's gives r
 private messages.
 
 - **The roles from the games** are given and taken away only in the game's panel. The game says the word as they come in from it (a line of
-  `vouch`'s `roles_from` here, `roles_to` there), and PlayHub's server asks it again as the panel is opened and every five minutes while it is: taken away
+  `vouch`'s `roles_from` here, `roles_to` there), and PlayHub's server asks it again as the panel is opened, every five minutes while it is, every half hour otherwise: taken away
   there, it is gone here and the open panel shuts. When the game does not answer, the role holds an hour, then rests until it does; *Echipa* says so.
-  *Echipa* shows them, *din Voievodate* beside, and changes nothing. They end with the link to the game and with the account. A role in a part of the
-  site given by hand before is taken away at the start, and the history says so.
+  (A game closed for longer than that, for an upgrade, leaves its helpers resting: the common zone's reports and its own wait for PlayHub's keepers.)
+  One already signed in here when the game gives them a role comes in from it once more: the game's own link leads them so, and `/intra/linked` offers it.
+  One who has another role here takes a game's first word only with the panel open on that device.
+  *Echipa* shows them, *din Voievodate* beside, and changes nothing. They end with the link to the game and with the account. An account's page gives
+  the administrator's role alone (`roles_by_hand`). Every other role given by hand before (in a part of the site, or a moderator or an editor everywhere)
+  is taken away at the start for good, and the history says so.
 - **Calling PlayHub's keeper:** *Echipa → Numește un om*, by the exact name of a member who already came in with their game. The invitation waits on
   their own page and in their notices, seven days (`invite_days`), and is used once. The owner takes the role away at once in the same place;
   they can lay it down from their own page.
@@ -122,7 +126,8 @@ private messages.
   itself. After twelve hours the panel asks for it again, or for a passkey, which can be added at `/cont/panel`. Signed in so, they link their
   account of a game (`/intra/linked`), and it is one account from then on: come in from the game they are a member like any, and the panel opens
   with that password or passkey.
-- **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game.
+- **"echipă"** stands beside the name where the writer is of the team for that place: a game's moderator, in that game. For a role from a game
+  only after they opened the panel once (`/eu` tells them before), and not while it rests.
 - **What the team did** is in Nest's audit log, which nothing deletes from; *Istoric* shows each as much of it as they may read.
 
 **Everyone's icon** is Nest's `avatars` module: a stitched motif given by itself, never the same for two. It stands beside the

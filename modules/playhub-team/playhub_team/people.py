@@ -10,6 +10,7 @@ from typing import Any
 
 from nest_auth import ONE, AccountError, entrust, find_named, held_by, move_rows, name_taken, record, told
 from nest_auth.models import Grant, User, utcnow
+from nest_auth.permissions import look_again
 from nest_vouch import service as vouch
 from sqlalchemy import delete, select, update
 
@@ -26,6 +27,7 @@ class Person:
     name: str
     held: frozenset[Held]  # all their roles
     by_hand: frozenset[Held]  # those given here, not by a game
+    stands: frozenset[Held]  # those they are shown to the others with (``beside``)
     owner: bool
     seen: datetime | None  # last in the panel
 
@@ -52,10 +54,14 @@ class People:
         with self._db.session() as s:
             granted: dict[int, set[Held]] = defaultdict(set)
             given: dict[int, set[Held]] = defaultdict(set)
-            for uid, role, scope, source in s.execute(select(Grant.user_id, Grant.role, Grant.scope, Grant.source)):
+            told_now: dict[int, set[Held]] = defaultdict(set)
+            now = utcnow()
+            for uid, role, scope, source, until in s.execute(select(Grant.user_id, Grant.role, Grant.scope, Grant.source, Grant.until)):
                 granted[uid].add((role, scope))
                 if not source:
                     given[uid].add((role, scope))
+                elif until is not None and until > now:
+                    told_now[uid].add((role, scope))
             rows = s.scalars(select(User).where(User.active.is_(True), (User.roles != "") | User.id.in_(granted))).all()
             out = []
             for u in rows:
@@ -64,17 +70,19 @@ class People:
                 by_hand = frozenset(h for h in {(r, "") for r in everywhere} | given[u.id] if role_of(h))
                 owner = "admin" in everywhere
                 if owner or held:
-                    out.append(Person(u.id, u.name or "?", held, by_hand, owner, u.panel_at))
+                    stands = by_hand | (held & told_now[u.id] if u.panel_at else frozenset())
+                    out.append(Person(u.id, u.name or "?", held, by_hand, stands, owner, u.panel_at))
         return sorted(out, key=lambda p: (not p.owner, p.name.casefold()))
 
     def beside(self, scope: str) -> set[int]:
         """Who stands for the team in a zone, wherever they are and whether or not their panel is open: those with a role
-        there, and those with one everywhere."""
+        there, and those with one everywhere. One with a role from a game once they opened the panel for the first time (until
+        then nothing here told them the others see it), and while the game answers that they have it."""
 
         def read() -> dict[str, set[int]]:
             out: dict[str, set[int]] = defaultdict(set)
             for p in self.all():
-                for where in {""} if p.owner else {sc for _r, sc in p.held}:
+                for where in {""} if p.owner else {sc for _r, sc in p.stands}:
                     out[where].add(p.id)
             return out
 
@@ -177,21 +185,27 @@ class People:
         return {h for h in held_by(self._db, user_id, by_hand=True) if role_of(h)}
 
     def only_from_games(self, nest: Any) -> None:
-        """A role in a part of the site given by hand, before the games told theirs, is taken away; so is an invitation
-        to one. What the same person has everywhere, or from a game, stays."""
+        """A role given by hand that is not PlayHub's keeper's (in a part of the site, or a moderator's or an editor's
+        everywhere), from before the games told theirs, is taken away; so is an invitation to one. The owner's stay."""
         with self._db.session() as s:
             old = set(s.scalars(select(Grant.user_id).where(Grant.source == "")))
+            for uid, held in s.execute(select(User.id, User.roles).where(User.roles != "")):
+                everywhere = {(r, "") for r in held.split(",") if r}
+                if ("admin", "") not in everywhere and not everywhere <= FLAG:
+                    old.add(uid)
             asked = [(i.id, i.user_id, i.held) for i in s.scalars(select(Invite)) if i.held and not parse(i.held) <= FLAG]
         for user_id in old:
             was = held_by(self._db, user_id, by_hand=True)
-            left = {h for h in was if not h[1]}
+            left = {h for h in was if not h[1]} if ("admin", "") in was else was & FLAG
             record(self._db, None, "team.change", f"account:{user_id}", before=told(was), after=told(left), level="danger",
                    reason="Rolurile într-un joc vin acum din joc.")
             try:
                 entrust(nest, self._db, user_id, left)
-            except AccountError:  # the owner's own account, or a closed one: the rows alone go
+            except AccountError:  # the owner's own account, a staff one, or a closed one: what is written alone goes
                 with self._db.session() as s, s.begin():
                     s.execute(delete(Grant).where(Grant.user_id == user_id, Grant.source == ""))
+                    s.execute(update(User).where(User.id == user_id).values(roles=",".join(sorted(r for r, _sc in left))))
+                look_again(nest, user_id)
         for number, user_id, held in asked:
             left = parse(held) & FLAG
             record(self._db, None, "team.withdraw", f"account:{user_id}", before=held, after=told(left),

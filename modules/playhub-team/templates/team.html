@@ -13,5 +13,5 @@
   <div><b dir="auto">{{ r.name }}</b> <span class="muted">{{ _("Invitation sent {day}, no answer yet. It holds until {until}.", day=b.day(r.at)|trim, until=b.till(r.until)|trim) }}</span>
     <p class="chips">{% for c in r.chips %}{{ b.chip(c) }}{% else %}<span class="chip is-playhub">{{ _("The way into the panel, anew") }}</span>{% endfor %}</p></div>
   <form method="post" action="{{ base }}/echipa/{{ r.id }}/retrage">{{ csrf_field }}<button class="secondary">{{ _("Take back the invitation") }}</button></form></article>{% endfor %}
-<p class="muted">{{ _("The roles from the games are given and taken away in the game's panel; here they follow by themselves. Only PlayHub's keepers are named here.") }}</p></div>
+<p class="muted">{{ _("The roles from the games are given and taken away in the game's panel; here they follow by themselves. Only PlayHub's keepers are named here.") }} {{ _("One who was already here when the game gave them a role has it once they come in from the game again, by its link to PlayHub.") }}</p></div>
 {% endblock %}

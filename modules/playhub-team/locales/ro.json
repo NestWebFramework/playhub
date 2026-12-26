@@ -12,6 +12,8 @@
  "A message of yours was hidden": "Un mesaj al tău a fost ascuns",
  "You were kept from writing": "Ai fost oprit din scris",
  "The reason:": "Motivul:",
+ "Whoever reads what you write where you are of the team sees the word team beside your name.": "Cine citește ce scrii acolo unde ești în echipă vede cuvântul „echipă” lângă numele tău.",
+ "Whoever reads what you write where you are of the team sees the word team beside your name, from the first time you open the panel.": "Cine citește ce scrii acolo unde ești în echipă vede cuvântul „echipă” lângă numele tău, de când deschizi panoul prima dată.",
  "You are in the team": "Ești în echipă",
  "The team's panel": "Panoul echipei",
  "Owner": "Proprietar",
@@ -51,7 +53,6 @@
  "playhub-team::all of it": "tot",
  "playhub-team::all, without the roles": "tot, fără roluri",
  "playhub-team::what they did": "ce a făcut el",
- "playhub-team::\"In their game\" means only in the zone of the game they were given. Moderators and editors may be given the common zone too.": "„La jocul lui” înseamnă numai în zona jocului primit. Moderatorii și redactorii pot primi și zona comună.",
  "playhub-team::What each may do": "Ce poate fiecare",
  "playhub-team::The team": "Echipa",
  "playhub-team::You": "Tu",
@@ -290,7 +291,7 @@
  ],
  "playhub-team::from {game}": "din {game}",
  "playhub-team::at rest: the game does not answer": "în așteptare: jocul nu răspunde",
- "playhub-team::{game} has not answered since {when}. The roles from it hold for a while more, then rest until it answers.": "{game} nu răspunde din {when}. Rolurile de acolo mai țin o vreme, apoi stau în așteptare până răspunde.",
+ "playhub-team::{game} has not answered since {when}. The roles from it hold for a while more, then rest until it answers.": "{game} nu răspunde. Prima întrebare fără răspuns: {when}. Rolurile de acolo mai țin o vreme, apoi stau în așteptare până răspunde.",
  "playhub-team::The roles from the games are given and taken away in the game's panel; here they follow by themselves. Only PlayHub's keepers are named here.": "Rolurile din jocuri se dau și se iau în panoul jocului; aici vin de la sine. Aici se numesc numai îngrijitorii PlayHub.",
  "playhub-team::A role from a game is given and taken away in the game's panel; here it follows by itself.": "Rolul dintr-un joc se dă și se ia în panoul jocului; aici vine de la sine.",
  "playhub-team::They are signed out of PlayHub everywhere, and the fingerprints, PINs and the password they set for the panel are deleted.": "Este scos de pe PlayHub de pe toate dispozitivele și se șterg amprenta, PIN-ul sau parola cu care intra în panou.",
@@ -315,6 +316,7 @@
  "playhub-team::Gives and takes away roles": "Dă și ia roluri",
  "playhub-team::Gave them a role": "a dat un rol",
  "playhub-team::Changed their role": "a schimbat rolul",
+ "playhub-team::One who was already here when the game gave them a role has it once they come in from the game again, by its link to PlayHub.": "Cine era deja pe PlayHub când a primit rolul în joc îl are aici după ce intră încă o dată din joc, prin legătura de acolo spre PlayHub.",
  "playhub-team::Took their role away": "a luat rolul",
  "playhub-team::No longer tied to them, so the role is gone": "nu mai e legat de cont, așa că rolul s-a dus"
 }

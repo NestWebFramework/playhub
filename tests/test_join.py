@@ -31,9 +31,9 @@ def words(html):
     return re.sub(r"\s+", " ", re.sub(r"<(script|style).*?</\1>|<[^>]+>", " ", html, flags=re.S))
 
 
-def back(b, world="principate", number="b"):
+def back(b, world="principate", number="b", role=""):
     state = b.post("/intra/join", site=world, next="/eu").headers["location"].split("state=")[1]
-    return b.c.get(f"/intra/back?t={notes.make(KEY, iss=world, aud='playhub', sub=number * 43, state=state)}")
+    return b.c.get(f"/intra/back?t={notes.make(KEY, iss=world, aud='playhub', sub=number * 43, state=state, role=role)}")
 
 
 def sure(b, **more):
@@ -194,11 +194,23 @@ def test_a_role_from_a_game_does_not_keep_two_accounts_apart(pair):
     """It goes as they are made one, and is told again when they come in from that game."""
     v, c = pair
     c.helps("moderator", "game:principate")
-    assert back(v).status_code == 303 and sure(v).status_code == 303 and accounts(v) == 1
+    r = back(v)  # a session of the game too weak to tell the role shows nobody's helper: a stolen key's too
+    assert r.status_code == 403 and "Principate nu ne-a spus acum ce rol are" in words(r.text) and accounts(v) == 2
+    c.get("/admin/")
+    assert back(v, role="moderator").status_code == 303 and sure(v).status_code == 303 and accounts(v) == 1
     assert held_by(v.db, v.me()) == set()
     v.get("/admin/", 404)
     v.player("b", "", world="principate", role="moderator")
     assert held_by(v.db, v.me()) == {("moderator", "game:principate")} and v.step().get("/admin/")
+
+
+def test_a_helper_joins_accounts_only_with_the_panel_open(pair):
+    v, c = pair
+    v.helps("moderator", "game:voievodate")
+    there = v.another().player("a", "")  # in by the game alone, on another device
+    for r in (there.get("/intra/join"), there.post("/intra/join", site="principate")):
+        assert "Deschide întâi panoul pe acest aparat" in words(r.text)
+    assert "Alege jocul" in v.get("/intra/join").text
 
 
 @pytest.mark.parametrize("bad", ["Corbul", "CORBUL.", "Corbúl", "C0rbul", "Cor-bul", "Vultúrul", "Vulturul\u200b", "Vu\u2223turul", "Vultur\u05e1l"])

@@ -3,7 +3,7 @@
 # playhub.ro: rooms to talk in (hub, over the chat), a forum, private messages, a page for each game, the news. Text only.
 #
 # Nobody registers here: a player comes in with the account they have in a game's world, which says "one of
-# ours" and nothing else (vouch). The team signs in at /cont/login, linked from nowhere.
+# ours", and of its own team which role they have there, nothing else (vouch). The team signs in at /cont/login, linked from nowhere.
 #
 module:
   name: playhub
@@ -62,8 +62,8 @@ deps:
     chat: ">=0.5,<1"
     messages: ">=0.10,<1"
     forum: ">=0.13,<1"
-    vouch: ">=0.1,<1"
-    auth: ">=0.13,<1"
+    vouch: ">=0.2,<1"
+    auth: ">=0.14,<1"
     avatars: ">=0.1,<1"
     keys: ">=0.8,<1"
     admin: ">=0.8.3,<1"
@@ -231,7 +231,8 @@ modules:
       # by a passkey, or where the device has none by a password kept for the panel alone; for panel_hours
       panel_step: true
       panel_hours: 12
-      part_roles: false  # no role in a game is given by hand on an account's page: they come from the games
+      # on the accounts' pages only the owner's own is given: PlayHub's keeper is called (Echipa), the others come from the games
+      roles_by_hand: admin
       handoff_roles: admin
       allow_registration: false
       first_account_admin: "no"  # nest auth create-user makes it

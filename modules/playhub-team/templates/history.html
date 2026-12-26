@@ -11,7 +11,7 @@
   <button class="secondary">{{ _("Show") }}</button></form>
 <ol class="log">{% for l in rows %}<li><span class="muted">{{ b.when(l.at) }}</span>
   <div><b dir="auto">{{ l.who.name }}</b> <span>{{ l.what }}</span>{% set sep = namespace(is=": ") %}{% for t in l.whom if t.name != l.who.name and not t.code %}{{ sep.is }}<span dir="auto">{{ t.name }}</span>{% set sep.is = " · " %}{% endfor %}{% if l.hours %}{{ sep.is }}{{ b.lasts(l.hours) | lower }}{% elif l.after %}{{ sep.is }}<span dir="auto">{% if l.before %}{{ l.before }} → {% endif %}{{ l.after }}</span>{% elif l.before %}{{ sep.is }}<span dir="auto">{{ l.before }}</span>{% endif %}
-    {% set zone = b.zone(l.zone or "comun")|trim %}{% if l.scope and zone not in l.after %}{{ b.tag(l.zone) }}{% endif %}{% if l.outcome != "done" %} <span class="tag">{{ _("not done") }}</span>{% endif %}
+    {% set zone = b.zone(l.zone or "comun")|trim %}{% if l.scope and zone not in l.after and zone not in l.before %}{{ b.tag(l.zone) }}{% endif %}{% if l.outcome != "done" %} <span class="tag">{{ _("not done") }}</span>{% endif %}
     {% if l.why %}<p class="muted" dir="auto">{{ l.why }}</p>{% endif %}{% if l.said %}<p class="muted" dir="auto">{{ l.said }}</p>{% endif %}</div></li>
 {% else %}<li><span></span><span class="muted">{{ _("Nothing yet.") }}</span></li>{% endfor %}</ol>
 {% if older %}<p class="more"><a class="button secondary" href="?{{ {'cine': cine, 'unde': unde, 'ce': ce, 'older': older} | urlencode }}">{{ _("Older") }} ›</a></p>{% endif %}</div>

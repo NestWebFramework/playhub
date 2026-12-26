@@ -195,6 +195,7 @@ ROADS = [
 ]
 
 # The other pages of the panel, of Nest and its modules: the owner's alone.
+GONE = "/admin/auth/new"  # among them an account for the panel alone: nobody makes one here, the owner neither (roles_by_hand)
 OWNERS = """
 GET /admin/settings | GET /admin/settings/themes | GET+POST /admin/settings/{owner} | GET /admin/modules | GET /admin/modules/registry
 GET /admin/modules/_change | POST /admin/modules/update-all | POST /admin/modules/add | POST /admin/modules/{name}/place-menu
@@ -523,7 +524,7 @@ def test_the_other_pages_of_the_panel_are_the_owners(world, monkeypatch):
             if key == "proprietar":
                 if method == "GET" and plain and path not in ("/admin/modules/registry", "/admin/modules/_change"):  # (asks another site; needs what to change)
                     r = asked(world.owner, method, path, {})
-                    if not opened(r):
+                    if not (r.status_code == 404 if path == GONE else opened(r)):
                         wrong.append(f"{line}, {key}: {r.status_code}")
                 continue
             before = len(told)

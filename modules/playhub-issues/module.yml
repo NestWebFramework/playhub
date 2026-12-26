@@ -25,12 +25,12 @@ requires:
   interfaces: [nest.db]
 
 deps:
-  auth: ">=0.13,<1"
+  auth: ">=0.14,<1"
   db: ">=0.2,<1"
   forum: ">=0.13,<1"
   releases: ">=0.1,<1"
   track: ">=0.1,<1"
-  vouch: ">=0.1,<1"
+  vouch: ">=0.2,<1"
 
 db:
   migrations: playhub_issues/migrations

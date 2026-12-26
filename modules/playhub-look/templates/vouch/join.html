@@ -17,6 +17,8 @@
   </form>
   <p class="lead">{{ _("Would you rather keep the other name? Sign out, come in with that account, and begin from there.") }}</p>
   <p class="more"><a href="/eu">{{ _("Back to your page") }}</a></p>
+  {% elif shut %}<p class="notice" role="alert">{{ _("You are in a game's team. Open the panel on this device first, then make the two accounts one.") }}</p>
+  <p class="more"><a class="button" href="{{ auth.panel }}?next={{ base }}/join">{{ _("Open the panel") }}</a></p>
   {% else %}<p class="notice" role="alert">{{ _("One of the two accounts looks after the site, so only the team can make them one. Write to them.") }}</p>{% endif %}
 </section>
 {% endblock %}

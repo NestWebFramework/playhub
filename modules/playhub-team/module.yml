@@ -21,7 +21,7 @@ requires:
   interfaces: [nest.db, nest.search]
 
 deps:
-  auth: ">=0.13,<1"
+  auth: ">=0.14,<1"
   admin: ">=0.8.3,<1"
   chat: ">=0.5,<1"
   contact: ">=0.5,<1"

@@ -10,7 +10,8 @@ from types import SimpleNamespace
 import pytest
 from conftest import PANEL_PASSWORD as SECRET
 from conftest import SILENT, THREE, TOLD, Browser, make, problem, propose, seeded, topic_of
-from nest_auth import entrust, session_rights, token_id
+from nest_auth import entrust, session_rights, staff, token_id
+from nest_auth.judging import barred
 from nest_auth.models import Grant
 from nest_auth.permissions import held_by
 from nest_chat import service as chat
@@ -309,6 +310,9 @@ def test_the_game_says_who_is_of_its_team_and_the_panel_shows_whose_word_it_is(a
     log = _deeds(owner, "?ce=roluri&unde=voievodate")
     assert "Voievodate" in log and name_of(b) in log
     assert "Voievodate a dat un rol" in log and "a dat un rol" not in _deeds(b, "?ce=roluri")
+    told(b, "none")
+    row = next(x for x in re.findall(r"(?s)<li>.*?</li>", owner.get(f"{PANEL}/istoric?ce=roluri").text) if "a luat rolul" in x and name_of(b) in x)
+    assert 'class="tag' not in row and "Moderator, Voievodate" in words(row), words(row)  # the game once, not twice
 
 
 def test_changed_and_taken_away_in_the_game(app, owner, helper):
@@ -336,10 +340,10 @@ def test_the_open_live_page_of_the_teams_room_closes_with_the_role(app, helper):
         assert page in live.pages and "cancelaria-voievodate" in page.rooms
         await asyncio.to_thread(told, b, "none")
         for _ in range(500):
-            if page not in live.pages:
+            if page not in live.pages and heard[-1:] == ["closed"]:  # (said a moment after, from another thread)
                 break
             await asyncio.sleep(0.01)
-        assert page not in live.pages and heard[-1] == "closed"
+        assert page not in live.pages and heard[-1:] == ["closed"], heard
         assert not find(room).authorize(request(), room)
 
     asyncio.run(go())
@@ -357,7 +361,7 @@ def test_a_word_playhub_does_not_know_and_the_administrators_are_no_roles(app, n
 def test_a_silent_game_is_told_of_plainly(app, owner, helper):
     b = helper("keeper")
     told(b, SILENT, after=10)
-    assert b.get("/admin/") and "Voievodate nu răspunde din" in words(owner.get(f"{PANEL}/echipa").text)
+    assert b.get("/admin/") and "Voievodate nu răspunde. Prima întrebare fără răspuns: azi" in words(owner.get(f"{PANEL}/echipa").text)
     told(b, SILENT, after=55)
     assert "în așteptare: jocul nu răspunde" in _from(owner, b), _from(owner, b)
     b.get(f"{PANEL}/", 303)
@@ -401,6 +405,41 @@ def test_a_role_given_by_hand_before_goes_at_the_start_and_the_history_says_so(a
     assert log.count("Rolurile într-un joc vin acum din joc.") == 3, log
     people.only_from_games(app.state.nest)  # nothing left to do
     assert _deeds(owner, "?ce=roluri") == log
+
+
+def test_the_old_levels_held_everywhere_go_at_the_start_too(app, owner, new):
+    b, people = new(), app.state.nest.module_state["playhub-team"]["people"]
+    entrust(app.state.nest, b.db, b.id, {("moderator", ""), ("keeper", "")})
+    second = staff.create(b.db, "al.doilea@example.ro", "Al doilea", "editor")
+    people.only_from_games(app.state.nest)
+    assert held_by(b.db, b.id) == KEEPER and held_by(b.db, second.id) == set() and held_by(b.db, owner.me()) == {("admin", "")}
+    assert "Al doilea" not in words(owner.get(f"{PANEL}/echipa").text)
+
+
+def test_the_accounts_pages_give_none_of_the_team_s_roles(app, owner, new, keeper):
+    """No second way beside Echipa and the games: neither on an account's page nor by an account for the panel alone."""
+    b, k = new(), keeper()
+    page = owner.get(f"/admin/auth/{b.id}").text
+    assert re.findall(r'name="role" value="(\w+)"', page) == ["admin"] and 'name="scope"' not in page and "Roluri doar" not in page
+    for more in ({"role": "moderator"}, {"roles": "keeper"}):
+        assert owner.post(f"/admin/auth/{b.id}", active="1", why="proba", **more).status_code == 403
+    assert owner.post(f"/admin/auth/{b.id}/grant", role="moderator", scope="game:voievodate", why="proba").status_code == 403
+    assert "/admin/auth/new" not in owner.get("/admin/auth/team").text
+    owner.get("/admin/auth/new", 404)
+    owner.post("/admin/auth/new", name="Alt", email="alt@example.ro", role="moderator", why="proba")
+    assert held_by(b.db, b.id) == set() and "Alt" not in words(owner.get("/admin/auth/team").text).split()
+    assert owner.post(f"/admin/auth/{k.id}", active="1", why="proba").status_code == 303 and held_by(k.db, k.id) == KEEPER
+
+
+def test_a_second_role_is_taken_with_the_panel_open(app, new, keeper):
+    """PlayHub's keeper given a role in the game: come in from it on a device where the panel is shut, they read what to do."""
+    k = keeper()
+    there = Browser(app).player(k.letter, "", role="moderator")
+    assert held_by(k.db, k.id) == KEEPER
+    assert "Rolul tău din Voievodate nu e încă aici" in words(there.get("/eu").text)
+    k.player(k.letter, "", role="moderator")  # signed in, the panel open
+    assert held_by(k.db, k.id) == KEEPER | {("moderator", "game:voievodate")}
+    assert k.post(WAY, password=SECRET).status_code == 303
 
 
 # --- each with their own part ----------------------------------------------------------------------
@@ -744,6 +783,28 @@ def test_the_mark_beside_the_name_where_they_are_of_the_team(app, team, new):
         assert m.post(f"/forum/t/{topic}/reply", body="Am văzut.").status_code == 303
         said = reader.get(page).text
         assert "Am văzut." in said and said.count("forum-staff") == 1, page
+
+
+def test_the_mark_waits_for_the_panel_and_goes_with_the_role(app, new):
+    """Nobody is shown as the team before they opened the panel once, having read of it; nor after the game took the role away
+    or stopped answering, when nobody below is kept from judging them either."""
+    b = new(role="keeper")
+    say(b, "voievodate", "cuvinte ale unui nou venit")
+    beside = lambda: b.id in app.state.nest.lookup("place.team", "hub:voievodate")  # noqa: E731
+    fresh = app.state.nest.module_state["playhub-team"]["people"].changed
+    assert not beside() and "Cine citește ce scrii" in words(b.get("/eu").text) and "de când deschizi panoul prima dată" in words(b.get("/eu").text)
+    open_first(b), fresh()
+    assert beside()
+    b.post("/cont/logout")
+    told(b, SILENT, after=65), fresh()
+    assert held_by(b.db, b.id) and not beside()
+    m = open_first(new(role="moderator"))
+    me = session_rights(app, token_id(m.c.cookies["nest_session"]))
+    assert barred(app.state.nest, b.db, me, b.id, "game:voievodate") == ""
+    told(b, "keeper"), fresh()
+    assert beside() and barred(app.state.nest, b.db, me, b.id, "game:voievodate")
+    told(b, "none", after=31), fresh()  # nobody at the panel: asked within the half hour all the same
+    assert not held_by(b.db, b.id) and not beside()
 
 
 def test_a_proposal_moved_is_in_the_history_in_words(app, team, new):
