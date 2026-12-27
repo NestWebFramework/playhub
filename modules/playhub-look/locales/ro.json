@@ -1,6 +1,7 @@
 {
  "@description": "Înfățișarea PlayHub: luminoasă, cu trei culori și o bandă al cărei desen se schimbă odată cu vremea.",
  "Home": "Acasă",
+ "The earlier versions are seen only if the post was reported.": "Versiunile de dinainte se văd numai dacă mesajul a fost semnalat.",
  "Discussions": "Discuții",
  "Forum": "Forum",
  "Games": "Jocuri",
@@ -77,5 +78,12 @@
  ],
  "Usually a copy goes to the team's email too.": "De obicei, o copie ajunge și pe e-mailul echipei.",
  "You can write to us through the page": "Ne poți scrie prin pagina",
- "Echipa PlayHub": "Echipa PlayHub"
+ "Echipa PlayHub": "Echipa PlayHub",
+ "What is new for you": "Ce e nou pentru tine",
+ "new for you": "noi pentru tine",
+ "I like it": "Îmi place",
+ "Thank you": "Mulțumesc",
+ "It made me laugh": "M-am amuzat",
+ "Bravo": "Bravo",
+ "It surprises me": "Mă miră"
 }

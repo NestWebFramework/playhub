@@ -1,5 +1,5 @@
-"""The pages: / · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /eu (one's own), with its marks and
-its two deletions.
+"""The pages: / (a visitor's, a member's) · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /membri/<number>/
+(a person's, for members alone) · /eu (one's own), with its marks, whether one is shown as being here, and its two deletions.
 
 What one wrote goes from the rooms, the forum, the messages sent to us with one's name and the words the audit log
 kept; the account with all of it. An account kept from writing for a while may delete its words, but itself only once
@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
-from nest_auth import CurrentUser, erase_words, remove_account, require_user
+from nest_auth import CurrentUser, current_user, erase_words, remove_account, require_user
+from nest_chat import service as chat
 from nest_contact import erase as erase_letters
 from nest_db import Database
 from nest_forum import erase as erase_posts
@@ -23,12 +23,14 @@ from starlette.concurrency import run_in_threadpool
 
 from nest import bound, render, toast, translator
 from nest.host import module_state
+from nest.templating import EMBED_HEADER
 
-from . import marks
+from . import marks, seen
+from .folk import WORDS
 from .shown import NEWS_PAGE as NEWS
+from .talks import HERE
 
 router = APIRouter()
-HERE = ZoneInfo("Europe/Bucharest")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # (translated by the page)
 
 
@@ -45,7 +47,20 @@ def day_of(at: date | datetime | None) -> dict[str, Any]:
 
 @router.get("/")
 def home(request: Request):
-    return render(request, "playhub-site/home.html")
+    folk = _shown(request).folk()
+    if folk is None:
+        return render(request, "playhub-site/home.html")
+    return _alone(render(request, "playhub-site/member.html", home=folk.home()))
+
+
+def _shown(request: Request) -> Any:
+    return module_state(request, "playhub-site")["shown"](request)
+
+
+def _alone(page: Response) -> Response:
+    """A page made for one reader: no browser or server between keeps it."""
+    page.headers["Cache-Control"] = "no-store"
+    return page
 
 
 @router.get("/jocuri/")
@@ -76,6 +91,34 @@ def game_news(request: Request, slug: str, page: int = Query(1, ge=1, le=999)):
 @router.get("/noutati/")
 def news(request: Request, page: int = Query(1, ge=1, le=999)):
     return _news(request, page)
+
+
+# --- a person ----------------------------------------------------------------------------------
+
+
+@router.get("/membri/{number:int}/")
+def person(request: Request, number: int):
+    """What a member wrote on this site and chose to show, and only that. Asked with ``X-Nest-Embed: card``, the small card a room
+    opens when a name is touched."""
+    card = request.headers.get(EMBED_HEADER, "").strip() == "card"
+    folk = _shown(request).folk()
+    found = folk.person(number, WORDS - 1 if card else WORDS) if folk else None
+    if found is None:
+        raise HTTPException(404)
+    return _alone(render(request, "playhub-site/person.html", p=found))
+
+
+@router.post("/membri/{number:int}/blocheaza")
+def block(request: Request, number: int, db: Database = bound(Database)):
+    """Neither the rooms, the bell nor the private messages bring anything of theirs from now on; they are not told."""
+    folk, user = _shown(request).folk(), current_user(request)
+    found = folk.person(number, 1) if folk else None
+    if found is None or found["mine"]:
+        raise HTTPException(404)
+    chat.block(db, user.id, f"u{number}", True)
+    request.app.state.nest.gather("chat.blocked", {"user_id": user.id, "speaker": f"u{number}", "on": True})
+    toast(request, translator(request).scoped("playhub-site")[0]("Blocked: {name}", name=found["name"]))
+    return RedirectResponse(f"{request.app.state.nest.module_url('hub').rstrip('/')}/blocked", status_code=303)
 
 
 # --- one's own page ---------------------------------------------------------------------------
@@ -116,10 +159,8 @@ def _me(request: Request, db: Any, user: CurrentUser, status: int = 200, error: 
         for zone, until in sorted(held(db, levels, user.id), key=lambda x: x[1])
     ]
     waits = judged_by(request.app.state.nest, user.id)
-    page = render(request, "playhub-site/me.html", status_code=status, own=_own(user), helps=_helps(user), stops=stops, error=error,
-                  waits=waits.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m") if waits else "")
-    page.headers["Cache-Control"] = "no-store"
-    return page
+    return _alone(render(request, "playhub-site/me.html", status_code=status, own=_own(user), helps=_helps(user), stops=stops, error=error,
+                         waits=waits.replace(tzinfo=UTC).astimezone(HERE).strftime("%d.%m") if waits else ""))
 
 
 @router.get("/eu")
@@ -136,6 +177,15 @@ def show_marks(
     marks.choose(db, user.id, [g for g in played if g in joc])
     toast(request, translator(request).scoped("playhub-site")[0]("Saved."))
     return RedirectResponse("/eu", status_code=303)
+
+
+@router.post("/eu/vazut")
+def show_here(request: Request, arata: str = Form(""), user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
+    """Whether the others see that one is here; who says it is told at once (``people.unseen_changed``)."""
+    seen.choose(db, user.id, arata == "da")
+    request.app.state.nest.gather("people.unseen_changed", {"user_id": user.id, "unseen": arata != "da"})
+    toast(request, translator(request).scoped("playhub-site")[0]("Saved."))
+    return RedirectResponse("/eu#vazut", status_code=303)
 
 
 def _erase(request: Request, db: Any, user_id: int) -> None:

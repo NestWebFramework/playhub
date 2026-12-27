@@ -36,6 +36,7 @@ ACCOUNTS = {
     "chat_mute": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_mute_in": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_report": {"user_id": (NOBODY, NOBODY, OTHER)},  # (one judged is deleted; the other waits to be judged)
+    "chat_sign": {"user_id": (GONE, GONE, OTHER)},
     "contact_message": {"user_id": (GONE, GONE, OTHER)},
     "content_entry": {"author_id": (STAYS, NOBODY, OTHER)},  # (the site's own pages and news)
     "content_media": {"uploaded_by": (STAYS, NOBODY, OTHER)},
@@ -80,6 +81,7 @@ ACCOUNTS = {
     "playhub_mark": {"user_id": (STAYS, GONE, GONE)},
     "playhub_team_invite": {"user_id": (STAYS, GONE, OTHER), "by": (STAYS, NOBODY, OTHER)},
     "playhub_team_raised": {"by": (STAYS, NOBODY, OTHER)},
+    "playhub_unseen": {"user_id": (STAYS, GONE, OTHER)},
     "proposals_proposal": {"author_id": (GONE, GONE, OTHER)},  # (one others wrote under stays, nobody's)
     "proposals_review": {"user_id": (GONE, GONE, OTHER)},
     "track_step": {"by_id": (STAYS, NOBODY, OTHER)},
@@ -89,14 +91,14 @@ ACCOUNTS = {
 # whole numbers that are no account's: counts, places in a list, sizes, and numbers of other things
 NUMBERS = {
     "auth_audit": {"of_id"}, "auth_audit_words": {"audit_id"}, "auth_session": {"slide_days"},
-    "avatars_motif": {"changes", "colour", "motif"}, "avatars_turn": {"n"}, "chat_member": {"last_read"},
+    "avatars_motif": {"changes", "colour", "motif"}, "avatars_turn": {"n"}, "chat_member": {"last_read"}, "chat_message": {"reply_to", "version"},
     "contact_mail_place": {"place"}, "contact_photo": {"height", "size", "width"}, "content_entry": {"legacy_id", "position"}, "content_entry_term": {"position"},
     "content_media": {"legacy_id", "size"}, "content_menu_item": {"position"}, "content_term": {"legacy_id"},
     "forum_board": {"position"}, "forum_mark": {"board_id"}, "forum_poll_option": {"position"}, "forum_post_image": {"height", "size", "width"},
     "forum_topic": {"posts", "views"}, "hub_read": {"last_read"}, "hub_room": {"position"},
     "keys_account_key": {"saved"}, "keys_invite": {"used", "uses"}, "keys_passkey": {"sign_count", "synced"},
     "messages_dispatch": {"recipients"}, "messages_group": {"conversation_id"}, "messages_participant": {"cleared_id", "read_id"},
-    "messages_shown": {"message_id"}, "messages_shown_line": {"message_id"},
+    "messages_message": {"reply_to"}, "messages_shown": {"message_id"}, "messages_shown_line": {"message_id"},
     "playhub_issues_again": {"problem_id"}, "playhub_issues_problem": {"number", "same_as", "topic_id"}, "playhub_team_raised": {"item", "level"},
     "proposals_proposal": {"open_from", "topic_id", "version"}, "proposals_review": {"post_id", "stars", "version"}, "proposals_version": {"n"},
     "track_joined": {"into_item", "item"}, "track_link": {"item", "other"}, "track_step": {"item"}, "track_support": {"item"},

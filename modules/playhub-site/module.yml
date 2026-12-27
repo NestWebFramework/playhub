@@ -25,15 +25,16 @@ requires:
 deps:
   auth: ">=0.14,<1"
   avatars: ">=0.1,<1"
-  chat: ">=0.5,<1"
+  chat: ">=0.6,<1"
   contact: ">=0.5,<1"
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
-  forum: ">=0.13,<1"
+  forum: ">=0.15,<1"
   hub: ">=0.3,<1"
   messages: ">=0.10,<1"
   proposals: ">=0.1,<1"
   releases: ">=0.1,<1"
+  translations: ">=0.2,<1"
   vouch: ">=0.2,<1"
 
 db:

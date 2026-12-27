@@ -118,6 +118,7 @@ def served(tmp_path_factory):
     thread.start()
     while not server.started:
         time.sleep(0.05)
+    app.state.nest._lookups.setdefault("bell.count", []).append(("tests", lambda ask: 120))  # so the bell stands on every page looked at
     yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk, app
     server.should_exit = True
     server.force_exit = True
@@ -248,4 +249,82 @@ def test_a_document_is_drawn_on_a_phone(served, chromium, size, scripts):
                 break
             page.wait_for_timeout(100)
         assert seen == (0x1A, 0x7F, 0x37), (road, seen)
+    context.close()
+
+
+def _signed_in(chromium, served, cookies=None, **more):
+    context = chromium.new_context(locale="ro-RO", service_workers="block", **more)
+    context.add_cookies([{"name": k, "value": v, "url": served[0]} for k, v in (cookies or served[1]).items()])
+    return context
+
+
+def test_the_bell_keeps_its_number_with_the_one_question_of_the_letters(served, chromium):
+    context, asked = _signed_in(chromium, served), []
+    page = context.new_page()
+
+    def answer(route):
+        asked.append(route.request.url)
+        route.fulfill(json=[{"unread": 3, "bell": 2}, {"unread": 0, "bell": 0}, {"unread": 1}][len(asked) - 1])
+
+    page.route("**/mesaje/unread", answer)
+    page.goto(served[0] + "/discutii/taverna")
+    seen = """[document.title, ...["bell", "unread"].map((of) => { const e = document.querySelector(`[data-${of}]`); return e.hidden ? "" : e.firstElementChild.textContent; })]"""
+    title = page.title()
+    assert title.startswith("(99+) ") and page.evaluate(seen)[1] == "99+"
+    title = title.removeprefix("(99+) ")
+    ask = "new Promise((done) => { document.dispatchEvent(new Event('nest:messages')); setTimeout(done, 300); })"
+    page.evaluate(ask)
+    assert page.evaluate(seen) == [f"(2) {title}", "2", "3"]
+    page.evaluate(ask)
+    assert page.evaluate(seen) == [title, "", ""]
+    page.evaluate(ask)  # an answer that says nothing of the bell leaves it as it is
+    assert page.evaluate(seen) == [title, "", "1"] and len(asked) == 3
+    context.close()
+
+
+def test_no_bell_for_a_visitor_nor_where_nobody_answers_it(served, chromium):
+    context = chromium.new_context(service_workers="block")
+    page = context.new_page()
+    page.goto(served[0])
+    assert page.locator(".bell").count() == 0 and page.locator(".menu .px").count() == 4
+    context.close()
+    context, answers = _signed_in(chromium, served), served[7].state.nest._lookups
+    kept = answers.pop("bell.count")
+    try:
+        page = context.new_page()
+        page.goto(served[0])
+        assert page.locator(".bell").count() == 0 and page.locator(".menu .px").count() == 5
+    finally:
+        answers["bell.count"] = kept
+        context.close()
+
+
+@pytest.mark.parametrize("where", ["/discutii/taverna", "/discutii/voievodate", "TOPIC", "TALK"])
+def test_with_the_keyboard_up_the_first_tap_sends(served, chromium, where):
+    """The menu at the bottom, away while one writes, comes back only after the tap that took the focus is done (0.1.3): else the
+    page moves under the finger and the press on the button is nobody's."""
+    path = {"TOPIC": served[2], "TALK": served[6][0]}.get(where, where)
+    writer = Browser(served[7]).player("g", "Voica")  # (the others may have been kept from writing by the team's pages)
+    cookies = {"nest_session": writer.c.cookies["nest_session"]}
+    context = _signed_in(chromium, served, cookies, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    page.goto(served[0] + path)
+    sent, finger = [], context.new_cdp_session(page)
+    page.on("request", lambda r: sent.append(r.url) if r.method == "POST" and not r.url.endswith("/read") else None)
+    form = page.locator("form:has(textarea[name=body])").last
+    form.locator("textarea").tap()
+    page.set_viewport_size({"width": 390, "height": 460})  # as Android does with its keyboard
+    page.wait_for_timeout(300)
+    assert not page.locator(".menu").is_visible()
+    page.keyboard.type("Vin și eu")
+    button = form.locator("button:not([type=button])").last
+    button.scroll_into_view_if_needed()
+    page.wait_for_timeout(100)
+    box = button.bounding_box()
+    middle = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+    finger.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [middle]})
+    page.wait_for_timeout(60)
+    finger.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(800)
+    assert len(sent) == 1, sent
     context.close()

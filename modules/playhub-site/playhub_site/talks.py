@@ -39,6 +39,8 @@ def setup(host: Any, db: Any, levels: Levels) -> None:
         if speaker[:1] == "u" and speaker[1:].isdigit():
             messages.block(db, what["user_id"], int(speaker[1:]), what["on"])
 
+    # whom one blocked, for whoever shows people's words (the forum, the meetings, the bell)
+    host.answer("people.blocked", lambda user_id: chat.accounts_blocked(db, int(user_id)))
     host.answer("messages.circle", lambda ask: levels.shares(host, ask["user"], ask["other"]))
     host.answer("messages.may_start", may_start)
     host.answer("messages.blocked", blocked_there)

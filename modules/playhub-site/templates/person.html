@@ -1,0 +1,33 @@
+{#- A member's page, for members alone: what is written there and nothing else. The block ``card`` is no part of it: a room asks for
+    it alone (X-Nest-Embed: card), at the same address, when a name is touched. -#}
+{% extends "layout.html" %}
+{% import "playhub-site/_folk.html" as f with context %}
+{% import "playhub/rows.html" as x with context %}
+{% from "playhub/signs.html" import px with context %}
+{% set months = [_("January"), _("February"), _("March"), _("April"), _("May"), _("June"), _("July"), _("August"), _("September"), _("October"), _("November"), _("December")] %}
+{#- a band woven of their own icon, in its colour -#}
+{% macro shirt() %}{% if p.icon %}<svg class="shirt" aria-hidden="true"><pattern id="woven-{{ p.id }}" width="48" height="48" patternUnits="userSpaceOnUse" viewBox="-.5 -1 12 12"><path stroke="#fff" stroke-opacity=".85" shape-rendering="crispEdges" d="{{ p.icon.path }}"/></pattern><rect width="100%" height="100%" fill="{{ p.icon.colour }}"/><rect width="100%" height="100%" fill="url(#woven-{{ p.id }})"/></svg>{% else %}<div class="shirt" aria-hidden="true"></div>{% endif %}{% endmacro %}
+{% macro letter() %}<a class="button" href="{{ p.write }}">{{ px("letter") }}{{ _("Private message") }}</a>{% endmacro %}
+{% macro facts() %}<p class="facts">{% for r in p.roles %}<span class="tag team is-{{ r.colour }}">{{ r.label }}</span> {% endfor %}{% for g in p.games %}<span class="tag is-{{ g.colour }}">{{ _("plays {game}", game=g.text) }}</span> {% endfor %}<span>{{ _("here since {month} {year}", month=months[p.since.month - 1], year=p.since.year) }}</span></p>{% endmacro %}
+{% macro wrote() %}<ul class="wrote">{% for w in p.words %}<li><a href="{{ w.href }}"><span dir="auto">{{ w.text }}</span><small>{{ _("Forum") ~ ", " ~ w.board if w.board else w.where }} · {{ x.day(w.at) }}</small></a></li>{% endfor %}</ul>{% endmacro %}
+{% macro blocking() %}{% if not p.mine %}<details class="block"><summary>{{ _("Block: {name}", name=p.name) }}</summary>
+  <form method="post" action="/membri/{{ p.id }}/blocheaza">{{ csrf_field }}<p>{{ _("You no longer see what {name} writes, neither in the rooms nor at the bell. {name} can no longer write to you privately and does not learn of it.", name=p.name) }}</p>
+    <p>{{ _("You can change your mind at any time, from your page.") }}</p><button class="danger">{{ _("Block") }}</button></form></details>{% endif %}{% endmacro %}
+{% block title %}{{ p.name }} · {{ app.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">{% endblock %}
+{% block content %}
+<div class="nook person">
+<div class="lay">
+<div class="col"><section class="sheet who-is">{{ shirt() }}<div class="in"><div class="named">{{ f.face(p) }}<h1 dir="auto">{{ p.name }}</h1></div>{{ facts() }}
+  {% if p.write %}{{ letter() }}{% elif p.mine %}<p class="muted">{{ _("This is how the others see your page.") }} <a href="/eu">{{ _("Your page") }}</a></p>{% endif %}</div></section>
+<section class="sheet"><div class="in"><h2>{{ _("Wrote of late") }}</h2>{% if p.words %}{{ wrote() }}{% else %}<p class="muted">{{ _("Nothing to read here for now.") }}</p>{% endif %}</div></section></div>
+<div class="col">{% if p.topics %}<section class="sheet"><div class="in"><h2>{{ _("Topics begun") }}</h2><ul class="topics">{% for t in p.topics %}{% call f.topic(t) %}{{ t.board }} · {{ x.day(t.at) }}{% endcall %}{% endfor %}</ul></div></section>{% endif %}
+{% if not p.mine %}<div class="rest"><p class="muted">{{ _("You see only what was written in the places you may read too.") }}</p>{{ blocking() }}</div>{% endif %}</div>
+</div>
+</div>
+{% endblock %}
+{% block card %}<link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">
+<section class="nook person pcard" aria-label="{{ p.name }}">{{ shirt() }}<div class="in"><div class="named">{{ f.face(p) }}<h2 dir="auto">{{ p.name }}</h2></div>{{ facts() }}
+  {% if p.words %}<h3>{{ _("Wrote of late") }}</h3>{{ wrote() }}{% endif %}
+  <p class="do">{% if p.write %}{{ letter() }} {% endif %}<a class="button secondary" href="/membri/{{ p.id }}/">{{ _("See the page") }}</a></p>
+  {{ blocking() }}</div></section>{% endblock %}

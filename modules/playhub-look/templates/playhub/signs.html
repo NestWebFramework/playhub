@@ -1,0 +1,33 @@
+{#- The stitched signs, 11 by 11: `px(name)`, one colour, the text's own (the menu, the rooms' list, the boards); `reaction(key)`, one
+    of the five under a message, from signs.svg, and `called(key)`, its name. Import it "with context".
+    A reaction is 22 px, or 33 with large=true: at both each stitch is whole pixels. -#}
+{% set grids = {
+  "home": "M5 0h1v6h-1zM4 1h1v5h-1zM6 1h1v5h-1zM3 2h1v8h-1zM7 2h1v8h-1zM2 3h1v7h-1zM8 3h1v7h-1zM1 4h1v6h-1zM9 4h1v6h-1zM0 5h1v1h-1zM10 5h1v1h-1z",
+  "talk": "M1 0h9v2h-9zM0 1h1v5h-1zM10 1h1v5h-1zM1 2h1v5h-1zM9 2h1v5h-1zM2 3h7v1h-7zM7 4h2v3h-2zM2 5h5v2h-5zM2 7h3v1h-3zM2 8h2v1h-2zM2 9h1v1h-1z",
+  "forum": "M0 0h11v1h-11zM0 1h1v10h-1zM10 1h1v10h-1zM2 2h7v1h-7zM2 4h7v1h-7zM2 6h7v1h-7zM2 8h4v1h-4zM1 10h9v1h-9z",
+  "games": "M0 0h2v3h-2zM3 0h2v6h-2zM6 0h2v6h-2zM9 0h1v10h-1zM10 0h1v3h-1zM2 2h1v8h-1zM5 2h1v3h-1zM8 2h1v8h-1zM1 3h1v7h-1zM3 6h1v4h-1zM7 6h1v4h-1z",
+  "letter": "M0 1h11v1h-11zM0 2h1v7h-1zM1 2h1v1h-1zM9 2h2v1h-2zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v6h-1zM3 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM5 6h1v1h-1zM1 8h9v1h-9z",
+  "bell": "M5 0h1v8h-1zM3 1h2v7h-2zM6 1h2v7h-2zM2 2h1v6h-1zM8 2h1v6h-1zM1 6h1v2h-1zM9 6h1v2h-1zM0 7h1v1h-1zM10 7h1v1h-1zM4 9h3v1h-3zM5 10h1v1h-1z",
+  "mug": "M2 1h1v9h-1zM4 1h1v9h-1zM6 1h1v9h-1zM1 2h1v8h-1zM3 2h1v8h-1zM5 2h1v8h-1zM7 2h1v8h-1zM8 4h3v1h-3zM10 5h1v3h-1zM8 7h2v1h-2z",
+  "horn": "M9 0h2v9h-2zM7 1h2v7h-2zM4 2h3v5h-3zM0 3h4v3h-4zM1 7h2v2h-2zM3 8h1v2h-1zM2 9h1v1h-1z",
+  "ask": "M2 0h7v2h-7zM1 1h1v2h-1zM9 1h1v3h-1zM2 2h2v1h-2zM7 2h2v3h-2zM6 4h1v4h-1zM5 5h1v3h-1zM7 5h1v1h-1zM4 6h1v2h-1zM4 9h3v2h-3z",
+  "glass": "M1 0h9v1h-9zM2 1h1v3h-1zM8 1h1v3h-1zM4 3h3v1h-3zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM2 7h1v4h-1zM5 7h1v4h-1zM8 7h1v4h-1zM4 8h1v3h-1zM6 8h1v3h-1zM3 9h1v2h-1zM7 9h1v2h-1zM1 10h1v1h-1zM9 10h1v1h-1z",
+  "book": "M0 1h1v8h-1zM1 1h3v1h-3zM7 1h4v1h-4zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v7h-1zM2 3h1v1h-1zM5 3h1v7h-1zM8 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM1 8h3v1h-3zM7 8h3v1h-3zM4 9h1v1h-1zM6 9h1v1h-1z",
+  "way": "M5 0h1v11h-1zM1 1h4v3h-4zM6 1h3v3h-3zM9 2h1v1h-1zM2 5h3v3h-3zM6 5h4v3h-4zM1 6h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1z",
+  "folk": "M2 0h2v4h-2zM7 0h2v4h-2zM1 1h1v2h-1zM4 1h1v2h-1zM6 1h1v2h-1zM9 1h1v2h-1zM1 5h4v5h-4zM6 5h4v5h-4zM0 6h1v4h-1zM5 6h1v4h-1zM10 6h1v4h-1z",
+  "idea": "M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v3h-1zM9 2h1v3h-1zM4 3h1v1h-1zM6 3h1v1h-1zM5 4h1v4h-1zM2 5h1v1h-1zM8 5h1v1h-1zM3 6h1v2h-1zM7 6h1v2h-1zM4 7h1v1h-1zM6 7h1v1h-1zM3 9h5v1h-5zM4 10h3v1h-3z",
+  "hammer": "M1 0h6v4h-6zM7 1h2v2h-2zM9 2h1v2h-1zM4 4h2v7h-2z",
+  "snow": "M5 0h1v11h-1zM3 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM1 4h1v3h-1zM3 4h1v3h-1zM7 4h1v3h-1zM9 4h1v3h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1z",
+  "coin": "M3 0h5v2h-5zM2 1h1v4h-1zM8 1h1v4h-1zM1 2h1v7h-1zM3 2h2v1h-2zM6 2h2v1h-2zM9 2h1v7h-1zM0 3h1v5h-1zM3 3h1v1h-1zM7 3h1v1h-1zM10 3h1v5h-1zM5 4h1v3h-1zM4 5h1v1h-1zM6 5h1v1h-1zM2 6h1v4h-1zM8 6h1v4h-1zM3 7h1v4h-1zM7 7h1v4h-1zM4 8h1v3h-1zM6 8h1v3h-1zM5 9h1v2h-1z",
+  "vote": "M3 0h5v1h-5zM3 1h1v4h-1zM7 1h1v4h-1zM5 2h1v1h-1zM0 4h3v6h-3zM4 4h3v1h-3zM8 4h3v6h-3zM3 6h5v4h-5z",
+  "pin": "M3 0h5v1h-5zM4 1h3v5h-3zM3 4h1v2h-1zM7 4h1v2h-1zM2 5h1v1h-1zM8 5h1v1h-1zM5 6h1v3h-1z",
+  "seek": "M2 0h5v1h-5zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v4h-1zM8 2h1v4h-1zM1 6h1v1h-1zM7 6h1v3h-1zM2 7h5v1h-5zM8 7h1v3h-1zM9 8h1v3h-1zM10 9h1v2h-1z",
+  "castle": "M0 0h1v10h-1zM2 0h1v10h-1zM8 0h1v10h-1zM10 0h1v10h-1zM1 1h1v9h-1zM9 1h1v9h-1zM4 3h3v3h-3zM3 4h1v6h-1zM7 4h1v6h-1zM4 6h1v1h-1zM6 6h1v1h-1z",
+  "people": "M4 0h3v4h-3zM3 1h1v2h-1zM7 1h1v2h-1zM2 5h7v5h-7zM1 6h1v4h-1zM9 6h1v4h-1z",
+  "check": "M9 1h1v3h-1zM8 2h1v3h-1zM10 2h1v1h-1zM7 3h1v3h-1zM1 4h1v3h-1zM6 4h1v3h-1zM0 5h1v1h-1zM2 5h1v3h-1zM5 5h1v3h-1zM3 6h2v3h-2z"
+} %}
+{% macro px(name, more="") %}<svg class="px{{ ' ' ~ more if more }}" viewBox="0 0 11 11" width="22" height="22" aria-hidden="true"><path d="{{ grids[name] }}"/></svg>{% endmacro %}
+{% macro reaction(key, large=false) %}<svg class="react" viewBox="0 0 11 11" width="{{ 33 if large else 22 }}" height="{{ 33 if large else 22 }}" shape-rendering="crispEdges" aria-hidden="true"><use href="{{ asset('playhub-look', 'signs.svg') }}#sign-{{ key }}"/></svg>{% endmacro %}
+{% macro called(key) %}{{ {"like": _("I like it"), "thanks": _("Thank you"), "laugh": _("It made me laugh"), "bravo": _("Bravo"), "wonder": _("It surprises me")}[key] }}{% endmacro %}
+{#- the small flower of a first message -#}
+{% macro bloom() %}<svg class="bloom" viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#12704a" d="M3 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM2 2h3v1h-3zM0 3h3v1h-3zM4 3h3v1h-3zM2 4h3v1h-3zM1 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1z"/><path fill="#d9a514" d="M3 3h1v1h-1z"/></svg>{% endmacro %}

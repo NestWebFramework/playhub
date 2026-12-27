@@ -1,0 +1,178 @@
+/* place.css — a member's home, a person's page and small card, a newcomer's first words. Loaded by these alone, and all under .nook
+   and .welcome, for a room has names of its own; the tokens and the
+   colours of the games are the look's (playhub.css). From 320 px up. */
+.nook { --fire: #8e2540; }
+.nook ul, .nook ol, .welcome p { margin: 0; padding: 0; list-style: none; }
+.nook p { margin: 0; }
+.nook .member-icon { flex: none; display: block; width: 39px; height: 39px; border-radius: 9px; }
+.nook .member-icon.letter { display: grid; place-items: center; background: #5d707b; color: #fff; font-size: 16px; }
+.nook .sheet { min-width: 0; overflow: hidden; border-radius: 14px; background: var(--surface); }
+.nook .sheet > .in { padding: 14px 16px 16px; }
+.nook .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; }
+.nook .head a, .nook .foot a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 500; text-underline-offset: 4px; }
+.nook .over { display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--fire); font-weight: 500; font-size: .95rem; }
+.nook .over .px { width: 16.5px; height: 16.5px; }
+
+/* people first */
+.nook .hello { display: grid; gap: 8px; margin-bottom: 12px; }
+.nook .hello h1 { font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.6rem); }
+.nook .hello p { margin-top: 4px; color: var(--muted); }
+.nook .folk { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 4px; }
+.nook .folk.few { grid-template-columns: repeat(3, minmax(0, 110px)); }
+.nook .folk a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; min-width: 0; min-height: 84px; padding: 2px 0; border-radius: 10px; color: inherit; text-align: center; text-decoration: none; line-height: 1.2; }
+.nook .folk a:hover { background: var(--surface); }
+.nook .folk .member-icon { width: 52px; height: 52px; margin-bottom: 6px; border-radius: 12px; }
+.nook .folk a > :is(b:not(.letter), small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; font: 700 1rem/1.2 var(--narrow); }
+.nook .folk a > small { color: var(--muted); font-weight: 400; font-size: .95rem; }
+
+.nook .lay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+/* the talk by the fire */
+.nook .fire .painted { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 88px; padding: 10px 16px; overflow: hidden; background: linear-gradient(100deg, #23150c 30%, #7a3a16); color: #fff; text-decoration: none; }
+.nook .painted img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.nook .painted::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(22 12 7 / .9), rgb(22 12 7 / .74) 45%, rgb(22 12 7 / .3)); }
+.nook .painted strong { display: block; font: 700 1.75rem/1.15 var(--narrow); }
+.nook .painted small { color: #fbe9d4; font-size: .95rem; }
+.nook .painted :is(strong, small) { overflow-wrap: anywhere; }
+.nook .painted > span:first-of-type { min-width: 0; }
+.nook .alive::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #35c07d; box-shadow: 0 0 0 3px rgb(53 192 125 / .25); }
+.nook .faces { flex: none; display: flex; }
+.nook .faces .member-icon { width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 0 0 2px #2a1a10; }
+.nook .faces .member-icon + .member-icon { margin-left: -6px; }
+/* (its lines, as in the room itself: bubbles on paper, the look "by-fire" of playhub.css) */
+.nook .talked > li { display: flex; gap: 9px; margin-top: 6px; }
+.nook .talked > li:first-child { margin-top: 0; }
+.nook .talked li > div { flex: 1; min-width: 0; }
+.nook .line { display: block; width: fit-content; max-width: min(100%, 560px); min-height: 44px; margin-top: 3px; padding: 4px 12px 6px; border-radius: 5px var(--round) var(--round) 5px; background: var(--sheet); box-shadow: var(--lift); color: inherit; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.nook .line:first-of-type { margin-top: 0; border-top-left-radius: var(--round); }
+.nook .line:last-of-type { border-bottom-left-radius: var(--round); }
+.nook .line:not(:has(.who, .quoted)) { padding-block: 10px; }
+.nook .line:hover .t { text-decoration: underline; text-underline-offset: 3px; }
+.nook .t { display: block; white-space: pre-line; }
+.nook .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; font-size: .93rem; line-height: 1.3; }
+.nook .who b, .nook .quoted b { color: var(--p); }
+.nook .who time { color: var(--soft); font-size: .85rem; }
+.nook .first { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px 0 5px; border-radius: 6px; background: #dff0e4; color: #0d5a3a; font-size: .85rem; font-weight: 500; }
+.nook .quoted { display: block; margin: 2px 0 3px; padding: 3px 9px 3px 12px; border-radius: 6px; background: var(--p-tint); box-shadow: inset 4px 0 var(--p); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nook .quoted:not([data-ink]) { --p: var(--soft); --p-tint: var(--hush); }
+.nook .signs { position: relative; display: flex; flex-wrap: wrap; gap: 5px; margin: -5px 0 0 10px; font-size: .9rem; font-weight: 500; }
+.nook .signs > span { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 47px; height: 28px; padding: 0 8px 0 5px; border-radius: var(--chip); background: var(--sheet); box-shadow: 0 0 0 2px var(--ground), 0 1px 3px 1px rgb(40 30 20 / .22); }
+.nook .line:has(+ .signs) { padding-bottom: 11px; }
+.nook .talked .mine > .member-icon { display: none; }
+.nook .talked .mine > div { display: flex; flex-direction: column; align-items: flex-end; padding-left: 48px; }
+.nook .mine .line { border-radius: var(--round) 5px 5px var(--round); background: var(--own); }
+.nook .mine .line:first-of-type { border-top-right-radius: var(--round); }
+.nook .mine .line:last-of-type { border-bottom-right-radius: var(--round); }
+.nook .mine .signs { margin: -5px 10px 0 0; }
+.nook .enter { width: 100%; margin-top: 10px; }
+.nook .fire > .in { padding: 10px 14px 14px; }
+.nook .wait { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--sheet); box-shadow: var(--lift); }
+.nook .wait p { flex: 1 1 180px; }
+
+/* the question of the week */
+.nook .week h2 { margin: 3px 0 10px; font-size: 1.35rem; }
+.nook .week li + li { margin-top: 6px; }
+.nook .week label { position: relative; isolation: isolate; display: flex; align-items: center; gap: 11px; min-height: var(--tap); padding: 6px 13px; border-radius: 9px; background: var(--bg); overflow: hidden; font-weight: 400; }
+.nook .week label.mine { font-weight: 500; }
+.nook .week input { flex: none; width: 1.3rem; height: 1.3rem; margin: 0; accent-color: var(--fire); }
+.nook .week label > span { min-width: 0; }
+.nook .week i { margin-left: auto; font-style: normal; font-weight: 700; }
+.nook .week progress { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; border: 0; background: none; appearance: none; }
+.nook .week progress::-webkit-progress-bar { background: none; }
+.nook .week progress::-webkit-progress-value { background: #f4dbe1; }
+.nook .week progress::-moz-progress-bar { background: #f4dbe1; }
+.nook .week button { margin-top: 10px; }
+.nook .week .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 4px; }
+
+/* topics, news: a face, a title, a line */
+.nook .topics li + li { border-top: 1px solid var(--border); }
+.nook .topic { display: grid; grid-template-columns: 39px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 58px; padding: 9px 0; color: inherit; text-decoration: none; line-height: 1.3; }
+.nook .topic.bare { grid-template-columns: minmax(0, 1fr) auto; padding-left: 12px; box-shadow: inset 4px 0 var(--c); }
+.nook .topic b:not(.letter) { display: block; font-weight: 500; }
+.nook .topic:hover b:not(.letter) { text-decoration: underline; text-underline-offset: 3px; }
+.nook .topic small, .nook .topic .answers { color: var(--muted); font-size: .92rem; }
+.nook .answers { position: relative; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+.nook .answers .px { width: 16.5px; height: 16.5px; }
+
+/* the games, small */
+.nook .gamesrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+.nook .gt { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--c); color: #fff; text-decoration: none; }
+.nook .gt :is(img, .pic) { display: none; width: 100%; height: 104px; aspect-ratio: auto; object-fit: cover; }
+.nook .gt .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 14px 12px; }
+.nook .gt h3 { font-size: 1.4rem; }
+.nook .gt h3 a { color: inherit; text-decoration: none; }
+.nook .gt h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole leaf leads there */
+.nook .gt p { grid-column: 1; }
+.nook .gt .button { position: relative; grid-area: 1 / 2 / span 2; background: #fff; border-color: #fff; color: var(--c); }
+.nook .gt:hover h3 a { text-decoration: underline; text-underline-offset: 4px; }
+.nook .gt .button:focus-visible { outline-color: var(--c); outline-offset: -6px; } /* (inside: the button is white) */
+.nook .gt h3 a:focus-visible { outline: 0; }
+.nook .gt h3 a:focus-visible::after { border-radius: 14px; outline: 3px solid #fff; outline-offset: -6px; } /* round the whole leaf, not over the name */
+
+/* a person */
+.nook.person .col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.nook .shirt { display: block; width: 100%; height: 78px; background: var(--stitch) center / auto 16px repeat-x var(--fire); }
+.nook svg.shirt { background: none; }
+.nook .named { display: flex; align-items: flex-end; gap: 14px; }
+.nook .named > .member-icon { width: 104px; height: 104px; margin-top: -48px; border-radius: 20px; box-shadow: 0 0 0 4px var(--surface); font-size: 2.4rem; }
+.nook .named > :is(h1, h2) { min-width: 0; padding-top: 6px; }
+.nook.person .button:not(.secondary) { gap: 10px; background: var(--fire); border-color: var(--fire); }
+.nook .who-is p a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.nook .who-is .button { width: 100%; max-width: 420px; }
+.nook .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 14px; color: var(--muted); }
+.nook .tag { padding: 1px 9px; border-radius: 6px; background: var(--t); color: var(--c); font-size: .9rem; font-weight: 500; }
+.nook .tag.team { background: var(--c); color: #fff; }
+.nook .wrote li + li { border-top: 1px solid var(--border); }
+.nook .wrote a { display: block; min-height: 44px; padding: 9px 0; color: inherit; line-height: 1.35; text-decoration: none; }
+.nook .wrote a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.nook .wrote small { display: block; color: var(--muted); font-size: .92rem; }
+.nook .rest { padding-inline: 4px; }
+.nook .block { max-width: 34rem; }
+.nook .block summary { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.nook .block form { display: grid; justify-items: start; gap: 10px; padding: 4px 0 12px; }
+/* the small card: in a room's dialog, or wherever it is put */
+.nook.pcard { max-width: 26rem; overflow: hidden; border-radius: 16px; background: var(--surface); color: var(--text); }
+.nook.pcard .shirt { height: 52px; }
+.nook.pcard > .in { padding: 0 18px 10px; }
+.nook.pcard .named > .member-icon { width: 78px; height: 78px; margin-top: -30px; border-radius: 16px; font-size: 1.9rem; }
+.nook.pcard h2 { font-size: 1.65rem; }
+.nook.pcard h3 { color: var(--muted); font-size: 1.05rem; }
+.nook.pcard .do { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.nook.pcard .do > * { flex: 1 1 130px; }
+
+/* a newcomer's first words */
+.welcome { padding: 12px 16px; border-radius: 14px; background: #fffaf0; color: #2a1d13; }
+.welcome h2 { font-size: 1.35rem; }
+.welcome p { margin: 4px 0 0; }
+.welcome .says { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* on a phone six stand in one row, their names in it: a longer one goes on two lines, or is cut */
+@media (max-width: 479px) { .nook .folk:not(.few) a > :is(b:not(.letter), small) { width: max-content; max-width: calc(100% + 6px); font-size: .9rem; } }
+@media (max-width: 359px) { .nook .folk { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 700px) {
+  .nook .hello { margin-bottom: 20px; }
+  .nook .folk, .nook .folk.few { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 92px; }
+  .nook .enter { width: auto; margin-top: 14px; }
+  .nook .gamesrow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+  .nook .gt :is(img, .pic) { display: block; }
+}
+@media (min-width: 700px) and (max-width: 899px) { .nook .gt .in { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; } .nook .gt .button { grid-area: auto; } } /* (three leaves are narrow: the button under the name) */
+@media (min-width: 1000px) {
+  .nook .hello { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .nook .lay { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+  .nook.person .col { gap: 20px; }
+  /* the home: two columns, each its own length. The third row takes what the talk has over the evening and the question, so
+     that the news stand right under these; where the talk is the shorter, its paper goes on to the forum */
+  .nook:not(.person) > .lay { grid-template-rows: auto auto 1fr auto; row-gap: 0; }
+  .nook:not(.person) > .lay > * { margin-bottom: 20px; }
+  .nook .lay > .fire { display: flex; flex-direction: column; grid-area: 1 / 1 / span 3; align-self: stretch; }
+  .nook .lay > .next { grid-area: 1 / 2; }
+  .nook .lay > .week { grid-area: 2 / 2; }
+  .nook .lay > .told-short { grid-area: 3 / 2 / span 2; }
+  .nook .lay > .board { grid-area: 4 / 1; }
+  .nook .cold > .board { grid-area: 1 / 1 / span 4; }
+  .nook .fire .painted { min-height: 128px; padding: 18px 22px; }
+  .nook .painted strong { font-size: 2.1rem; }
+  .nook .fire > .in { flex: 1; padding: 16px 22px 20px; }
+  .nook .board > .in { padding-inline: 22px; }
+}

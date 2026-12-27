@@ -10,6 +10,7 @@
   {% for s in stops %}<p class="notice">{% if s.game %}{{ _("A moderator of {game} has kept you from writing there until {when}.", game=s.game, when=s.until) }}{% else %}{{ _("A moderator has kept you from writing until {when}.", when=s.until) }}{% endif %}</p>{% endfor %}
   {% if stops %}<p class="more"><a href="/scrie-ne/">{{ _("Do you think we were wrong? Write to us") }}</a></p>{% endif %}
   <p class="acts"><a class="button secondary" href="{{ vouch.name }}?next=/eu">{{ _("Change the name") }}</a>
+    <a class="button secondary" href="/membri/{{ user.id }}/">{{ _("How the others see me") }}</a>
     <a class="button secondary" href="/discutii/blocked">{{ _("Members you blocked") }}</a></p>
   <form method="post" action="{{ auth.logout }}">{{ csrf_field }}<button class="secondary">{{ _("Sign out") }}</button></form>
   <h2>{{ _("Private messages") }}</h2>
@@ -36,6 +37,12 @@
   {% if playhub.linked() %}<ul class="ways">{% for i in playhub.linked() %}{% set s = sites.get(i.iss) %}<li><span class="is-{{ playhub.colour(s.title if s else i.iss) }}"><b>{{ s.title if s else i.iss }}</b><span>{{ _(s.note) if s }}</span></span></li>{% endfor %}</ul>{% else %}<p>{{ _("Link your account in a game, and you come in from there with this very account. The panel still asks for your password, fingerprint or face.") }}</p>{% endif %}
   <p class="more"><a href="{{ vouch.linked }}">{{ _("Link or unlink a game") }}</a></p>
   {% endif %}
+
+  {% if playhub.may_hide %}<h2 id="vazut">{{ _("When you are here") }}</h2>
+  <form method="post" action="/eu/vazut">{{ csrf_field }}
+    <label class="check"><input type="checkbox" name="arata" value="da"{% if playhub.shown_here() %} checked{% endif %}> {{ _("Show when I am here") }}</label>
+    <p class="muted">{{ _("The other members see who has the discussions open now. Without the tick, you no longer appear among them.") }}</p>
+    <p class="acts"><button class="secondary">{{ _("Save") }}</button></p></form>{% endif %}
 
   {% with label = _("Put PlayHub on the phone") %}{% include "pwa/offer.html" ignore missing %}{% endwith %}
 

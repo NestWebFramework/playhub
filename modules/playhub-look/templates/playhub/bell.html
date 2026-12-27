@@ -1,0 +1,7 @@
+{#- The bell: how many answers, names and evenings wait for the one signed in, asked of whoever tells of such things (bell.count).
+    Nobody does, or nobody is signed in: no bell. playhub.js keeps its number, with the one of the private messages. -#}
+{% set nest = request.app.state.nest %}
+{% if user is defined and user and not in_admin and nest.answered("bell.count") %}{% from "playhub/signs.html" import px with context %}
+{%- set n = playhub.bell() if playhub is defined and playhub.bell is defined else nest.gather("bell.count", {"user": user, "memo": {}}) | sum %}
+<a class="bell" href="/clopotel/" title="{{ _('What is new for you') }}"{% if request.url.path.startswith("/clopotel") %} aria-current="page"{% endif %}>{{ px("bell") }}<span class="visually-hidden">{{ _("What is new for you") }}</span><span class="count" data-bell{% if not n %} hidden{% endif %}><b>{{ n if n < 100 else "99+" }}</b><span class="visually-hidden"> {{ _("new for you") }}</span></span></a>
+{%- endif %}

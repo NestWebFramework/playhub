@@ -1,0 +1,11 @@
+{#- People and what they wrote, on a member's home and on a person's page. Import it "with context". -#}
+{% from "auth/icon.html" import icon %}
+{% import "playhub/rows.html" as x with context %}
+{% from "playhub/signs.html" import px with context %}
+{#- somebody's icon; the letter of a name that has none -#}
+{% macro face(p) %}{% if p and p.icon %}{{ icon(p.icon) }}{% else %}<b class="member-icon letter" aria-hidden="true">{{ playhub.letter(p.name if p else "?") }}</b>{% endif %}{% endmacro %}
+{#- whose colour a line, a quote or a band has (playhub.css, data-ink) -#}
+{% macro ink(p) %}{% if p and p.icon %} data-ink="{{ p.icon.colour }}"{% endif %}{% endmacro %}
+{#- a topic of the forum: whose face, its title, a line under it (the call's), how many answers -#}
+{% macro topic(t, p=none) %}<li><a class="topic is-{{ t.colour }}{% if not p %} bare{% endif %}" href="{{ t.href }}">{% if p %}{{ face(p) }}{% endif %}<span><b dir="auto">{{ t.title }}</b><small dir="auto">{{ caller() }}</small></span>
+  {% if t.answers %}<span class="answers">{{ px("talk") }}<span aria-hidden="true">{{ t.answers }}</span><span class="visually-hidden">{{ ngettext("{n} answer", "{n} answers", t.answers) }}</span></span>{% endif %}</a></li>{% endmacro %}

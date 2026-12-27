@@ -20,10 +20,13 @@ from nest_content import service as content
 from nest_forum import finding, moderation
 from nest_forum import service as forum
 from nest_forum.models import Topic
+from nest_translations import service
 from sqlalchemy import select
 
 KINDS = {"pagina": "/{}/", "noutate": "/noutati/{}/"}
 OLD_BOARDS = {"propuneri": "propuneri", "ghiduri-si-povesti": "ghiduri", "caut-jucatori": "caut-jucatori"}
+WAITS = "asteapta:"  # noted of a page changed in the panel that a version brought new words for
+ENGLISH = {"confidentialitate": "71e563af2134d279"}  # the print of the English put in place before those were noted (0.1.3)
 OLD_NEWS = "/noutati/voievodate-0-232-11/"  # the game tells its releases itself
 
 
@@ -133,23 +136,66 @@ def _entries(host: Any, root: Path, kind: str) -> None:
 
 
 def _follow(host: Any, root: Path, done: list[str], noted: Any) -> None:
-    """A page nobody has changed in the admin panel is as its file has it now. What was last put in place is noted by its
-    print: a page that no longer has it was changed by somebody, even one whose account is gone since."""
+    """A page nobody has changed in the admin panel is as its file has it now, its English too. What was last put in place is
+    noted by its print: a page that no longer has it was changed by somebody, even one whose account is gone since. Such a
+    page keeps its words; that it lacks new ones is noted, for the panel to say (``waiting``)."""
     db, registry = host.bound("nest.db"), host.host_of("content").state["types"]
+
+    def known(mark: str) -> str | None:
+        return next((d.removeprefix(mark) for d in reversed(done) if d.startswith(mark)), None)
+
+    def waits(stem: str, new: str) -> None:
+        if not any(d.startswith(f"{WAITS}{stem}:{new}:") for d in done):
+            noted(f"{WAITS}{stem}:{new}:{datetime.now(UTC).replace(tzinfo=None).isoformat(timespec='seconds')}")
+
     for path in sorted((root / "site" / "ro" / "pagina").glob("*.html")):
         e = content.entry_by_path(db, KINDS["pagina"].format(path.stem), include_unpublished=True)
-        if e is None or e.status != "published" or e.author_id or any(r.author_id for r in content.revisions(db, e.id)):
+        if e is None or e.status != "published":
             continue
-        mark = f"pagina:{path.stem}:"
-        known = next((d.removeprefix(mark) for d in reversed(done) if d.startswith(mark)), None)
-        if known is not None and known != _print(e.body):
+        data, mark = _data(path, "pagina"), f"pagina:{path.stem}:"
+        new, last = content.sanitize(data.body), known(mark)
+        if e.body != new and (e.author_id or any(r.author_id for r in content.revisions(db, e.id)) or last not in (None, _print(e.body))):
+            if last != _print(new):
+                waits(path.stem, _print(new))
             continue
-        data = _data(path, "pagina")
-        if (new := content.sanitize(data.body)) != e.body:
+        if new != e.body:
             content.save_entry(db, host.bound("nest.search"), registry, data, existing_id=e.id)
-            _english(host, root, "pagina", path.name, e.id)
-        if known != _print(new):
+        if last != _print(new):
             noted(mark + _print(new))
+        there = root / "site" / "en" / "pagina" / path.name
+        if not there.is_file():
+            continue
+        mark, new = f"pagina-en:{path.stem}:", content.sanitize(read(there)[1])
+        now, last = _in_english(host, e.id), known(mark) or ENGLISH.get(path.stem)
+        if now not in ("", new) and last != _print(now):
+            if last != _print(new):
+                waits(path.stem, _print(new))
+            continue
+        if now != new:
+            _english(host, root, "pagina", path.name, e.id)
+        if known(mark) != _print(new):
+            noted(mark + _print(new))
+
+
+def _in_english(host: Any, number: int) -> str:
+    """A page's English as it is now; "" when it has none."""
+    translations = host.host_of("translations")
+    row = service.texts(host.bound("nest.db"), translations.state["kinds"]["content.entry"], number).get("en")
+    return content.sanitize(row.body or "") if row is not None else ""
+
+
+def waiting(host: Any) -> list[tuple[str, str]]:
+    """The pages changed in the panel that a version brought new words for, until each is saved again there: its title, and the
+    file that has them."""
+    note, out = Path(host.workspace) / "playhub-site.json", {}
+    for d in json.loads(note.read_text(encoding="utf-8")) if note.is_file() else []:
+        if d.startswith(WAITS):
+            stem, _new, at = d.removeprefix(WAITS).split(":", 2)
+            e = content.entry_by_path(host.bound("nest.db"), KINDS["pagina"].format(stem))
+            out.pop(stem, None)
+            if e is not None and e.updated_at < datetime.fromisoformat(at):
+                out[stem] = (e.title, f"site/ro/pagina/{stem}.html")
+    return list(out.values())
 
 
 def _print(body: str) -> str:

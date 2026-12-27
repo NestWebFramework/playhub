@@ -357,12 +357,12 @@ def test_a_closed_room_is_read_not_written_in_then_opened_again_or_gone(fresh):
     slug = new_room(owner, "voievodate", "Sărbători", title_en="Holidays")
     player.post(f"/discutii/{slug}", body="La mulți ani!")
     assert "Rămâne în listă încă 90 de zile" in (ask := owner.get(f"{ROOMS}/{slug}").text) and "se șterge, ca în orice cameră, la 90 de zile după ce a fost scris" in ask
-    assert "La mulți ani!" in player.get("/").text and "La mulți ani!" in player.get("/jocuri/voievodate/").text
+    face = f'href="/discutii/{slug}?around='  # on the others' home, who wrote leads to where they did
+    assert face in owner.get("/").text and "La mulți ani!" in player.get("/jocuri/voievodate/").text
     assert owner.post(f"{ROOMS}/{slug}/inchide").status_code == 303
     page = player.get(f"/discutii/{slug}").text
     assert "La mulți ani!" in page and "Camera e închisă." in page and "<textarea" not in page
-    for road in ("/", "/jocuri/voievodate/"):  # nobody talks there now
-        assert "La mulți ani!" not in player.get(road).text, road
+    assert face not in owner.get("/").text and "La mulți ani!" not in player.get("/jocuri/voievodate/").text  # nobody talks there now
     assert "La mulți ani!" in player.get("/discutii/").text
     assert player.post(f"/discutii/{slug}", body="încă un rând").status_code == 403 and "încă un rând" not in player.get(f"/discutii/{slug}").text
     assert player.c.post(f"/discutii/{slug}", data={"csrf_token": player.c.cookies["nest_csrf"], "body": "x"}, headers={"accept": "application/json"}).status_code == 403
@@ -390,7 +390,7 @@ def test_a_closed_room_is_read_not_written_in_then_opened_again_or_gone(fresh):
         for road in (f"/discutii/{slug}", f"/discutii/{slug}/lines"):
             b.get(road, 404)
         assert b.c.get(f"/_nest/events?topic=hub.live.{slug}").status_code == 403
-        assert slug not in b.get("/discutii/").text and "La mulți ani!" not in b.get("/").text
+        assert slug not in b.get("/discutii/").text and slug not in b.get("/").text
     assert slug not in owner.get(ROOMS).text and owner.post(f"{ROOMS}/{slug}/deschide").status_code == 404
     assert f"/sesizari/room/{bad}" not in owner.get(f"{PANEL}/").text
     assert new_room(owner, "voievodate", "Sărbători") == f"{slug}-2"  # an address is given once
@@ -445,9 +445,13 @@ def test_the_games_name_comes_before_its_rooms_only_away_from_it(fresh):
     slug = new_room(owner, "voievodate", "Moldova", title_en="Moldavia")
     player.post("/discutii/voievodate", body="unu"), player.post(f"/discutii/{slug}", body="doi"), player.post("/discutii/taverna", body="trei")
     titles = lambda page: re.findall(r'<a class="leaf[^>]*href="/(?:en/)?discutii/[^>]*><span><b dir="auto">([^<]+)</b>', page)  # noqa: E731
-    assert titles(player.get("/").text) == ["Taverna", "Voievodate · Moldova", "Voievodate · Discuții generale"]
-    assert titles(player.get("/en/").text) == ["The tavern", "Voievodate · Moldavia", "Voievodate · General talk"]
     assert titles(player.get("/jocuri/voievodate/").text) == ["Moldova", "Discuții generale"]
+    assert titles(player.get("/en/jocuri/voievodate/").text) == ["Moldavia", "General talk"]
+    # on a member's home, who wrote stands with the room's name, or the game's
+    where = lambda page: re.findall(r'<b dir="auto">Vulturul</b><small>([^<]+)</small>', page)  # noqa: E731
+    assert where(owner.get("/").text) == ["Taverna"] and where(owner.get("/en/").text) == ["The tavern"]
+    player.post(f"/discutii/{slug}", body="patru")
+    assert where(owner.get("/").text) == where(owner.get("/en/").text) == ["Voievodate"]
 
 
 # --- the history --------------------------------------------------------------------------------------------------

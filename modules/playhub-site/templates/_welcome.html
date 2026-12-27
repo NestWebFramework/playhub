@@ -1,0 +1,6 @@
+{#- Above the first room's writing box, for one who came in these days and has written nothing yet: a few beginnings. Each is a link that
+    puts its words in the box; they go when one presses Send. In the room's template: {% include "playhub-site/_welcome.html" ignore missing %} -#}
+{% set w = playhub.welcome(room) if room is defined and room else none %}{% if w %}
+<section class="welcome"><h2>{{ _("Welcome, {name}", name=w.name) }}</h2>
+  <p>{{ _("Say {hello}. Choose a beginning and change it as you like; it goes only when you press Send.", hello=w.hello[0]|lower ~ w.hello[1:]) }}</p>
+  <p class="says">{% for s in w.words %}<a class="button secondary" href="{{ s.href }}" dir="auto">{{ s.text }}</a> {% endfor %}</p></section>{% endif %}

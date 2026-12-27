@@ -1,0 +1,12 @@
+{#- The forum's page of a post's earlier versions, for its moderators; here only of a post somebody reported, as the privacy
+    page says ("only if the message was reported"). Else: why there is nothing. -#}
+{% extends "layout.html" %}
+{% block title %}{{ _("Earlier versions") }} · {{ topic.title }}{% endblock %}
+{% block content %}
+<p class="muted forum-trail"><a href="{{ base }}/p/{{ p.id }}">← {{ topic.title }}</a></p>
+<h1>{{ _("Earlier versions") }}</h1>
+{% if playhub.reported(p.id) %}<ol class="posts">
+  {% for e in edits %}<li class="post"><p class="post-meta muted"><time datetime="{{ e.edited_at.isoformat() }}">{{ e.edited_at|local("%d.%m.%Y %H:%M") }}</time></p><div class="post-body">{{ e.body | forum_text }}</div></li>{% endfor %}
+  <li class="post"><p class="post-meta"><strong>{{ _("Now") }}</strong></p><div class="post-body">{{ p.body | forum_text }}</div></li>
+</ol>{% else %}<p>{{ _("The earlier versions are seen only if the post was reported.") }}</p>{% endif %}
+{% endblock %}

@@ -266,6 +266,9 @@ GET+POST /mesaje/with/{other_id:int}/report/{message_id:int} | GET /mesaje/{conv
 GET /jocuri/{shelf}/propuneri/ | GET /jocuri/{shelf}/propuneri/board | GET+POST /jocuri/{shelf}/propuneri/new | GET /jocuri/{shelf}/propuneri/alike
 POST /jocuri/{shelf}/propuneri/{number:int}/support | POST /jocuri/{shelf}/propuneri/{number:int}/review
 GET /jocuri/{game}/probleme/ | POST /jocuri/{game}/probleme/{number:int}/si-eu | POST /jocuri/{game}/probleme/{number:int}/din-nou
+POST /eu/vazut | GET /membri/{number:int}/ | POST /membri/{number:int}/blocheaza
+GET /discutii/{slug}/m/{message_id:int}/signs | GET /forum/p/{post_id:int}/shown | GET /forum/p/{post_id:int}/signs | POST /forum/p/{post_id:int}/sign
+POST /mesaje/with/{other_id:int}/delete/{message_id:int} | POST /mesaje/{conversation_id:int}/delete/{message_id:int}
 """
 
 # By a token of the server's, or another site's signed question, whoever is signed in.

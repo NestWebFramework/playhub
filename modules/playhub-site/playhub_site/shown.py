@@ -24,7 +24,8 @@ from sqlalchemy import select
 from nest import translator
 from nest.host import module_state
 
-from . import marks
+from . import marks, promised, seen
+from .folk import Folk
 from .games import Worlds, words
 from .levels import Levels, holds
 
@@ -50,7 +51,7 @@ class Shown:
     def _user(self) -> Any:
         return current_user(self._request)
 
-    def _base(self, module: str) -> str:
+    def base(self, module: str) -> str:
         return self._site.module_url(module).rstrip("/")
 
     def unread(self) -> int:
@@ -87,13 +88,13 @@ class Shown:
 
     # --- the places --------------------------------------------------------------------------
 
-    def _may(self, place: str) -> Any:
+    def may(self, place: str) -> Any:
         """What the reader may do there, asked once a request."""
         return place_access(self._site, self._user, place, place_memo(self._request))
 
     def readers(self, place: str) -> Any:
         """Who reads it, for auth/place.html."""
-        return place_shown(self._request, self._may(place))
+        return place_shown(self._request, self.may(place))
 
     def _open_boards(self) -> dict[str, Board]:
         """The forum's own boards the reader may read, by slug (those of games.yml and any the team made)."""
@@ -105,7 +106,7 @@ class Shown:
                     .where(Board.scope.is_(None), Board.parent_id.is_(None), Board.archived.is_(False))
                     .order_by(Board.position, Board.title)
                 ).all()
-            memo[key] = {b.slug: b for b in rows if self._may(f"forum:{b.slug}").read}
+            memo[key] = {b.slug: b for b in rows if self.may(f"forum:{b.slug}").read}
         return memo[key]
 
     def _of(self, b: Board) -> str:
@@ -117,7 +118,7 @@ class Shown:
         out = []
         for g in [None, *self.games]:
             rows = [b for b in self._open_boards().values() if self._of(b) == (g["slug"] if g else "")]
-            if rows := [b for b in rows if not b.locked and not b.owner and self._may(f"forum:{b.slug}").write]:
+            if rows := [b for b in rows if not b.locked and not b.owner and self.may(f"forum:{b.slug}").write]:
                 out.append((g, rows))
         return out
 
@@ -150,22 +151,22 @@ class Shown:
                 continue
             kind, _, name = at.partition(":")
             if p.get("page"):
-                found, now = self._may(at).read, f"/jocuri/{slug}/{p['page']}/" in f"{here}/"
+                found, now = self.may(at).read, f"/jocuri/{slug}/{p['page']}/" in f"{here}/"
                 found = found or (p["page"] == "propuneri" and readable(self._request, slug))  # a document anyone may read
             elif p.get("covers") == "rooms":
-                there = [r.slug for r in self._rooms(slug) if self._may(f"hub:{r.slug}").read]
+                there = [r.slug for r in self.rooms(slug) if self.may(f"hub:{r.slug}").read]
                 found, name = bool(there), there[0] if there else name
                 now = isinstance(room, dict) and self._levels.row(f"hub:{room.get('slug')}").get("menu", p["menu"]) == p["menu"]
             elif kind == "hub":
-                found, now = self._may(at).read, isinstance(room, dict) and room.get("slug") == name
+                found, now = self.may(at).read, isinstance(room, dict) and room.get("slug") == name
             else:
                 found, now = name in self._open_boards(), board is not None and (list(trail or ()) or [board])[0].slug == name
             if found:
-                href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self._base('hub')}/{name}" if kind == "hub" else f"{self._base('forum')}/{name}/"
+                href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self.base('hub')}/{name}" if kind == "hub" else f"{self.base('forum')}/{name}/"
                 menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
 
-    def _rooms(self, slug: str) -> list[Any]:
+    def rooms(self, slug: str) -> list[Any]:
         """The open rooms of a game ("": the common ones), in their order, whoever reads them."""
         return [r for s in keeping.spaces(self._site) if self._levels.zone_of(s.key) == slug for r in s.rooms if r.closed_at is None]
 
@@ -175,7 +176,7 @@ class Shown:
         if slug == "playhub":
             own = [(at, p["page"], p["menu"]) for at, p in self._levels.places.items() if not p["game"] and p.get("page")]
             return [{"label": words(menu, self._locale), "href": f"/jocuri/{slug}/{page}/", "here": False} for at, page, menu in own
-                    if self._may(at).read or (page == "propuneri" and readable(self._request, slug))]  # fmt: skip
+                    if self.may(at).read or (page == "propuneri" and readable(self._request, slug))]  # fmt: skip
         paged = {f"/jocuri/{slug}/{p['page']}/" for p in self._levels.places.values() if p["game"] == slug and p.get("page")}
         zone = self.zone(slug)
         return [m for m in zone["menu"] if m["href"] in paged] if zone else []
@@ -193,6 +194,10 @@ class Shown:
     def answers(self, entry: Any) -> str:
         """Who answers for the site, for the end of the privacy page; "" on any other."""
         return responsible(self._host) if getattr(entry, "path", "").endswith("/confidentialitate/") else ""
+
+    def reported(self, post_id: int) -> bool:
+        """Whether the team may read what a post of the forum was before it was corrected (forum/history.html of the look)."""
+        return promised.reported(self._db, post_id)
 
     # --- the news ----------------------------------------------------------------------------
 
@@ -259,9 +264,9 @@ class Shown:
             for m in self._host.lookup("hub.latest", self._request) or []
             if not m["closed"] and (slug is None or self._levels.zone(f"hub:{m['slug']}") == slug)
         ]
-        base, shut = self._base("forum"), closed(self._site, self._db, self._user, place_memo(self._request))
+        base, shut = self.base("forum"), closed(self._site, self._db, self._user, place_memo(self._request))
         for t, b in forum.latest_topics(self._db, n, group=slug, without=shut):
-            game = self._game_of(b)
+            game = self.game_of(b)
             out.append(
                 {
                     "title": t.title,
@@ -273,7 +278,7 @@ class Shown:
             )
         return sorted(out, key=lambda x: x["at"], reverse=True)[:n]
 
-    def _game_of(self, b: Board) -> str:
+    def game_of(self, b: Board) -> str:
         trail = forum.trail(self._db, b) if b.parent_id is not None else []
         return self._of(trail[0] if trail else b)
 
@@ -285,7 +290,7 @@ class Shown:
         found = community.open_polls(self._db, list(boards), 1, user.id if user else None)
         if not found:
             return None
-        may = self._may(f"forum:{boards[found[0]['board'].id].slug}")
+        may = self.may(f"forum:{boards[found[0]['board'].id].slug}")
         return {**found[0], "colour": slug or "playhub", "may_vote": user is not None and may.write and may.held is None}
 
     def share(self, board: Any, trail: Any, topic: Any) -> str:
@@ -293,15 +298,15 @@ class Shown:
         with its address in the writing box; "" when there is none, one may not write there, or some who read there could not
         open it."""
         place = f"forum:{(list(trail or ()) or [board])[0].slug}"
-        theirs = [r for r in self._rooms(self._levels.zone(place)) if r.audience == "space" and self._levels.members_write(f"hub:{r.slug}")]
+        theirs = [r for r in self.rooms(self._levels.zone(place)) if r.audience == "space" and self._levels.members_write(f"hub:{r.slug}")]
         if not theirs:
             return ""
         room = f"hub:{theirs[0].slug}"
-        may = self._may(room)
+        may = self.may(room)
         if self._user is None or not may.write or may.held is not None or not holds(self._levels.level(place), self._levels.level(room)):
             return ""
         site = module_state(self._request, "playhub-site")["address"]
-        return f"{self._base('hub')}/{room.partition(':')[2]}?say={site}{self._base('forum')}/t/{topic.id}/"
+        return f"{self.base('hub')}/{room.partition(':')[2]}?say={site}{self.base('forum')}/t/{topic.id}/"
 
     # --- people ------------------------------------------------------------------------------
 
@@ -317,6 +322,37 @@ class Shown:
     def names(self, ids: list[int]) -> dict[int, str]:
         found = known_as(self._site, self._db, [i for i in set(ids) if i])
         return {i: u.name or "?" for i, u in found.items()}  # never an email
+
+    def folk(self) -> Folk | None:
+        """The people here, as the one signed in finds them (folk.py); None: a visitor."""
+        user = self._user
+        return Folk(self, self._request, self._host, self._levels, self._db, user) if user else None
+
+    def welcome(self, room: Any) -> dict[str, Any] | None:
+        """The first words offered to a newcomer, in the first room alone (playhub-site/_welcome.html)."""
+        folk = self.folk()
+        return folk.welcome(room) if folk else None
+
+    def first_room(self) -> Any:
+        """The room one comes into first: the first common one the members write in."""
+        return next((r for r in self.rooms("") if r.audience == "space" and self._levels.members_write(f"hub:{r.slug}")), None)
+
+    @property
+    def start(self) -> str:
+        """Where a newcomer goes once they have a name."""
+        room = self.first_room()
+        return f"{self.base('hub')}/{room.slug if room else ''}"
+
+    @property
+    def may_hide(self) -> bool:
+        """Whether the rooms ask who does not want to be shown there (the hub that answers ``hub.here`` does): else the choice would
+        promise what is not so, and one's own page does not offer it."""
+        return self._site.answered("hub.here")
+
+    def shown_here(self) -> bool:
+        """Whether the others see that the reader is here."""
+        user = self._user
+        return user is not None and not seen.hidden(self._db, [user.id])
 
     def linked(self) -> list[Any]:
         user = self._user

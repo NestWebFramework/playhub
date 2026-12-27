@@ -8,9 +8,9 @@
 :root {
   color-scheme: light;
   --bg: #f3f7f9; --surface: #fff; --text: #14202b; --muted: #52626e; --border: #dbe3e8; --edge: #7f909b;
-  --accent: #14202b; --accent-text: #fff; --focus: #1f5fbf; --ok: #12804f; --danger: #a32121; --quiet: #e7edf1;
+  --accent: #14202b; --accent-text: #fff; --focus: #1f5fbf; --ok: #12804f; --danger: #a32121; --quiet: #e7edf1; --alert: #b3261e;
   --radius: 10px; --gap: clamp(14px, 2.4vw, 28px); --tap: 46px; --side: clamp(14px, 3vw, 40px);
-  --font: "Ubuntu derivative PlayHub", Ubuntu, "Segoe UI", system-ui, sans-serif;
+  --font: "Ubuntu derivative PlayHub", Ubuntu, "Segoe UI", system-ui, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   --narrow: "Ubuntu Condensed derivative PlayHub", "Ubuntu Condensed", "Arial Narrow", sans-serif;
   --bar: 60px; --band: 16px; --bottom: 0px;
   /* the band's patterns: a stitch, a track, blocks */
@@ -39,11 +39,23 @@ p, li, b, small { overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font: 700 min(1.65rem, 9vw)/1 var(--narrow); }
 .brand i { display: flex; gap: 3px; }
 .brand i b { width: 8px; height: 24px; background: var(--c); }
+.px { flex: none; fill: currentColor; shape-rendering: crispEdges; }
 .menu { flex: 1; min-width: 0; }
 .menu ul { gap: 2px; }
-.menu a { position: relative; display: flex; align-items: center; min-height: var(--tap); padding: 0 14px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.menu a { position: relative; display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 13px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.menu .px { order: -1; width: 16.5px; height: 16.5px; }
+.menu .badge { min-width: 22px; margin: 0; padding: 0 6px; font-weight: 700; line-height: 22px; text-align: center; }
 .menu a:hover { color: var(--text); }
 .menu a[aria-current] { background: var(--quiet); color: var(--text); }
+/* the bell: a red number, as large as "99+" asks; it rings once when the number grows (playhub.js) */
+.bell { position: relative; flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-left: auto; border-radius: var(--radius); color: var(--text); }
+.bell:hover, .bell[aria-current] { background: var(--quiet); }
+.count { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--c, var(--accent)); color: #fff; font-size: .8rem; font-weight: 700; line-height: 22px; text-align: center; }
+.count[hidden] { display: none; }
+.bell .count { position: absolute; top: 0; left: calc(50% + 1px); min-width: 20px; padding: 0 5px; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); font-size: 13px; line-height: 20px; }
+.bell + .me { margin-left: 0; }
+.rings .px { animation: ring 1.1s both; transform-origin: 50% 10%; }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 40% { transform: rotate(-13deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
 .me { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin-left: auto; color: inherit; text-decoration: none; min-width: 0; }
 .me span { max-width: min(12rem, 18vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me b { flex: none; font-size: 16px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius); background: #5d707b; color: #fff; }
@@ -227,14 +239,16 @@ label.check { gap: 10px; }
 }
 @media (min-width: 700px) and (max-width: 900px) { .game .in { padding: 10px 14px 14px; } }
 @media (max-width: 699px) {
-  :root { --bar: 54px; --band: 12px; --bottom: calc(58px + env(safe-area-inset-bottom)); }
+  :root { --bar: 54px; --band: 12px; --bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .top { gap: 8px; }
   body { padding-bottom: var(--bottom); }
   .menu { position: fixed; z-index: 5; inset: auto 0 0; background: var(--surface); box-shadow: 0 -1px var(--border); padding-bottom: env(safe-area-inset-bottom); }
   .menu ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(auto, 1fr); gap: 0; }
-  .menu .badge { position: absolute; top: 3px; right: 2px; margin: 0; padding: 0 5px; font-size: 12px; line-height: 17px; }
+  .menu .badge { position: absolute; top: 5px; left: calc(50% + 5px); min-width: 20px; padding: 0 5px; box-shadow: 0 0 0 2px var(--surface); font-size: 12px; line-height: 20px; }
   .in-panel .menu ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .menu a { justify-content: center; height: 58px; white-space: nowrap; padding: 0 2px; border-radius: 0; font-size: 15px; font-weight: 400; overflow: hidden; }
+  .menu a { flex-direction: column; justify-content: center; gap: 3px; height: 62px; white-space: nowrap; padding: 0 2px; border-radius: 0; font-size: 13.5px; line-height: 1.3; font-weight: 400; overflow: hidden; }
   .menu a[aria-current] { background: none; font-weight: 700; box-shadow: inset 0 4px var(--accent); }
+  .menu .px { width: 22px; height: 22px; }
   .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .game .pic { aspect-ratio: 16 / 7; }
   .is-principate.game .pic, .is-republici.game .pic { display: none; }
@@ -244,15 +258,118 @@ label.check { gap: 10px; }
   .leaf .end i + i::before { content: " · "; }
   .nest-credit { margin-left: 0; }
 }
+@media (min-width: 700px) and (max-width: 919px) { .top { gap: 10px; } .menu a { padding: 0 9px; } .menu .px { display: none; } } /* (five words, the bell and a name on one row) */
+@media (min-width: 700px) and (max-width: 799px) { .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } } /* (a number beside a word: the icon alone) */
 @media (max-height: 480px) {
   :root { --bar: 46px; --band: 8px; }
-  .menu a { padding: 0 8px; } .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .menu a { gap: 5px; padding: 0 8px; } .bell .count { top: 2px; } .me span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 @media (max-height: 480px) and (max-width: 699px) and (orientation: landscape) { /* a small phone held sideways: the height is for what one reads */
-  .menu { position: static; box-shadow: none; } .menu a { height: var(--tap); padding: 0 6px; }
+  .menu { position: static; box-shadow: none; } .menu a { flex-direction: row; height: var(--tap); padding: 0 6px; } .menu .px { display: none; } .menu .badge { position: static; }
   .menu a[aria-current] { box-shadow: inset 0 -3px var(--accent); }
   :root { --bottom: 0px; }
 }
 /* the on-screen keyboard is open (playhub.js): the menu gives its place to what is written */
 .typing { --bottom: 0px; }
 @media (max-width: 699px) { .typing .menu, .typing .zone { display: none; } }
+
+/* --- the places: how what people say looks. Three looks of the same names, each one class, on the body (layout.html) or on
+   any block (a few lines of Taverna on the home page: class="by-fire on-ground").
+     by-fire   bubbles on warm paper: Taverna, a conversation of two
+     by-day    the same bubbles on a light ground, in the game's colour (--c, of is-<game>): every other room
+     by-cloth  whole rows tinted in the writer's colour, with a stitched edge: the forum
+   They only give names; what stands on the ground takes them, as the modules' own (--text, --muted, --surface...).
+     --ground, --weave  what lies under all, and its thread (a picture, or none)
+     --sheet            another's bubble, a post, the writing box
+     --own --own-edge   one's own
+     --ink --soft       the words; the hour, the small things
+     --line --rim       a hairline; the edge of a field
+     --a --a-tint       the place's colour: the button, one's own reaction
+     --hush --lift      a place pressed or quoted; a bubble's shadow
+     --round --chip     the corners: of a bubble, of a reaction
+   Whoever wrote it: --p (their icon's colour), --p-tint (a quote of theirs), --p-row (their row in the cloth). The markup
+   says it with data-ink="#1f5fbf" on the line, the post or the quote; where it does not, the icon beside the words tells.
+     .q { background: var(--p-tint); box-shadow: inset 4px 0 var(--p); }   .row::before { background: var(--p); mask: var(--cross) 0 0 / 8px repeat-y; } */
+:root {
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h2v2H1zM5 1h2v2H5zM3 3h2v2H3zM1 5h2v2H1zM5 5h2v2H5z'/%3E%3C/svg%3E");
+  --braid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' shape-rendering='crispEdges'%3E%3Cpath d='M0 6h2v2H0zM4 6h2v2H4zM8 4h2v2H8zM8 8h2v2H8zM12 2h2v2h-2zM12 6h2v2h-2zM12 10h2v2h-2zM16 0h2v2h-2zM16 4h4v2h-4zM16 8h4v2h-4zM16 12h2v2h-2zM20 2h4v4h-4zM20 8h4v4h-4zM18 6h2v2h-2zM24 6h2v2h-2zM24 4h4v2h-4zM24 8h4v2h-4zM26 0h2v2h-2zM26 12h2v2h-2zM30 2h2v2h-2zM30 6h2v2h-2zM30 10h2v2h-2zM34 4h2v2h-2zM34 8h2v2h-2zM38 6h2v2h-2zM42 6h2v2h-2z'/%3E%3C/svg%3E");
+}
+.by-fire {
+  --ground: #f3e7d5; --sheet: #fffaf0; --own: #f8d9ab; --own-edge: #e3b777; --ink: #2a1d13; --soft: #6b5443; --line: #dcc6a8; --rim: #9a7d60;
+  --a: #8e2540; --a-tint: #f7dfd3; --hush: #ecdcc4; --lift: 0 1px 2px rgb(74 42 14 / .2); --round: 14px; --chip: 14px; --p: var(--ink); --p-tint: var(--hush); --p-row: var(--sheet);
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath fill='%235a3a1a' fill-opacity='.045' d='M0 0h3v1H0zM3 3h3v1H3zM1 1h1v3H1zM4 4h1v2H4zM4 0h1v1H4z'/%3E%3C/svg%3E");
+}
+.by-day {
+  --ground: #e9eff4; --sheet: #fff; --own: var(--t, #e7edf1); --own-edge: var(--line); --ink: #14202b; --soft: #52626e; --line: #d5dfe6; --rim: #7f909b;
+  --a: var(--c, #14202b); --a-tint: var(--t, #e7edf1); --hush: #e7edf1; --lift: 0 1px 2px rgb(20 40 70 / .18); --round: 14px; --chip: 14px; --p: var(--ink); --p-tint: var(--hush); --p-row: var(--sheet); --weave: none;
+}
+.by-cloth {
+  --ground: #f3f7f9; --sheet: #fff; --own: #fbf1e2; --own-edge: #dfb374; --ink: #14202b; --soft: #52626e; --line: #dbe3e8; --rim: #7f909b;
+  --a: var(--c, #8e2540); --a-tint: var(--t, #f8e7ec); --hush: #e7edf1; --lift: none; --round: 10px; --chip: 7px; --p: var(--ink); --p-tint: var(--hush); --p-row: var(--sheet); --weave: none;
+}
+@supports (color: color-mix(in srgb, red, blue)) { .by-day { --own: color-mix(in srgb, var(--a) 19%, #fff); --own-edge: color-mix(in srgb, var(--a) 42%, #fff); } }
+.on-ground, :is(.by-fire, .by-day) .hub-room, .by-fire:not(.in-rooms) main {
+  --bg: var(--ground); --surface: var(--sheet); --text: var(--ink); --muted: var(--soft); --border: var(--line); --edge: var(--rim); --quiet: var(--hush); --accent: var(--a);
+  background: var(--weave) var(--ground); color: var(--ink);
+}
+.by-fire:not(.in-rooms) main { max-width: none; } /* a conversation of two: the paper goes from edge to edge */
+/* (the twelve colours of the members' icons) */
+[data-ink="#1f5fbf"] { --p: #1f5fbf; }
+[data-ink="#12704a"] { --p: #12704a; }
+[data-ink="#a8480a"] { --p: #a8480a; }
+[data-ink="#8e2540"] { --p: #8e2540; }
+[data-ink="#5b3f9b"] { --p: #5b3f9b; }
+[data-ink="#0f6a78"] { --p: #0f6a78; }
+[data-ink="#7a5210"] { --p: #7a5210; }
+[data-ink="#a02f86"] { --p: #a02f86; }
+[data-ink="#3e5a24"] { --p: #3e5a24; }
+[data-ink="#2b3d63"] { --p: #2b3d63; }
+[data-ink="#b3261e"] { --p: #b3261e; }
+[data-ink="#515c66"] { --p: #515c66; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#1f5fbf"]) { --p: #1f5fbf; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#12704a"]) { --p: #12704a; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#a8480a"]) { --p: #a8480a; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#8e2540"]) { --p: #8e2540; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#5b3f9b"]) { --p: #5b3f9b; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#0f6a78"]) { --p: #0f6a78; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#7a5210"]) { --p: #7a5210; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#a02f86"]) { --p: #a02f86; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#3e5a24"]) { --p: #3e5a24; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#2b3d63"]) { --p: #2b3d63; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#b3261e"]) { --p: #b3261e; }
+:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#515c66"]) { --p: #515c66; }
+@supports (color: color-mix(in srgb, red, blue)) {
+  [data-ink], .hub-line, .talk-line, .post { --p-tint: color-mix(in srgb, var(--p) 11%, var(--sheet, #fff)); --p-row: color-mix(in srgb, var(--p) 6%, #fff); }
+}
+
+/* a painted head: low, and dark enough for the words on it. pic-<name> says which; the pictures are of static/pictures/ */
+.pic-taverna { --pic: url("pictures/taverna-640.webp"); --at: 70% 42%; }
+.pic-ajutor { --pic: url("pictures/ajutor-640.webp"); --at: 50% 46%; }
+.pic-forum { --pic: url("pictures/forum-640.webp"); --at: 50% 58%; }
+.pic-voievodate { --pic: url("pictures/voievodate-640.webp"); --at: 50% 58%; }
+.pic-principate { --pic: url("pictures/principate-640.webp"); --at: 50% 58%; }
+.pic-republici { --pic: none; }
+@media (min-width: 700px) {
+  .pic-taverna { --pic: url("pictures/taverna-1216.webp"); } .pic-ajutor { --pic: url("pictures/ajutor-1216.webp"); } .pic-forum { --pic: url("pictures/forum-1216.webp"); }
+  .pic-voievodate { --pic: url("pictures/voievodate-900.webp"); } .pic-principate { --pic: url("pictures/principate-900.webp"); }
+}
+.paint, .has-head .hub-top { --muted: #eef3f6; position: relative; isolation: isolate; background: #16202c var(--pic) var(--at, 50%) / cover; color: #fff; }
+.paint::before, .has-head .hub-top::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(10 18 30 / .88), rgb(10 18 30 / .66) 50%, rgb(10 18 30 / .36)); }
+@media (max-width: 899px) { .paint::before, .has-head .hub-top::before { background: linear-gradient(90deg, rgb(10 18 30 / .88), rgb(10 18 30 / .74) 60%, rgb(10 18 30 / .5)); } } /* (there the words go the whole way) */
+.paint.pic-taverna, .pic-taverna .hub-top { --muted: #fbe9d4; background-color: #23150c; background-size: max(100%, 540px) auto; }
+.paint.pic-taverna::before, .pic-taverna .hub-top::before { background: linear-gradient(90deg, rgb(22 12 7 / .88), rgb(22 12 7 / .74) 34%, rgb(22 12 7 / .1) 62%, rgb(22 12 7 / .25)); }
+@media (max-width: 899px) { /* (the words reach far: the fire stands right of them) */
+  .paint.pic-taverna, .pic-taverna .hub-top { background-size: max(130%, 540px) auto; background-position: 0 42%; }
+  .paint.pic-taverna::before, .pic-taverna .hub-top::before { background: linear-gradient(90deg, rgb(22 12 7 / .88), rgb(22 12 7 / .74) 66%, rgb(22 12 7 / .1) 84%, rgb(22 12 7 / .2)); }
+}
+.paint.pic-republici::before, .pic-republici .hub-top::before { background: linear-gradient(90deg, rgb(10 18 30 / .88), rgb(10 18 30 / .72)); } /* (its blocks are white) */
+.paint.pic-republici, .pic-republici .hub-top { background: var(--blocks) left bottom / auto 60% repeat-x #8a3f06; }
+.has-head .hub-top :is(h1, p, a) { color: inherit; }
+/* on a phone the room's own head stands in place of the site's, once it has the bell */
+@media (max-width: 699px) {
+  .in-rooms:has(.hub-in-room .hub-top .bell) :is(.top > :is(.brand, .bell, .me), .zone) { display: none; }
+  .in-rooms:has(.hub-in-room .hub-top .bell) .top { min-height: 0; padding: 0; }
+}
+.hub-top .bell { display: none; }
+@media (max-width: 699px) { .hub-top:has(.bell) { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .hub-top > * { grid-column: 1; } .hub-top .bell { display: grid; grid-area: 1 / 2 / span 3; align-self: center; } .hub-top .bell:hover { background: none; } }
+@media (prefers-reduced-motion: reduce) { .rings .px { animation: none; } }

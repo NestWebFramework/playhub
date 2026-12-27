@@ -1,0 +1,46 @@
+{#- A member's home: people first, then the talk by the fire, the next meeting, the question, the forum, the news, the games. -#}
+{% extends "layout.html" %}
+{% import "playhub-site/_folk.html" as f with context %}
+{% import "playhub-site/_game.html" as y with context %}
+{% import "playhub/rows.html" as x with context %}
+{% import "playhub/signs.html" as signs with context %}
+{% set root = (lang_prefix or "") ~ "/" %}
+{% block title %}{{ app.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">{% endblock %}
+{% block content %}
+{% set hello = {"morning": _("Good morning"), "day": _("Good day"), "evening": _("Good evening")}[home.hour] %}
+<div class="nook">
+<section class="hello"><div><h1>{% if user.name %}{{ hello }}, <span dir="auto">{{ user.name }}</span>{% else %}{{ hello }}{% endif %}</h1>
+  {% set one = home.folk|length == 1 %}<p>{% if not home.folk %}{{ _("It is quiet here for now. Leave a word: whoever comes finds it.") }}{% elif one %}{{ {"today": _("Wrote today:"), "yesterday": _("Wrote yesterday:"), "before": _("Last to write:")}[home.days] }}{% else %}{{ {"both": _("They wrote today and yesterday:"), "today": _("They wrote today:"), "yesterday": _("They wrote yesterday:"), "before": _("The last who wrote:")}[home.days] }}{% endif %}</p></div>
+  {% if home.folk %}<ul class="folk{% if home.folk|length < 4 %} few{% endif %}">{% for p in home.folk %}<li><a href="{{ p.href }}">{{ f.face(p) }}<b dir="auto">{{ p.name }}</b><small>{{ p.where or _("Forum") }}{% if home.days == "before" %} · {{ x.day(p.at) }}{% endif %}</small></a></li>{% endfor %}</ul>{% endif %}</section>
+<div class="lay{% if not home.fire %} cold{% endif %}">
+{% set fire = home.fire %}{% if fire %}<section class="sheet fire">
+  <a class="painted" href="{{ fire.href }}"><img src="{{ asset('playhub-look', 'pictures/taverna-640.webp') }}" srcset="{{ asset('playhub-look', 'pictures/taverna-640.webp') }} 640w, {{ asset('playhub-look', 'pictures/taverna-1216.webp') }} 1216w" sizes="(min-width: 1000px) 60vw, 100vw" alt="">
+    <span><strong>{{ fire.title }}</strong>
+    <small{% if fire.here %} class="alive"{% endif %}>{% if fire.here|length == 1 %}{{ _("{name} is here now", name=fire.here[0].name) }}{% elif fire.here %}{{ ngettext("{n} talking now", "{n} talking now", fire.here|length) }}{% elif fire.last %}{{ _("The last word: {day}, at {hour}", day=x.day(fire.last), hour=fire.last_hour) }}{% else %}{{ _("The fire is lit, the benches are free.") }}{% endif %}</small></span>
+    {% if fire.here %}<span class="faces" aria-hidden="true">{% for p in fire.here[:5] %}{{ f.face(p) }}{% endfor %}</span>{% endif %}</a>
+  <div class="in by-fire on-ground">
+    {% if fire.groups %}<ol class="talked">{% for g in fire.groups %}
+      <li{% if g.mine %} class="mine"{% endif %}{{ f.ink(g) }}>{{ f.face(g) }}<div>
+        {% for m in g.lines %}<a class="line" href="{{ m.href }}">{% if loop.first %}<span class="who"><b{% if g.mine %} class="visually-hidden"{% endif %} dir="auto">{{ g.name }}</b> <time>{% if (g.at | day).near != "today" %}{{ x.day(g.at) }}, {% endif %}{{ g.hour }}</time>{% if g.first %} <span class="first">{{ signs.bloom() }}{{ _("first word") }}</span>{% endif %}</span>{% endif %}{% if m.quote %}<span class="quoted" dir="auto"{% if m.quote.state == "there" %}{{ f.ink(m.quote) }}><b>{{ m.quote.name }}</b> {{ m.quote.text }}{% else %}>{{ _("An answer to a message that is not seen here") }}{% endif %}</span>{% endif %}<span class="t" dir="auto">{{ m.text }}</span></a>
+        {% if m.signs %}<p class="signs">{% for s in m.signs %}<span>{{ signs.reaction(s.sign) }}<span class="visually-hidden">{{ signs.called(s.sign) }}</span> {{ s.n }}</span>{% endfor %}</p>{% endif %}{% endfor %}</div></li>{% endfor %}</ol>
+    {% else %}<p class="muted">{{ _("Nobody has written here yet. The first word can be yours.") }}</p>{% endif %}
+    {% if fire.asks %}<div class="wait"><p><b>{{ _("{name} waits for an answer.", name=fire.asks.name) }}</b></p><a class="button" href="{{ fire.asks.lines[-1].href }}">{{ _("Answer") }}</a></div>
+    {% else %}<a class="button enter" href="{{ fire.href }}">{{ _("Come in too") }}</a>{% endif %}</div></section>{% endif %}
+{% if home.meeting %}<section class="sheet next"><div class="in"><p class="over">{{ signs.px("mug") }}{{ _("The next meeting") }}</p>{% with meeting = home.meeting, back = root %}{% include "meetings/_next.html" ignore missing %}{% endwith %}</div></section>{% endif %}
+{% set poll = home.poll %}{% if poll %}<section class="sheet week" id="intrebare"><div class="in"><p class="over">{{ signs.px("ask") }}{{ _("The question of the week") }}</p>
+  <h2 dir="auto">{{ poll.question }}</h2>
+  {% if poll.may_vote %}<form method="post" action="/forum/t/{{ poll.topic_id }}/vote">{{ csrf_field }}<input type="hidden" name="back" value="{{ root }}#intrebare">{% endif %}
+  <ul>{% for o in poll.options %}<li><label{% if o.id == poll.mine %} class="mine"{% endif %}>{% if poll.may_vote %}<input type="radio" name="option" value="{{ o.id }}"{% if o.id == poll.mine %} checked{% endif %} required>{% endif %}<span dir="auto">{{ o.text }}</span>{% if poll.mine %}<i>{{ o.votes }}</i><progress max="{{ poll.total }}" value="{{ o.votes }}" aria-hidden="true"></progress>{% endif %}</label></li>{% endfor %}</ul>
+  {% if poll.may_vote %}<button class="secondary">{{ _("Change my answer") if poll.mine else _("Answer the question") }}</button></form>{% endif %}
+  <p class="foot"><span class="muted">{% if poll.total %}{{ ngettext("{n} answer so far", "{n} answers so far", poll.total) }}{% else %}{{ _("Yours can be the first answer.") }}{% endif %}</span> <a href="/forum/t/{{ poll.topic.id }}/{{ poll.topic.slug }}">{{ _("Talk about it") }}</a></p></div></section>{% endif %}
+<section class="sheet board"><div class="in"><div class="head"><h2>{{ _("On the forum") }}</h2><a href="/forum/">{{ _("All the forum") }}</a></div>
+  <ul class="topics">{% for t in home.topics %}{% call f.topic(t, t.by or {"name": "?", "icon": none}) %}{% if t.by %}{% if t.answers %}{{ _("You answered") if t.by.mine else _("{name} answered", name=t.by.name) }}{% else %}{{ _("You began it") if t.by.mine else _("{name} began it", name=t.by.name) }}{% endif %} · {% endif %}{{ x.day(t.at) }} · {{ t.board }}{% endcall %}{% endfor %}</ul>
+  {% for m in playhub.pages("playhub") if m.href.endswith("/propuneri/") %}<p class="foot"><a href="{{ m.href }}">{{ _("What would you like on PlayHub?") }}</a></p>{% endfor %}</div></section>
+{% set rows, total = playhub.news(none, 0, 2) %}{% if rows %}<section class="sheet told-short"><div class="in"><div class="head"><h2>{{ _("What is new") }}</h2><a href="/noutati/">{{ _("All the news") }}</a></div>
+  <ul class="topics">{% for n in rows %}<li><a class="topic bare is-{{ n.game }}" href="{{ n.href }}"><span><b dir="auto">{{ n.title }}</b><small>{% if n.version %}{{ n.version }} · {% endif %}{{ x.day(n.day) }}</small></span></a></li>{% endfor %}</ul></div></section>{% endif %}
+</div>
+<h2 class="visually-hidden">{{ _("The games") }}</h2>
+<div class="gamesrow">{% for g in playhub.games %}<div class="gt is-{{ g.slug }}">{% if g.picture %}<img src="{{ asset('playhub-look', 'pictures/' ~ g.slug ~ '-420.webp') }}" width="420" height="210" alt="" loading="lazy" decoding="async">{% else %}<span class="pic" aria-hidden="true"></span>{% endif %}<span class="strip" aria-hidden="true"></span><div class="in"><h3><a href="/jocuri/{{ g.slug }}/">{{ g.title }}</a></h3> <p>{{ g.years }} · {{ y.state(g) }}</p>{% if g.world %}<a class="button" href="{{ g.world.play }}">{{ _("Play") }}</a>{% endif %}</div></div>{% endfor %}</div>
+</div>
+{% endblock %}

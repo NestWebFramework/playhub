@@ -1,0 +1,4 @@
+{#- What the step of the name says to a newcomer: {% import "playhub-site/_name.html" as step with context %}, step.lead() under the heading,
+    step.end() under the button. The form's ``next`` is then playhub.start: the first room. -#}
+{% macro lead() %}{{ _("It is the name the others see. If you put your character's name, they know you from the game too.") }}{% endmacro %}
+{% macro end() %}{{ _("You can delete whenever you like everything you wrote, and the link to the game.") }} {{ _("By coming in, you agree to the") }} <a href="/regulile-casei/">{{ _("house rules") }}</a>. {{ _("What we keep about you:") }} <a href="/confidentialitate/">{{ _("Privacy") }}</a>.{% endmacro %}
