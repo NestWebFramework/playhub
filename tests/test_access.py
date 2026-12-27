@@ -235,7 +235,7 @@ GET /admin/seo/batch | POST /admin/seo/batch/preview | POST /admin/seo/batch/app
 GET+POST /admin/auth/{user_id:int} | POST /admin/auth/{user_id:int}/sign-out | GET /admin/auth/team | GET+POST /admin/auth/new
 POST /admin/auth/{user_id:int}/link | POST /admin/auth/{user_id:int}/staff | GET+POST /admin/auth/matrix | POST /admin/auth/{user_id:int}/grant
 POST /admin/auth/{user_id:int}/grant/{grant_id:int}/delete | GET /admin/auth/audit | POST /admin/auth/audit.csv
-POST /admin/auth/{user_id:int}/copy
+POST /admin/auth/{user_id:int}/copy | POST /admin/auth/{user_id:int}/way | POST /admin/auth/{user_id:int}/passkey
 """
 
 # What is anybody's, or a member's with their own things: no role gives any of it (the first: one's own look back as it was). Who reads which place by these: test_zones.py;
@@ -244,7 +244,8 @@ THEIRS = """
 GET /admin/themes/preview/stop
 GET /assets/_bundle/{kind}.css | GET /healthz | GET /_nest/health | GET+POST /_nest/language | GET+POST /cont/login | GET+POST /cont/password
 POST /cont/logout | GET /cont/account | POST /cont/account/name | POST /cont/account/password | POST /cont/account/sessions | GET+POST /cont/register
-GET /cont/handoff | POST /cont/panel | POST /cont/panel/password | GET+POST /scrie-ne/ | GET /forum/recent | GET /forum/search
+POST /chei/dispozitive/iesire-toate.json | GET /cont/handoff | POST /cont/panel | POST /cont/panel/password | GET+POST /cont/panel/way | POST /cont/panel/passkey | POST /cont/panel/undone
+GET+POST /scrie-ne/ | GET /forum/recent | GET /forum/search
 GET /forum/p/{post_id:int} | POST /forum/read | POST /forum/{slug}/read | GET /forum/ | GET /forum/{slug}/ | GET+POST /forum/{slug}/new
 POST /forum/t/{topic_id:int}/reply | POST /forum/p/{post_id:int}/report | POST /forum/t/{topic_id:int}/follow | POST /forum/{slug}/follow
 GET+POST /forum/notices | GET+POST /forum/settings | POST /forum/push | POST /forum/p/{post_id:int}/thanks | POST /forum/t/{topic_id:int}/support

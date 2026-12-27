@@ -612,7 +612,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-auth"
-version = "0.14.0"
+version = "0.15.0"
 source = { editable = "../nest/modules/auth" }
 dependencies = [
     { name = "nest-core" },
@@ -680,7 +680,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-content"
-version = "0.3.3"
+version = "0.3.4"
 source = { editable = "../nest/modules/content" }
 dependencies = [
     { name = "nest-auth" },
@@ -766,7 +766,7 @@ requires-dist = [{ name = "nest-db", editable = "../nest/interfaces/db" }]
 
 [[package]]
 name = "nest-forum"
-version = "0.13.0"
+version = "0.14.0"
 source = { editable = "../nest/modules/forum" }
 dependencies = [
     { name = "nest-auth" },
@@ -794,7 +794,7 @@ requires-dist = [{ name = "nest-core", editable = "../nest/packages/nest-core" }
 
 [[package]]
 name = "nest-hub"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "../nest/modules/hub" }
 dependencies = [
     { name = "nest-auth" },
@@ -830,7 +830,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-keys"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "../nest/modules/keys" }
 dependencies = [
     { name = "nest-auth" },
@@ -868,7 +868,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-messages"
-version = "0.10.0"
+version = "0.10.1"
 source = { editable = "../nest/modules/messages" }
 dependencies = [
     { name = "nest-auth" },
@@ -1047,7 +1047,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-vouch"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "../nest/modules/vouch" }
 dependencies = [
     { name = "nest-auth" },
@@ -1220,7 +1220,7 @@ wheels = [
 
 [[package]]
 name = "playhub"
-version = "0.1.2"
+version = "0.1.3"
 source = { virtual = "." }
 dependencies = [
     { name = "nest-admin" },

@@ -206,7 +206,8 @@ def test_a_games_account_alone_opens_nothing_on_any_road(app, owner, new):
     # in the team, the panel not open: led to its step, and no right on any road
     assert b.get("/admin/", 303).headers["location"].startswith(WAY)
     assert b.c.get(f"{PANEL}/", headers={"accept": "application/json"}).status_code in (303, 401)
-    assert judge(b, "room", bad, what="hide", why="x").status_code == 401
+    told = judge(b, "room", bad, what="hide", why="x")
+    assert told.status_code == 303 and told.headers["location"].startswith(WAY) and not hidden(b, bad)  # (led there, and nothing done)
     assert 'value="hide"' not in b.get(line(bad, b)).text
     assert by_menu(b, "hide", bad).status_code in (403, 404)
     assert by_menu(b, "mute", bad).status_code in (403, 404)

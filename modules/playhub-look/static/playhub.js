@@ -31,7 +31,9 @@
     if (typing && covered > 100 && document.body.classList.contains("in-rooms")) scrollTo(0, 0);
   };
   view.addEventListener("resize", look);
-  addEventListener("focusin", look);
+  // the menu comes back only after the tap that took the focus is done: else the page moves under the finger, and the
+  // first press on a button sends nothing
+  addEventListener("focusin", () => (writes() ? look() : setTimeout(look, 50)));
   addEventListener("focusout", () => setTimeout(look, 50));
   // a menu opened with <details> closes at a press elsewhere
   addEventListener("click", (e) => {

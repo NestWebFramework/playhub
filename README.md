@@ -1,6 +1,6 @@
 # PlayHub — playhub.ro
 
-**Version 0.1.2** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
+**Version 0.1.3** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
 The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
