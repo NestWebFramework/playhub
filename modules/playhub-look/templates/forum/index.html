@@ -34,10 +34,11 @@
   {% if found %}<ul>{% for t in found %}{% if t.by %}{% call f.topic(t, t.by) %}{% if t.answers %}{{ _("You answered") if t.by.mine else _("{name} answered", name=t.by.name) }}{% else %}{{ _("You began it") if t.by.mine else _("{name} began it", name=t.by.name) }}{% endif %} · {{ tail(t.at, t.board) }}{% endcall %}
     {% else %}<li><a class="topic" href="{{ t.href }}"><i class="hammer">{{ px("hammer") }}</i><span><b dir="auto">{{ t.title }}</b><small>{{ tail(t.at, t.board) }}</small></span></a></li>{% endif %}{% endfor %}</ul>
   {% else %}<p class="lead">{{ _("Nobody has written anything yet. You could be the first.") }}</p>{% endif %}
-  {% else %}<ul>{% for r in rows | selectattr("last") | rejectattr("board.archived") | sort(attribute="last.last_post_at", reverse=true) %}{% if loop.index < 9 %}{% set t = r.last %}{% set who = names[t.last_author_id].label if t.last_author_id in names else "" %}
+  {% else %}{% set lasts = rows | selectattr("last") | rejectattr("board.archived") | sort(attribute="last.last_post_at", reverse=true) | list %}
+  {% if not lasts %}<p class="lead">{{ _("No topics yet.") }}</p>{% else %}<ul>{% for r in lasts %}{% if loop.index < 9 %}{% set t = r.last %}{% set who = names[t.last_author_id].label if t.last_author_id in names else "" %}
     {% call f.topic({"title": t.title, "href": base ~ "/t/" ~ t.id ~ "/" ~ t.slug, "answers": [t.posts - 1, 0] | max, "colour": "playhub"}, {"name": who or "?", "icon": none}) %}{% if who %}{{ _("{name} answered", name=who) if t.posts > 1 else _("{name} began it", name=who) }} · {% endif %}{{ tail(t.last_post_at, playhub.short(board_says(r.board.title))) }}{% endcall %}{% endif %}
-    {% endfor %}</ul>{% endif %}
-  <p class="older"><a href="{{ base }}/recent">{{ _("Older") }}</a>
+    {% endfor %}</ul>{% endif %}{% endif %}
+  <p class="older">{% if user or lasts %}<a href="{{ base }}/recent">{{ _("Older") }}</a>{% endif %}
     {% if user %}<a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a> <a href="{{ base }}/settings">{{ _("Settings") }}</a>{% endif %}
     {% if reports is defined and reports is not none %}<a href="{{ base }}/reports">{{ _("Reports") }}{% if reports %} <span class="badge">{{ reports }}</span>{% endif %}</a>{% endif %}</p>
 </div></section>

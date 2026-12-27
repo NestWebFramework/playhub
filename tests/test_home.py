@@ -35,6 +35,11 @@ def test_a_visitor_s_home_is_the_one_there_was(three):
     assert "place.css" not in home and "Jocuri din istoria noastră" in home and "Toader" not in home and 'class="hello"' not in home
 
 
+def test_the_forum_says_so_while_no_topic_is_public(three):
+    page = main(three[0].another(), "/forum/")
+    assert "Se discută acum" in page and "Încă nu există subiecte." in page and "/forum/recent" not in page
+
+
 def test_an_empty_house_is_warm_and_counts_nothing(three):
     said = words(main(three[0]))
     assert "Jocurile" in said and "Joacă" in said
