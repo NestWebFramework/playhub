@@ -82,6 +82,7 @@ places:
   - {at: "hub:anunturi", level: public, write: team}
   - {at: "hub:taverna", level: members}
   - {at: "hub:cancelaria", level: team}
+  - {at: "meetings:members", level: members}
   - {at: "forum:firul-povestii", level: members, title: Firul poveștii, about: "Cum se leagă cele trei jocuri și ce trece dintr-unul în altul."}
   - {at: "forum:istoria-noastra", level: public, title: Istoria noastră, about: "Istoria adevărată din spatele jocurilor."}
   - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Întrebări despre acest site și ce nu merge pe el.", support: true}
@@ -98,4 +99,6 @@ places:
   - {at: "forum:{game}-probleme", level: "game:{game}", when: playable, page: probleme, menu: {ro: Probleme, en: Problems}, title: "Probleme · {title}", about: "Ce nu merge în joc."}
   - {at: "forum:{game}-ghiduri", level: public, when: playable, menu: {ro: Ghiduri și povești, en: Guides and stories}, title: "Ghiduri și povești · {title}", about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
   - {at: "forum:{game}-caut-jucatori", level: "game:{game}", when: playable, menu: {ro: Caut jucători, en: Looking for players}, title: "Caut jucători · {title}", about: "Vecini, tovarăși de drum, oameni pentru un sat."}
+  # the evenings (Nest's meetings, /intalniri/): for the members, and in each game for its own players
+  - {at: "meetings:{game}", level: "game:{game}"}
   - {at: "hub:cancelaria-{game}", level: "team:{game}", menu: {ro: Cancelaria, en: The chancery}}

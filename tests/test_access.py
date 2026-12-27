@@ -9,7 +9,7 @@ and PlayHub's keeper are made here. Two more stand for how such a role ends: the
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import nest_admin.settings
 import nest_auth.web
@@ -24,6 +24,7 @@ from nest_contact.models import Message
 from nest_forum import community, moderation, talk
 from nest_forum import service as forum
 from nest_hub import keeping
+from nest_meetings import service as meetings
 from nest_messages import pairs
 from nest_messages.models import Conversation, Shown
 from nest_proposals import service as proposals
@@ -148,8 +149,16 @@ ROADS = [
     Road("GET /admin/playhub-team/camere/{slug}", KEEP, "team room"),
     Road("POST /admin/playhub-team/camere/{slug}", KEEP, "made room", {"title": ""}),
     Road("POST /admin/playhub-team/camere/{slug}/muta", KEEP, "made room", {"way": "up"}),
+    Road("POST /admin/playhub-team/camere/{slug}/fixat", KEEP, "made room"),  # with nothing written: asked again
     Road("POST /admin/playhub-team/camere/{slug}/inchide", KEEP, "made room", used=True),
     Road("POST /admin/playhub-team/camere/{slug}/deschide", KEEP, "closed room", used=True),
+    # the meetings: made, changed and called off, each in its zone; who comes is each member's own (THEIRS)
+    Road("GET /admin/playhub-team/intalniri", LETTERS),
+    Road("GET /intalniri/new", LETTERS),  # which zones it offers: test_meetings.py
+    Road("POST /intalniri/new", LETTERS),
+    Road("GET /intalniri/{number:int}/edit", LETTERS, "meeting"),
+    Road("POST /intalniri/{number:int}/edit", LETTERS, "meeting"),
+    Road("POST /intalniri/{number:int}/cancel", LETTERS, "meeting"),
     # the people of the team
     Road("GET /admin/playhub-team/drepturi", OWNER),
     Road("GET /admin/playhub-team/echipa", OWNER),
@@ -260,7 +269,8 @@ GET /intra/ | GET /intra | GET /intra/start/{slug} | GET /intra/back | GET+POST 
 GET /intra/linked | POST /intra/unlink | GET / | GET /jocuri/ | GET /jocuri/{slug}/ | GET /jocuri/{slug}/noutati/ | GET /noutati/ | GET /eu
 POST /eu/semne | POST /eu/scrise | POST /eu/cont | GET+POST /eu/chemare | POST /eu/echipa/iesire
 GET+POST /intra/join | GET+POST /intra/join/sure | GET /semn/ | POST /semn/another
-GET /mesaje/ | GET+POST /mesaje/new | GET+POST /mesaje/settings | POST /mesaje/block | GET /mesaje/unread | GET+POST /mesaje/with/{other_id:int}
+GET /mesaje/ | GET+POST /mesaje/new | GET+POST /mesaje/settings | POST /mesaje/block | GET /mesaje/unread | GET /clopotel/ | GET /clopotel/unread | GET /membri/{number:int}/forum
+GET /intalniri/ | GET /intalniri/{number:int} | POST /intalniri/{number:int}/come | GET+POST /mesaje/with/{other_id:int}
 GET /mesaje/with/{other_id:int}/lines | POST /mesaje/with/{other_id:int}/read | POST /mesaje/with/{other_id:int}/delete
 GET+POST /mesaje/with/{other_id:int}/report/{message_id:int} | GET /mesaje/{conversation_id:int} | POST /mesaje/{conversation_id:int}/delete
 GET /jocuri/{shelf}/propuneri/ | GET /jocuri/{shelf}/propuneri/board | GET+POST /jocuri/{shelf}/propuneri/new | GET /jocuri/{shelf}/propuneri/alike
@@ -438,6 +448,10 @@ class World:
             assert self.reader.post(f"/mesaje/with/{self.writes}/report/{m.id}").status_code == 200
             with self.db.session() as s:
                 return {"shown_id": s.scalar(select(func.max(Shown.id)))}, {}
+        if what == "meeting":
+            seen_by = "members" if zone == "comun" else zone
+            starts = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=2)
+            return {"number": meetings.make(self.db, seen_by, {"ro": f"Seara {self.n}"}, {}, starts=starts, minutes=60)}, {}
         if what == "member":
             return {}, {"account": self.writes}
         if what == "stopped":
@@ -495,6 +509,8 @@ def refused(key, r, road=None, panel=False):
         return r.status_code == 403
     if key == "vizitator":  # to nobody known: come in first
         return r.status_code in (401, 404) or (r.status_code == 303 and away.startswith(("/cont/login", "/intra/")))
+    if key in SHUT and road is not None and "/intalniri/" in road.line and r.status_code == 404:  # a zone their role does not reach
+        return True
     if key in SHUT and panel:  # their role is theirs, on this device the panel is shut
         return r.status_code == 401 or (r.status_code == 303 and away.startswith("/cont/panel?"))
     return r.status_code == (403 if road is not None and road.seen else 404)
@@ -513,8 +529,8 @@ def test_every_address_of_the_site_has_its_line(world):
     assert not [line for line, n in said.items() if n > 1], "written in two places"
     there = set(routes(world.app.routes))
     assert len(there) > 250
-    assert not there - set(said), "say in this file who these are for"
-    assert not set(said) - there, "these are no more"
+    assert not sorted(there - set(said)), "say in this file who these are for"
+    assert not sorted(set(said) - there), "these are no more"
 
 
 @pytest.mark.parametrize("road", ROADS, ids=lambda r: f"{r.line} {r.at}".strip())
@@ -527,7 +543,7 @@ def test_each_road_opens_to_those_it_is_for_and_to_nobody_else(world, road):
             if key in SHUT and road.line == "GET /cont/panel":
                 may = key != SILENCE  # there they open it; or read that their game does not answer
             silent = key == SILENCE and road.line == "GET /cont/panel" and r.status_code == 503
-            if not (opened(r) if may else silent or refused(key, r, road, path.startswith("/admin"))):
+            if not (opened(r) if may else silent or refused(key, r, road, path.startswith(("/admin", "/intalniri")))):
                 wrong.append(f"{key}, {zone or 'oriunde'}: {'allowed' if may else 'refused'} was expected, {r.status_code} {r.headers.get('location', '')} came")
             if may and road.used:
                 world.kept.pop((road.at, zone), None)
@@ -633,13 +649,13 @@ def test_nobody_reads_the_private_messages_of_two(world):
 
 
 def test_what_waits_is_counted_for_each_alone(world):
-    """The number beside "Scrisori" and "Sesizări" in the menu tells of one's own places."""
+    """The number beside "Scrisori" and "Raportări" in the menu tells of one's own places."""
     for key, held in PEOPLE.items():
         if not held:
             continue
         menu = words(re.search(r'(?s)<nav class="admin-nav".*?</nav>', world.who[key].get("/admin/").text)[0])
         roles = {role for role, _zone in held}
-        assert ("Scrisori" in menu) is bool(roles & LETTERS) and ("Sesizări" in menu) is bool(roles & JUDGE), (key, menu)
+        assert ("Scrisori" in menu) is bool(roles & LETTERS) and ("Raportări" in menu) is bool(roles & JUDGE), (key, menu)
         assert ("Noutăți" in menu) is bool(roles & WRITE) and ("Ce poate fiecare" in menu) is ("proprietar" in roles), (key, menu)
         assert ("Camere" in menu) is bool(roles & KEEP), (key, menu)
         assert ("Propuneri" in menu) is bool(roles & MOVE) and ("Mesaje private" in menu) is ("Semne" in menu) is bool(roles & EVERYWHERE), (key, menu)

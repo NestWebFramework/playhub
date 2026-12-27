@@ -56,8 +56,8 @@ def write(one, other, body=SECRET, status=303):
 def test_a_conversation_from_a_name_in_the_rooms_and_in_the_forum(people):
     ana, ion, eva = people
     ana.post("/discutii/taverna", body="Bună seara")
-    line = re.search(r'<a class="hub-name"[^>]* href="([^"]+)">Ana \d+</a>', ion.get("/discutii/taverna").text)[1]
-    assert f'href="/mesaje/with/{ana.uid}"' in ion.get(line).text and f'href="/mesaje/with/{ana.uid}"' in ion.get(f"/forum/u/{ana.uid}").text
+    line = re.search(r'<a class="hub-name"[^>]* href="([^"]+)"[^>]*>Ana \d+</a>', ion.get("/discutii/taverna").text)[1]
+    assert f'href="/mesaje/with/{ana.uid}"' in ion.get(line).text and f'href="/mesaje/with/{ana.uid}"' in ion.get(f"/membri/{ana.uid}/").text
     write(ion, ana)
     page = ana.get("/").text
     assert re.search(r'<a href="/mesaje/">Mesaje<span class="badge new" data-unread><b>1</b>', page)
@@ -153,7 +153,7 @@ def test_a_report_is_for_playhubs_team_alone(app, people):
     assert f'action="/forum/u/{ana.uid}/mute"' in seen and re.search(r'<option value="24">24 de ore', seen)
     # nowhere else, not even for the first of the team
     boss = helper(app, f"b{ana.uid}@example.ro", role="admin")
-    for url in ("/admin/", "/admin/auth/audit", "/admin/chat/", f"/forum/u/{ana.uid}", f"/mesaje/with/{ana.uid}", "/forum/search?q=vorbă", "/discutii/"):
+    for url in ("/admin/", "/admin/auth/audit", "/admin/chat/", f"/membri/{ana.uid}/", "/clopotel/", f"/mesaje/with/{ana.uid}", "/forum/search?q=vorbă", "/discutii/"):
         assert "urâtă" not in boss.c.get(url, headers={"accept": "text/html"}, follow_redirects=True).text, url
     assert boss.post(f"/forum/u/{ana.uid}/mute", hours=24, why="jignire").status_code == 303
     third = player(app, "Dan")

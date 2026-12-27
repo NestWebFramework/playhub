@@ -10,6 +10,7 @@ from nest_chat import service as chat
 from nest_forum import community
 from nest_forum import service as forum
 from nest_hub import keeping
+from nest_meetings import service as meetings
 from sqlalchemy import event, text
 from test_people import say
 from test_site import words
@@ -137,26 +138,24 @@ def test_only_the_rooms_one_may_read(three):
 
 def test_who_is_by_the_fire_but_never_one_who_hides(three):
     ilinca, toader, voica = three
-    live = ilinca.nest.module_state["hub"]["live"]
-    live.pages.update(Open(b.me(), "taverna") for b in three)
-    try:
-        assert "2 la vorbă acum" in words(main(ilinca))
-        voica.post("/eu/vazut")
-        assert "Toader e aici acum" in words(main(ilinca)) and "Voica" not in main(ilinca)
-        ilinca.post(f"/membri/{toader.me()}/blocheaza")
-        assert "acum" not in words(main(ilinca)).split("Următoarea")[0]
-    finally:
-        live.pages.clear()
+    for b in three:
+        b.get("/discutii/taverna")
+    assert "2 la vorbă acum" in words(main(ilinca)) and "Voica" in here(ilinca)
+    assert 'action="/eu/vazut"' in voica.get("/eu").text
+    voica.post("/eu/vazut")
+    assert "Toader e aici acum" in words(main(ilinca)) and "Voica" not in main(ilinca)
+    voica.get("/discutii/taverna")  # nor does a page opened after it tell of her; the others' lists neither
+    assert "Voica" not in here(ilinca) and "Toader" in here(ilinca) and "Voica" not in main(ilinca)
+    voica.post("/eu/vazut", arata="da")
+    voica.get("/discutii/taverna")
+    assert "Voica" in here(ilinca)
+    ilinca.post(f"/membri/{toader.me()}/blocheaza")
+    assert "Toader" not in here(ilinca) and "Voica e aici acum" in words(main(ilinca))
 
 
-class Open:
-    """A page of a room, open in somebody's browser."""
-
-    def __init__(self, user_id, room):
-        self.user_id, self.room = user_id, room
-
-    def tell(self, *_a):
-        pass
+def here(b):
+    """Those a room lists as being in it."""
+    return b.get("/discutii/taverna").text.partition('class="hub-here')[2].partition("</aside>")[0]
 
 
 def test_the_question_of_the_week_shows_its_answers_once_one_has_answered(three):
@@ -177,8 +176,13 @@ def test_the_question_of_the_week_shows_its_answers_once_one_has_answered(three)
 def test_the_next_meeting_stands_there_when_somebody_answers_for_it(three):
     ilinca = three[0]
     assert "Următoarea întâlnire" not in main(ilinca)
-    ilinca.nest._lookups.setdefault("meetings.next", []).append(("test", lambda request: {"title": "Seară în Tavernă"}))
-    assert "Următoarea întâlnire" in main(ilinca)  # (drawn by the meetings' own template, where the module is)
+    n = meetings.make(ilinca.db, "members", {"ro": "Seară în Tavernă", "en": "An evening at the inn"}, starts=NOW + timedelta(days=3), minutes=60, place="/discutii/taverna")
+    home = main(ilinca)
+    assert "Următoarea întâlnire" in home and "Seară în Tavernă" in home and "Vin și eu" in home and "Următoarea" not in three[0].another().get("/").text
+    r = three[1].post(f"/intalniri/{n}/come", on="1", next="/")
+    assert (r.status_code, r.headers["location"]) == (303, f"/#meet-{n}") or r.headers["location"] == "/"
+    assert "Va veni: Toader" in words(main(ilinca)) and "Vii și tu" in main(three[1])
+    assert "The next meeting" in main(ilinca, "/en/") and "An evening at the inn" in main(ilinca, "/en/")
 
 
 def counted(app, ask):

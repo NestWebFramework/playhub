@@ -40,6 +40,7 @@ FLAG: frozenset[Held] = frozenset({("keeper", "")})  # the one role given here: 
 CAN = (("Answers all the reports", "chat.moderate"), ("Hides messages, anywhere", "chat.moderate"),
        ("Keeps somebody from writing, anywhere", "forum.mute"), ("Reads the letters about PlayHub and the games", "contact.manage"),
        ("Writes news and polls", "team.news"), ("Makes, changes and closes the rooms", "team.rooms"),
+       ("Makes and calls off meetings", "meetings.manage"),
        ("Moves the proposals to the next step", "proposals.manage"),
        ("Decides about the private messages somebody reported", "messages.judge"))
 CANNOT = (("Gives no roles and changes no settings", "team.roles panel.settings"), ("Does not read private messages", ""))

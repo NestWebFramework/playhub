@@ -1,5 +1,6 @@
 """The pages: / (a visitor's, a member's) · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /membri/<number>/
-(a person's, for members alone) · /eu (one's own), with its marks, whether one is shown as being here, and its two deletions.
+(a person's, for members alone; the forum's own
+page of one leads there) · /clopotel/ (what is new for one) · /eu (one's own), with its marks, whether one is shown as being here, and its two deletions.
 
 What one wrote goes from the rooms, the forum, the messages sent to us with one's name and the words the audit log
 kept; the account with all of it. An account kept from writing for a while may delete its words, but itself only once
@@ -11,13 +12,14 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from nest_auth import CurrentUser, current_user, erase_words, remove_account, require_user
 from nest_chat import service as chat
 from nest_contact import erase as erase_letters
 from nest_db import Database
 from nest_forum import erase as erase_posts
 from nest_hub import erase as erase_messages
+from nest_messages import pairs
 from nest_proposals import erase as erase_proposals
 from starlette.concurrency import run_in_threadpool
 
@@ -25,7 +27,7 @@ from nest import bound, render, toast, translator
 from nest.host import module_state
 from nest.templating import EMBED_HEADER
 
-from . import marks, seen
+from . import bell, marks, seen
 from .folk import WORDS
 from .shown import NEWS_PAGE as NEWS
 from .talks import HERE
@@ -108,6 +110,15 @@ def person(request: Request, number: int):
     return _alone(render(request, "playhub-site/person.html", p=found))
 
 
+@router.get("/membri/{number:int}/forum")
+def person_of_the_forum(request: Request, number: int):
+    """The forum's page of a member: PlayHub has one page for each, with all they wrote (asked as /forum/u/<number>: roads.py)."""
+    folk = _shown(request).folk()
+    if folk is None or folk.person(number, 1) is None:
+        raise HTTPException(404)
+    return RedirectResponse(f"/membri/{number}/", status_code=302)
+
+
 @router.post("/membri/{number:int}/blocheaza")
 def block(request: Request, number: int, db: Database = bound(Database)):
     """Neither the rooms, the bell nor the private messages bring anything of theirs from now on; they are not told."""
@@ -117,8 +128,24 @@ def block(request: Request, number: int, db: Database = bound(Database)):
         raise HTTPException(404)
     chat.block(db, user.id, f"u{number}", True)
     request.app.state.nest.gather("chat.blocked", {"user_id": user.id, "speaker": f"u{number}", "on": True})
-    toast(request, translator(request).scoped("playhub-site")[0]("Blocked: {name}", name=found["name"]))
+    toast(request, translator(request).scoped("playhub-site")[0]("You no longer see what {name} writes.", name=found["name"]))
     return RedirectResponse(f"{request.app.state.nest.module_url('hub').rstrip('/')}/blocked", status_code=303)
+
+
+# --- the bell ----------------------------------------------------------------------------------
+
+
+@router.get("/clopotel/")
+def the_bell(request: Request, user: CurrentUser = Depends(require_user)):
+    rows = bell.opened(request, user, module_state(request, "playhub-site")["levels"])
+    return _alone(render(request, "playhub-site/bell.html", rows=rows))
+
+
+@router.get("/clopotel/unread")
+def waits(request: Request, user: CurrentUser = Depends(require_user), db: Database = bound(Database)):
+    """What the open pages ask once a minute: the private messages not read, and what is new at the bell (asked as
+    /mesaje/unread: roads.py)."""
+    return JSONResponse({"unread": pairs.unread(db, user.id), "bell": bell.count(request, user)}, headers={"Cache-Control": "no-store"})
 
 
 # --- one's own page ---------------------------------------------------------------------------

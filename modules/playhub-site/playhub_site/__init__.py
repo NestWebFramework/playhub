@@ -14,6 +14,7 @@ from nest import ModuleHost, translator
 
 from . import games, marks, promised, seed, seen, talks
 from .levels import Levels
+from .roads import Roads
 from .shown import Shown, poll_card, responsible
 from .web import day_of, held, judged_by, router
 
@@ -33,6 +34,7 @@ def setup(host: ModuleHost) -> None:
     # who reads, writes and looks after each room and board, by whatever road (levels.py)
     host.answer("place.access", levels.access)
     host.answer("place.wider", levels.wider)
+    host.answer("meetings.audiences", levels.audiences)
     talks.setup(host, db, levels)  # the private messages
     # the games one chose to show beside one's name
     host.answer("people.marks", lambda ids: marks.beside(db, levels, ids))
@@ -132,4 +134,5 @@ def setup(host: ModuleHost) -> None:
     def _playhub(request: Any) -> dict[str, Any]:
         return {"playhub": host.state["shown"](request)}
 
+    host.add_middleware(Roads)
     host.mount(router)

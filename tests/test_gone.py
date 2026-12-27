@@ -5,11 +5,13 @@ ACCOUNTS says of every column that holds an account's number what becomes of it.
 fails the first test until it is in the list."""
 
 import re
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import Browser, make, problem, propose, seeded, topic_of
 from nest_chat import service as chat
 from nest_forum import moderation
+from nest_meetings import service as meetings
 from nest_messages import pairs
 from nest_messages import service as letters
 from sqlalchemy import MetaData, text
@@ -36,7 +38,7 @@ ACCOUNTS = {
     "chat_mute": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_mute_in": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_report": {"user_id": (NOBODY, NOBODY, OTHER)},  # (one judged is deleted; the other waits to be judged)
-    "chat_sign": {"user_id": (GONE, GONE, OTHER)},
+    "chat_sign": {"user_id": (STAYS, GONE, OTHER)},  # (under the words of others: no words of theirs, and taken back one by one)
     "contact_message": {"user_id": (GONE, GONE, OTHER)},
     "content_entry": {"author_id": (STAYS, NOBODY, OTHER)},  # (the site's own pages and news)
     "content_media": {"uploaded_by": (STAYS, NOBODY, OTHER)},
@@ -58,11 +60,15 @@ ACCOUNTS = {
     "forum_thanks": {"user_id": (GONE, GONE, OTHER)},
     "forum_topic": {"author_id": (GONE, GONE, OTHER), "last_author_id": (GONE, GONE, OTHER)},  # (one others wrote in stays, nobody's)
     "forum_topic_follow": {"user_id": (GONE, GONE, OTHER)},
+    "hub_look": {"user_id": (STAYS, GONE, OTHER)},  # (until when they looked at the bell)
+    "hub_notice": {"user_id": (STAYS, GONE, OTHER)},  # (that another answered or named them: of the other's words, and gone with those)
     "hub_read": {"user_id": (STAYS, GONE, OTHER)},
     "keys_account_key": {"user_id": (STAYS, GONE, GONE)},
     "keys_challenge": {"user_id": (STAYS, GONE, GONE)},
     "keys_invite": {"used_by": (STAYS, NOBODY, OTHER)},
     "keys_passkey": {"user_id": (STAYS, GONE, GONE)},
+    "meetings_coming": {"user_id": (STAYS, GONE, OTHER)},  # (no word of theirs: that they come, taken back on the meeting's page)
+    "meetings_meeting": {"by_id": (STAYS, NOBODY, OTHER)},  # (the site's own, made by a keeper)
     "messages_block": {"user_id": (STAYS, GONE, OTHER), "blocked_id": (STAYS, GONE, OTHER)},
     "messages_choice": {"user_id": (STAYS, GONE, OTHER)},
     "messages_conversation": {"starter_id": (STAYS, NOBODY, OTHER)},
@@ -95,7 +101,7 @@ NUMBERS = {
     "contact_mail_place": {"place"}, "contact_photo": {"height", "size", "width"}, "content_entry": {"legacy_id", "position"}, "content_entry_term": {"position"},
     "content_media": {"legacy_id", "size"}, "content_menu_item": {"position"}, "content_term": {"legacy_id"},
     "forum_board": {"position"}, "forum_mark": {"board_id"}, "forum_poll_option": {"position"}, "forum_post_image": {"height", "size", "width"},
-    "forum_topic": {"posts", "views"}, "hub_read": {"last_read"}, "hub_room": {"position"},
+    "forum_topic": {"posts", "views"}, "hub_notice": {"message_id"}, "hub_read": {"last_read"}, "hub_room": {"position"},
     "keys_account_key": {"saved"}, "keys_invite": {"used", "uses"}, "keys_passkey": {"sign_count", "synced"},
     "messages_dispatch": {"recipients"}, "messages_group": {"conversation_id"}, "messages_participant": {"cleared_id", "read_id"},
     "messages_message": {"reply_to"}, "messages_shown": {"message_id"}, "messages_shown_line": {"message_id"},
@@ -163,10 +169,23 @@ class Member:
         self.post = self.scalar("SELECT min(id) FROM forum_post WHERE topic_id = :t", t=self.topic)
         self.said(b.post(f"/forum/p/{self.post}/edit", body=f"{mark} schimbat"))
         self.said(b.post("/forum/istoria-noastra/new", poll="1", poll_question=f"{mark} intreaba?", poll_options=f"{mark} da\nNu"))
+        # answered in a room, answering there, coming to a meeting, having looked at the bell
+        mine = self.scalar("SELECT max(id) FROM chat_message WHERE user_id = :u", u=self.id)
+        self.said(self.ion.post("/discutii/taverna", body=f"raspunsul din camera al lui Ion {self.ion.n}", reply_to=mine))
+        his = self.scalar("SELECT max(id) FROM chat_message")
+        self.said(b.post("/discutii/taverna", body=f"{mark} raspunde in camera", reply_to=his))
+        self.said(b.post(f"/discutii/taverna/m/{his}", do="sign", sign="like", on="1"))
+        self.said(b.post(f"/intalniri/{self.meeting}/come", on="1"))
+        assert self.ion.id in self.told_in_rooms() and self.id in self.told_in_rooms()
+        b.get("/clopotel/")
         self.said(b.post("/mesaje/settings", who="nobody"))
         self.said(b.post("/eu/semne", joc="voievodate"))
         self.said(b.post("/forum/settings", part="profile", signature=f"{mark} sub posturi"))
         self.said(b.post("/forum/settings", auto_follow="1", email_daily="1"))
+
+    def told_in_rooms(self):
+        with self.db.session() as s:
+            return set(s.scalars(text("SELECT user_id FROM hub_notice")))
 
     def presses(self):
         b, ion, mark = self.b, self.ion, self.mark
@@ -236,6 +255,8 @@ def others(app):
     with ion.db.session() as s, s.begin():
         s.execute(text("UPDATE playhub_issues_problem SET step = 'fixed', fixed_in = '1.0' WHERE number = 2"))
     Member.problem, Member.mended = problems
+    starts = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=2)
+    Member.meeting = meetings.make(ion.db, "members", {"ro": "Seara de povesti"}, {}, starts=starts, minutes=60, by=team.me())
     Member.doc = document(team, "Linia de la port", who="all")
     return ion, team
 
@@ -262,7 +283,8 @@ def test_all_one_wrote_deleted(app, others):
     m = Member(app, "m", "Zmeurica", "Zmeurel", others)
     held = m.holds()
     assert {("forum_poll_vote", "user_id"), ("forum_thanks", "user_id"), ("track_support", "user_id"), ("proposals_review", "user_id"),
-            ("forum_topic_follow", "user_id"), ("forum_report", "reporter_id"), ("auth_audit_words", "account")} <= held  # fmt: skip
+            ("forum_topic_follow", "user_id"), ("hub_notice", "user_id"), ("hub_look", "user_id"), ("meetings_coming", "user_id"), ("chat_sign", "user_id"),
+            ("forum_report", "reporter_id"), ("auth_audit_words", "account")} <= held  # fmt: skip
     assert m.b.post("/eu/scrise", sure="da").status_code == 303
     want = {(t, c) for t, c in held if ACCOUNTS[t][c][0] == STAYS}
     assert m.holds() == want
@@ -297,7 +319,7 @@ def test_an_account_deleted(app, others):
 PAGES = [
     "/", "/en/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
     "/jocuri/voievodate/probleme/", "/noutati/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", "/discutii/taverna/lines",
-    "/forum/", "/forum/recent", "/forum/recent?show=mine", "/forum/recent?show=unanswered", "/forum/istoria-noastra/", "/forum/notices",
+    "/forum/", "/forum/recent", "/forum/recent?show=mine", "/forum/recent?show=unanswered", "/forum/istoria-noastra/", "/forum/notices", "/clopotel/", "/intalniri/",
     "/forum/despre-playhub/", "/forum/api/b/istoria-noastra", "/mesaje/", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/eu",
 ]
 
@@ -307,7 +329,7 @@ def look(app, others, m, words, more=()):
     ion, team = others
     numbers = (m.topic, topic_of(ion, m.shared) if m.shared else m.topic)
     pages = [*PAGES, *more, *(f"/forum/search?q={w.split()[0]}" for w in words), "/forum/search?q=raspuns", *(x for x in (m.alone, m.shared) if x), m.idea, m.doc,
-             m.problem, f"/forum/u/{m.id}", f"/mesaje/with/{m.id}", *(f"/forum/t/{n}" for n in numbers), *(f"/forum/api/t/{n}" for n in numbers), f"/forum/p/{m.post}"]
+             m.problem, f"/forum/u/{m.id}", f"/membri/{m.id}/", f"/intalniri/{m.meeting}", f"/mesaje/with/{m.id}", *(f"/forum/t/{n}" for n in numbers), *(f"/forum/api/t/{n}" for n in numbers), f"/forum/p/{m.post}"]
     for who, b in (("a visitor", Browser(app)), ("a member", ion), ("the team", team)):
         for page in pages:
             if who == "a member" and page.startswith("/mesaje/with/") and m.b.c.get("/eu").status_code == 200:

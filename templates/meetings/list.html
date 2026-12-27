@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{#- The meetings on now and those ahead, each on its own sheet. -#}
+{% block title %}{{ _("Meetings") }} · {{ app.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">{% endblock %}
+{% block content %}
+<div class="nook meets"><div class="head"><h1>{{ _("Meetings") }}</h1>{% if makes %}<a class="button" href="{{ base }}/new">{{ _("Make a meeting") }}</a>{% endif %}</div>
+{% if rows %}<ol>{% for meeting in rows %}<li class="sheet next"><div class="in">{% with back = base ~ "/" %}{% include "meetings/_card.html" %}{% endwith %}</div></li>{% endfor %}</ol>
+{% else %}<section class="sheet"><div class="in"><p>{{ _("No meeting has been set yet. The next one will be here.") }}</p></div></section>{% endif %}</div>
+{% endblock %}

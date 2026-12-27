@@ -1,0 +1,20 @@
+{#- The bell opened: the answers, the names, the evenings, of all the modules together, the newest first; each leads to the message itself. -#}
+{% extends "layout.html" %}
+{% import "playhub/signs.html" as signs with context %}
+{% from "auth/icon.html" import icon %}
+{% block title %}{{ _("For you") }} · {{ app.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">{% endblock %}
+{% block content %}
+<div class="nook belled"><h1>{{ _("For you") }}</h1>
+<section class="sheet">
+{% if rows %}<ul>{% for r in rows %}
+<li><a class="note bell-{{ r.kind | replace('.', '-') }}{% if r.new %} fresh{% endif %}{% if r.quiet %} soft{% endif %}" href="{{ r.href }}">
+  {% if r.quiet %}<span class="kinds" aria-hidden="true">{{ signs.reaction("like") }}{{ signs.reaction("thanks") }}</span>
+  {%- elif r.icon %}<span class="whose is-{{ r.colour }}">{{ icon(r.icon) }}<i class="pip" aria-hidden="true">{{ signs.px(r.sign) }}</i></span>
+  {%- else %}<span class="whose is-{{ r.colour }}"><i class="thing" aria-hidden="true">{{ signs.px(r.sign) }}</i></span>{% endif %}
+  <span class="tells">{% if r.new %}<span class="visually-hidden">{{ _("New:") }} </span>{% endif %}<span>{% for part in r.parts %}{% if part.as == "who" %}<b dir="auto">{{ part.text }}</b>{% elif part.as %}<span class="{{ part.as }}" dir="auto">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% endfor %}</span>
+  <small>{% if r.module == "forum" and not r.quiet %}{{ _("Forum") }}{% if r.where %}, {% endif %}{% endif %}{% if r.where %}<span dir="auto">{{ playhub.short(r.where) if r.module == "forum" else r.where }}</span>{% endif %}{% if r.where or r.module == "forum" and not r.quiet %} · {% endif %}{{ r.ago }}</small></span></a></li>{% endfor %}</ul>
+<p class="foot">{{ _("The last 30 days stay here.") }}</p>
+{% else %}<div class="none">{{ signs.px("bell") }}<h2>{{ _("Nothing new for now") }}</h2>
+  <p>{{ _("Here you learn when somebody answers you, when you are named, and when something is written in a topic you follow.") }}</p></div>{% endif %}</section></div>
+{% endblock %}

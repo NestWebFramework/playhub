@@ -1,5 +1,5 @@
 {
- "The team has yet to judge a report about something you wrote. You can delete after that, or on {when} at the latest.": "Echipa mai are de judecat o semnalare despre ceva scris de tine. Poți șterge după aceea, sau cel târziu pe {when}.",
+ "The team has yet to judge a report about something you wrote. You can delete after that, or on {when} at the latest.": "Echipa mai are de judecat o raportare despre ceva scris de tine. Poți șterge după aceea, sau cel târziu pe {when}.",
  "@title": "PlayHub · site-ul",
  "@description": "Pagina de pornire, jocurile și pagina fiecăruia.",
  "Games out of our history": "Jocuri din istoria noastră",
@@ -37,7 +37,7 @@
  "A moderator has kept you from writing until {when}.": "Un moderator te-a oprit din scris până la {when}.",
  "The account can be deleted after {when}, when you may write again.": "Contul poate fi șters după {when}, când vei putea scrie din nou.",
  "Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.": "Mesajele tale din camere și de pe forum se șterg definitiv. Dacă alții au răspuns la un subiect al tău, răspunsurile lor rămân, fără titlul și numele tău. Ce au citat alții din mesajele tale rămâne în mesajele lor.",
- "So do your proposals, reviews and problems, your votes and support, what you follow and the reports you sent. A report nobody has judged yet stays, without your name.": "La fel propunerile, părerile și problemele tale, voturile și susținerile, ce urmărești și sesizările trimise. O sesizare nejudecată încă rămâne, fără numele tău.",
+ "So do your proposals, reviews and problems, your votes and support, what you follow and the reports you sent. A report nobody has judged yet stays, without your name.": "La fel propunerile, părerile și problemele tale, voturile și susținerile, ce urmărești și raportările trimise. O raportare nejudecată încă rămâne, fără numele tău.",
  "Everything you wrote is deleted.": "Tot ce ai scris a fost șters.",
  "Your account here is deleted, with everything you wrote.": "Contul tău de aici a fost șters, cu tot ce ai scris.",
  "What PlayHub keeps about you:": "Ce păstrează PlayHub despre tine:",
@@ -114,7 +114,7 @@
  "plays {game}": "joacă {game}",
  "here since {month} {year}": "aici din {month} {year}",
  "Block: {name}": "Blochează: {name}",
- "Blocked: {name}": "Blocat: {name}",
+ "You no longer see what {name} writes.": "Nu mai vezi ce scrie {name}.",
  "You no longer see what {name} writes, neither in the rooms nor at the bell. {name} can no longer write to you privately and does not learn of it.": "Nu mai vezi ce scrie {name}, nici în camere, nici la clopoțel. {name} nu îți mai poate scrie în privat și nu află nimic.",
  "You can change your mind at any time, from your page.": "Te poți răzgândi oricând, din pagina ta.",
  "playhub-site::Block": "Blochează",
@@ -151,5 +151,15 @@
  "playhub-site::October": "octombrie",
  "playhub-site::November": "noiembrie",
  "playhub-site::December": "decembrie",
- "Say {hello}. Choose a beginning and change it as you like; it goes only when you press Send.": "Spune {hello}. Alege un început și schimbă-l cum vrei; pleacă abia când apeși Trimite."
+ "Say {hello}. Choose a beginning and change it as you like; it goes only when you press Send.": "Spune {hello}. Alege un început și schimbă-l cum vrei; pleacă abia când apeși Trimite.",
+ "playhub-site::For you": "Pentru tine",
+ "playhub-site::New:": "Nou:",
+ "playhub-site::The last 30 days stay here.": "Aici rămân ultimele 30 de zile.",
+ "playhub-site::Nothing new for now": "Nimic nou deocamdată",
+ "playhub-site::Here you learn when somebody answers you, when you are named, and when something is written in a topic you follow.": "Aici afli când îți răspunde cineva, când ești pomenit și când se scrie într-un subiect pe care îl urmărești.",
+ "playhub-site::just now": "chiar acum",
+ "playhub-site::yesterday": "ieri",
+ "playhub-site::{n} minute ago": ["acum un minut", "acum {n} minute", "acum {n} de minute"],
+ "playhub-site::{n} hour ago": ["acum o oră", "acum {n} ore", "acum {n} de ore"],
+ "Your reactions in the rooms stay until you take them back, or until you delete the account.": "Reacțiile tale din camere rămân până le iei înapoi sau până îți ștergi contul."
 }

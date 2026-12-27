@@ -68,7 +68,8 @@ def listed(request: Any, mine: list[str]) -> list[dict[str, Any]]:
             last, may = chat.history(db, r.key, limit=1), keeping.may(nest, r.slug)
             ago = (today - datetime.fromisoformat(last[0]["at"]).replace(tzinfo=UTC).astimezone(HERE).date()).days if last else None
             who = levels.label(levels.level(f"hub:{r.slug}"))
-            there.append({**row, "who": words(who), "ago": ago, "up": may.up, "down": may.down})
+            line = keeping.pinned(nest, r)
+            there.append({**row, "pinned": words(line.words) if line else "", "who": words(who), "ago": ago, "up": may.up, "down": may.down})
         out.append({"slug": zone, "rooms": there, "closed": shut})
     return out
 
@@ -125,6 +126,21 @@ def change(request: Any, user: Any, room: Any, zone: str, said: dict[str, str]) 
     nest = request.app.state.nest
     title, about = _texts(nest, said)
     _done(request, user, "team.room_change", zone, room.slug, lambda: keeping.change(nest, room.slug, title=title, about=about), _name(nest, room), tidy_name(title["ro"]))
+
+
+def pin(request: Any, user: Any, room: Any, zone: str, form: Any) -> None:
+    """The line at the head of the room, written or changed (``form``: keeping.pin_fields')."""
+    nest = request.app.state.nest
+    typed = keeping.pin_typed(request, form)
+    was, words = keeping.pinned(nest, room), next(iter(" ".join(x.split()) for x in typed["line"].values()), "")
+    before = next(iter(keeping.texts(nest, was.words).values()), "") if was else ""
+    _done(request, user, "team.room_pin", zone, room.slug, lambda: keeping.pin(nest, room.slug, **typed), before, words)
+
+
+def unpin(request: Any, user: Any, room: Any, zone: str) -> None:
+    nest = request.app.state.nest
+    if (was := keeping.pinned(nest, room)) is not None:  # else its time has passed: the page was old
+        _done(request, user, "team.room_unpin", zone, room.slug, lambda: keeping.unpin(nest, room.slug), next(iter(keeping.texts(nest, was.words).values()), ""))
 
 
 def move(request: Any, user: Any, room: Any, zone: str, way: str) -> None:

@@ -50,7 +50,7 @@
   {% if waits %}<p class="notice">{{ _("The team has yet to judge a report about something you wrote. You can delete after that, or on {when} at the latest.", when=waits) }}</p>{% else %}
   <details><summary>{{ _("Delete everything I wrote") }}</summary>
     <form method="post" action="/eu/scrise">{{ csrf_field }}
-      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }} {{ _("So do your proposals, reviews and problems, your votes and support, what you follow and the reports you sent. A report nobody has judged yet stays, without your name.") }} {{ _("What you sent us by the page Write to us with your name goes too.") }}</p>
+      <p>{{ _("Your messages in the rooms and your posts on the forum are deleted for good. Where others answered a topic of yours, their answers stay, without your title and name. What others quoted from you stays in their posts.") }} {{ _("So do your proposals, reviews and problems, your votes and support, what you follow and the reports you sent. A report nobody has judged yet stays, without your name.") }} {{ _("What you sent us by the page Write to us with your name goes too.") }} {{ _("Your reactions in the rooms stay until you take them back, or until you delete the account.") }}</p>
       <p>{{ _("Private messages are not deleted here: you delete your copy of a conversation from its own page.") }}</p>
       <label class="check"><input type="checkbox" name="sure" value="da" required> {{ _("I am sure") }}</label>
       <p class="acts"><button class="danger">{{ _("Delete everything I wrote") }}</button></p></form></details>

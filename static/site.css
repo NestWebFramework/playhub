@@ -193,3 +193,6 @@ main form.stack details[open] > summary::before { transform: rotate(90deg); }
 /* --- private messages: a conversation has the page to itself, as a room has --- */
 body:has(> main > .talk) > .site-footer { display: none; }
 .vouch h2 { font-size: 1.5rem; }
+
+/* the panel's first words nobody answered (playhub-team): a room's or a person's name may be one long word */
+.team > .first-words { grid-template-columns: minmax(0, 1fr); } .first-words .who > div { min-width: 0; overflow-wrap: anywhere; }

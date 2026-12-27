@@ -30,6 +30,8 @@ ROWS = (
     ("Writes news and guides", "team.news"),
     ("Puts up polls", "team.news"),
     ("Makes, changes and closes rooms", "team.rooms"),
+    ("Pins a line at the head of a room", "team.rooms"),
+    ("Sets the meetings and calls them off", "meetings.manage"),
     ("Proposals: the next step", "proposals.manage"),
     ("Proposals: the documents not published yet", "proposals.drafts"),
     ("Problems: answer and step", "forum.status"),
@@ -130,6 +132,8 @@ def setup(host: ModuleHost) -> None:
             links.append({"href": f"{base}/noutati", "label": _("News")})
         if rooms.zones(user, list(levels().games)):
             links.append({"href": f"{base}/camere", "label": _("Rooms")})
+        if user.can_anywhere("meetings.manage"):
+            links.append({"href": f"{base}/intalniri", "label": _("Meetings")})
         if user.can_anywhere("proposals.manage"):
             links.append({"href": f"{base}/propuneri", "label": _("Proposals")})
         reach = subjects.reach(host.host_of("contact").state["settings"], user)

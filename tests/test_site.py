@@ -323,7 +323,7 @@ def test_a_report_not_judged_holds_the_deleting(app):
         said = s.scalar(select(ChatMessage.id).where(ChatMessage.user_id == me))
     assert chat.report(one.db, said, other.me())
     page = one.get("/eu").text
-    assert "mai are de judecat o semnalare" in page and 'action="/eu/cont"' not in page and 'action="/eu/scrise"' not in page
+    assert "mai are de judecat o raportare" in page and 'action="/eu/cont"' not in page and 'action="/eu/scrise"' not in page
     for way in ("/eu/cont", "/eu/scrise"):
         assert one.post(way, sure="da").status_code == 409
     assert "Gaita" in one.get("/eu").text and "vorba semnalata" in other.get("/discutii/taverna").text

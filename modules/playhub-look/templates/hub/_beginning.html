@@ -1,0 +1,23 @@
+{#- Under a room's last words, for who may write there: the welcome of one who has just come; three questions where nobody has written yet;
+    a way to answer where nobody has since yesterday. A question is a link that puts its words in the box: they go when one presses Send. -#}
+{% set at_room = base ~ "/" ~ room.slug %}
+{% set welcomed %}{% include "playhub-site/_welcome.html" ignore missing %}{% endset %}
+{% if welcomed | trim %}{{ welcomed }}
+{% elif not lines and not room.slug.startswith(("cancelaria", "anunturi")) %}
+{% set help = room.slug.endswith("-ajutor") %}
+{% if help %}{% set asks = (_("What do I prepare for the first winter?"), _("Where do I get seeds?"), _("How do I find work?")) %}
+{% elif room.slug.startswith("voievodate") %}{% set asks = (_("Good to see you all! Who else is here?"), _("How is your settlement doing?"), _("What have you built lately?")) %}
+{% elif room.slug.startswith(("principate", "republici")) %}{% set asks = (_("What do you look forward to most?"), _("Who comes here from Voievodate?"), _("What would you like to be in it?")) %}
+{% else %}{% set asks = (_("Good to see you all! Who else is here?"), _("What are you playing these days?"), _("I have a question")) %}{% endif %}
+<section class="room-first"><h2>{{ _("Ask the first question") if help else _("Begin the talk") }}</h2>
+  <p>{{ _("Somebody who has been through it can answer you. No question is too small.") if help else _("Nobody has written here yet. Those who come after you will find your words.") }}</p>
+  <ul>{% for a in asks %}<li><a href="{{ at_room }}?say={{ a | urlencode }}#hub-say" rel="nofollow">{{ a }}</a></li>{% endfor %}</ul>
+  <p class="small">{{ _("Touch one and it comes into the writing box. Change it as you like; it goes only when you press Send.") }}</p></section>
+{% elif lines and days is defined and lines[-1].day is defined and not lines[-1].mine %}
+{#- a day by the clock and more: yesterday at this hour or before it, or a day before that -#}
+{% set last, now, ns = lines[-1], moment[:16], namespace(day="") %}{% for m in lines if m.begins %}{% set ns.day = m.begins %}{% endfor %}
+{% if ns.day != days.today and (ns.day != days.yesterday or last.at[11:16] <= now[11:]) %}
+<section class="room-quiet" data-after="{{ last.id }}"><h2>{% if ns.day == days.yesterday %}{{ _("Nobody has written since yesterday") }}{% else %}{{ _("Nobody has written since {day}", day=ns.day | lower if locale == "ro" else ns.day) }}{% endif %}</h2>
+  {% if last.may is defined and last.may.reply %}<p>{{ _("If you answer, {name} is told by the bell.", name=last.name) }}</p>
+  <a class="button" rel="nofollow" href="{{ at_room }}?answer={{ last.id }}#hub-say">{{ _("Answer") }}</a>{% endif %}</section>
+{% endif %}{% endif %}

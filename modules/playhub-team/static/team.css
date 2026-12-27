@@ -64,6 +64,12 @@
 .said-one b { font-weight: 500; }
 .said-one .text { margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
 .said-one.bad { border: 2px solid #a8231c; }
+.as-was { margin-top: 10px; padding-left: 12px; border-left: 3px solid var(--edge); }
+/* the first words nobody answered, under the reports */
+.team > .first-words { gap: 10px; margin-top: 18px; }
+.first-words .who p { overflow-wrap: anywhere; }
+.team .pinned-line { grid-template-columns: minmax(0, 1fr); margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+.pinned-line input { min-width: 0; max-width: 100%; }
 /* the history */
 .team-filter { display: flex; flex-wrap: wrap; gap: 8px; }
 .team-filter select { width: auto; max-width: 100%; flex: 0 1 auto; }

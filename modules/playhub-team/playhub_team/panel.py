@@ -14,7 +14,8 @@ from nest_auth.audit import ActRefused
 from nest_auth.sessions import AccountError, close_all_sessions
 from nest_content.service import ContentError
 from nest_db import Database
-from nest_hub import RoomError
+from nest_hub import RoomError, keeping
+from nest_meetings import web as meetings
 from nest_proposals import service as proposals
 from starlette.concurrency import run_in_threadpool
 
@@ -90,7 +91,8 @@ def first_page(request: Request, user: Any) -> str:
 def reports_page(request: Request, user: CurrentUser = Depends(require_user)):
     if not reports.judges(user):
         return _to(request, first_page(request, user))
-    return _page(request, "reports", rows=reports.waiting(request, user), private=reports.private(request, user))
+    first = reports.first_words(request, user)
+    return _page(request, "reports", faces=[m["id"] for m in first], rows=reports.waiting(request, user), private=reports.private(request, user), first=first)
 
 
 def _one(request: Request, user: Any, r: Any, status: int = 200, error: str = "", said: Any = None) -> Any:
@@ -122,6 +124,8 @@ def _decide(request: Request, user: Any, kind: str, item: int, form: Any) -> Any
             toast(request, _("This one does not wait for you any more."), level="warning")
             return _to(request)
         raise
+    if r.wording != str(form.get("wording") or "") and not form.get("up"):  # corrected since the page was opened: other words
+        return _one(request, user, r, 409, _("The message was corrected meanwhile. Read it again before you decide."))
     what, why = str(form.get("what") or ""), " ".join(str(form.get("why") or "").split())[:WHY]
     hours = int(form.get("hours")) if str(form.get("hours") or "").isdecimal() and len(str(form.get("hours"))) < 6 else 0
     again = partial(_one, request, user, r, said={"what": what, "why": why, "hours": hours})
@@ -181,6 +185,18 @@ def proposals_page(request: Request, user: CurrentUser = Depends(require_user), 
     if not rows:
         raise HTTPException(404)
     return _page(request, "proposals", rows=rows)
+
+
+# --- the meetings -----------------------------------------------------------------------------------------
+
+
+@admin.get("/intalniri")
+def meetings_page(request: Request, user: CurrentUser = Depends(require_user)):
+    """The meetings ahead of the parts one looks after. They are made and changed on the site's own pages (Nest's meetings)."""
+    if not meetings.mine(request):
+        raise HTTPException(404)
+    rows = [m for m in meetings.shown(request, meetings.readable(request)) if m["manage"]]
+    return _page(request, "meetings", rows=rows, at=request.app.state.nest.module_url("meetings").rstrip("/"))
 
 
 # --- the history -----------------------------------------------------------------------------------------
@@ -463,13 +479,14 @@ def rooms_page(request: Request, user: CurrentUser = Depends(require_user)):
     return _page(request, "rooms", zones=rooms.listed(request, _keeps(request, user)))
 
 
-def _room_form(request: Request, zone: str, room: Any = None, said: Any = None, status: int = 200, error: str = "") -> Any:
-    """The form of a new room of a zone, or to change one."""
+def _room_form(request: Request, zone: str, room: Any = None, said: Any = None, status: int = 200, error: str = "", *, pinned: Any = None, wrong: str = "") -> Any:
+    """The form of a new room of a zone, or to change one; beside this the line pinned in it (``pinned``: as typed, ``wrong``: why not)."""
     nest, locale = request.app.state.nest, translator(request).locale
     levels, hub, more = module_state(request, "playhub-site")["levels"], nest.module_state["hub"], {"closes": False}
     if room is not None:
         who = levels.label(levels.level(f"hub:{room.slug}"))
-        more = {"name": hub["say"](room.title, locale), "who": who.get(locale) or who["ro"], "closes": rooms.stays(nest, room) is None}
+        more = {"name": hub["say"](room.title, locale), "who": who.get(locale) or who["ro"], "closes": rooms.stays(nest, room) is None,
+                "pin": keeping.pin_fields(request, room, pinned), "wrong": wrong}  # fmt: skip
         said = said or rooms.form(nest, room)
     return _page(request, "room", status, part=zone, one=room, said=said or {}, error=error, days=hub["keep_days"], opened=bool(zone and levels.games[zone].get("playable")),
                  most={"title": hub["title_most"], "about": hub["about_most"]}, **more)  # fmt: skip
@@ -539,6 +556,28 @@ def _change_room(request: Request, user: Any, slug: str, form: Any) -> Any:
 def _refused(request: Request, slug: str, e: RoomError) -> RedirectResponse:
     """The page was old: the list as it is now, and why."""
     toast(request, _why_not(request, e), level="warning")
+    return _to_room(request, slug)
+
+
+@admin.post("/camere/{slug}/fixat")
+async def room_pin(request: Request, slug: str, user: CurrentUser = Depends(require_user)):
+    """The line pinned at the head of the room, or (``off``) taken away."""
+    return await run_in_threadpool(_pin, request, user, slug, await _form(request))
+
+
+def _pin(request: Request, user: Any, slug: str, form: Any) -> Any:
+    room, zone = _of_theirs(request, user, slug)
+    if room.closed_at is not None:
+        return _refused(request, slug, RoomError("closed"))
+    if form.get("off"):
+        rooms.unpin(request, user, room, zone)
+        toast(request, _words(request)("The line is taken off."))
+        return _to_room(request, slug)
+    try:
+        rooms.pin(request, user, room, zone, form)
+    except RoomError as e:
+        return _room_form(request, zone, room, None, 400, pinned=form, wrong=_why_not(request, e))
+    toast(request, _words(request)("The line stands at the head of the room."))
     return _to_room(request, slug)
 
 

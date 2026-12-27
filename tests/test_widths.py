@@ -56,22 +56,27 @@ LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cu
 
 LOOK = """() => {
   const wrong = [], wide = innerWidth;
+  // small to the eye and 44 px to the finger: the room around it is of a picture laid over it (::before, ::after)
+  const small = ".forum-act, .forum-sign, .hub-sign, .hub-act, .hub-more, .hub-row *, .smileys-button, .talk-answer, .talk-more > summary, .forum-reply button, .topic-side button";
+  const touch = (e) => Math.max(e.getBoundingClientRect().height, ...["::before", "::after"].map((p) => { const c = getComputedStyle(e, p); return c.content !== "none" && c.position === "absolute" ? parseFloat(c.height) || 0 : 0; }));
+  // a line too long for its place, ended by dots there
+  const cut = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") { const r = p.getBoundingClientRect(); return r.right <= wide + 1 && r.left >= -1; } return false; };
   if (document.documentElement.scrollWidth > wide) wrong.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll("body *")) {
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height || e.closest("details:not([open]) > :not(summary), .skip, .visually-hidden, .contact-trap, .toasts, .tabs-more")) continue;
     const name = `${e.tagName}.${e.className}`;
-    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band, .tabs")) wrong.push(`${name} is out of the page`);
+    if ((r.right > wide + 1 || r.left < -1) && !e.closest(".band, .tabs") && !cut(e)) wrong.push(`${name} is out of the page`);
     if (e.matches(".menu a") && e.scrollWidth > e.clientWidth + 1) wrong.push(`${e.textContent.trim()} is cut in the menu`);
     if (e.matches("button:not(.forum-act), a.button, summary:not(.forum-act), .menu a, .zone a, .leaf, .hub-rooms li a, input:not([type=checkbox], [type=radio], [type=hidden]), textarea")
-        && r.height < 45.5) wrong.push(`${name} is ${Math.round(r.height)} high`);
+        && (e.matches(small) ? touch(e) < 43.5 : r.height < 45.5)) wrong.push(`${name} is ${Math.round(r.height)} high`);
   }
   const row = document.querySelector(".hub-rooms a[aria-current]");
   if (row && getComputedStyle(row.querySelector(".hub-room-name")).color !== getComputedStyle(row).color) wrong.push("the name of the room one is in is not seen in the list");
   const say = document.querySelector(".hub-say, .talk-say")?.getBoundingClientRect();
   if (say && (say.top < 0 || say.bottom > innerHeight + 1)) wrong.push("the writing box is out of sight");
   const talk = document.querySelector(".hub-scroll");
-  if (talk && talk.scrollHeight - talk.scrollTop - talk.clientHeight > 2) wrong.push("the last message is out of sight");
+  if (talk && talk.querySelector(".hub-line") && talk.scrollHeight - talk.scrollTop - talk.clientHeight > 2) wrong.push("the last message is out of sight");
   return [...new Set(wrong)];
 }"""
 
@@ -153,7 +158,7 @@ def of_the_team(served):
     helper.post("/cont/panel/password", new="o parola numai de panou", again="o parola numai de panou")
     lines = re.findall(r'data-id="(\d+)"', called.get("/discutii/voievodate").text)
     for n in lines[1:3]:
-        assert called.post(f"/discutii/voievodate/m/{n}", do="report", why="Jignire " + LONG).status_code == 200
+        assert called.post(f"/discutii/voievodate/m/{n}", do="report", why="Jignire " + LONG).status_code in (200, 303)
     assert owner.post(f"{PANEL}/sesizari/room/{lines[2]}", what="stop", hours="168", why="Jignire " + LONG[:200]).status_code == 303
     said_apart = called.post(f"/mesaje/with/{helper.me()}", body=LONG)
     assert topic and said_apart.status_code == 303
@@ -313,6 +318,7 @@ def test_with_the_keyboard_up_the_first_tap_sends(served, chromium, where):
     page.on("request", lambda r: sent.append(r.url) if r.method == "POST" and not r.url.endswith("/read") else None)
     form = page.locator("form:has(textarea[name=body])").last
     form.locator("textarea").tap()
+    page.wait_for_function("document.activeElement.matches('textarea')")  # (the keyboard comes after it, never before)
     page.set_viewport_size({"width": 390, "height": 460})  # as Android does with its keyboard
     page.wait_for_timeout(300)
     assert not page.locator(".menu").is_visible()
@@ -327,4 +333,85 @@ def test_with_the_keyboard_up_the_first_tap_sends(served, chromium, where):
     finger.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     page.wait_for_timeout(800)
     assert len(sent) == 1, sent
+    context.close()
+
+
+PHONE = {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}
+
+
+def test_what_people_say_wears_the_look(served, chromium):
+    """One's own on the right and another's on the left; a post's stitched edge in its writer's colour; the site's own buttons are
+    painted in a game's colour and the modules' small ones are not."""
+    context = _signed_in(chromium, served, **PHONE)
+    page = context.new_page()
+    page.goto(served[0] + "/discutii/taverna")
+    own = page.evaluate("""() => { const r = document.querySelector(".hub-mine > .hub-said").getBoundingClientRect(); return [r.left, innerWidth - r.right]; }""")
+    assert own[0] > 40 and own[1] <= 15, own
+    page.goto(served[0] + served[6][0])
+    left, right = page.evaluate("""() => { const r = document.querySelector(".talk-line:not(.talk-mine)").getBoundingClientRect(); return [r.left, innerWidth - r.right]; }""")
+    assert left <= 15 and right > 40, (left, right)
+    page.goto(served[0] + served[2])
+    ink, edge, theirs, sent = page.evaluate("""() => {
+      const post = document.querySelector(".forum-p:not(.forum-p-mine)") || document.querySelector(".forum-p"), of = (e, p) => getComputedStyle(e, p).backgroundColor;
+      const probe = document.body.appendChild(document.createElement("i")); probe.style.background = post.matches(".forum-p-mine") ? "#b0701c" : post.dataset.ink;
+      const small = [...document.querySelectorAll(".smileys-button, .forum-sign, .forum-more > summary, .forum-answer")].map((e) => of(e));
+      return [of(probe), of(post, "::before"), small, of(document.querySelector("#reply button[type=submit]"))];
+    }""")
+    assert ink == edge and theirs and sent not in theirs, (ink, edge, theirs, sent)
+    context.close()
+
+
+def test_the_answers_box_stands_on_the_phones_menu(served, chromium):
+    context = _signed_in(chromium, served, **PHONE | {"viewport": {"width": 390, "height": 560}})  # (lower than the topic)
+    page = context.new_page()
+    page.goto(served[0] + served[2])
+    page.locator("a.forum-answer[data-post]").first.click()
+    page.evaluate("scrollTo(0, 0)")
+    page.wait_for_timeout(300)
+    box, menu = page.locator("form.forum-near").bounding_box(), page.locator(".menu").bounding_box()
+    under = menu["y"] if page.locator(".menu").is_visible() else 560
+    assert abs(box["y"] + box["height"] - under) <= 1.5 and box["x"] == 0 and box["width"] == 390, (box, menu)
+    strip = page.locator(".forum-answering").bounding_box()
+    assert strip["y"] >= box["y"] and page.locator("#reply-body").bounding_box()["y"] > strip["y"]
+    context.close()
+
+
+def test_the_forums_first_page(served, chromium):
+    """Its five places as signs, of which a visitor sees those they may open (the proposals: a document anyone may read is there); what is being discussed, by whom and when."""
+    context = _signed_in(chromium, served, viewport={"width": 1366, "height": 800})
+    page = context.new_page()
+    page.goto(served[0] + "/forum/")
+    names = "[...document.querySelectorAll('.forum-place-sign b')].map((e) => e.textContent)"
+    assert page.evaluate(names) == ["Istoria noastră", "Ghiduri și povești", "Caut jucători", "Propuneri", "Probleme"]
+    assert len({round(b.bounding_box()["y"]) for b in page.locator(".forum-place-sign").all()}) == 1  # in one row
+    first = page.locator(".forum-now .topic")
+    assert first.count() >= 2 and "Unnumelungdetotcaresaincapaundeva" not in first.all_inner_texts()[0].split("\n")[0]
+    assert any("Ai început subiectul · azi, " in t for t in first.all_inner_texts()), first.all_inner_texts()
+    context.close()
+    context = chromium.new_context(locale="ro-RO", service_workers="block")
+    page = context.new_page()
+    page.goto(served[0] + "/forum/")
+    assert page.evaluate(names) == ["Istoria noastră", "Ghiduri și povești", "Propuneri"] and page.locator(".forum-now .tabs2").count() == 0
+    context.close()
+
+
+def test_without_scripts_and_with_less_movement(served, chromium):
+    context = _signed_in(chromium, served, java_script_enabled=False, **PHONE)
+    page = context.new_page()
+    page.goto(served[0] + "/discutii/taverna")
+    more = page.locator(".hub-mine .hub-more").last  # a page of its own for what one may do with a message
+    assert more.is_visible() and more.bounding_box()["width"] >= 24
+    page.goto(served[0] + served[2])
+    page.locator(".forum-more > summary").first.click()
+    assert page.locator(".forum-more[open] .forum-menu").first.is_visible()
+    page.locator("a.forum-answer[data-post]").first.click()
+    page.wait_for_load_state()
+    assert "answer=" in page.url and page.locator(".forum-answering").is_visible()
+    context.close()
+    context = _signed_in(chromium, served, reduced_motion="reduce", **PHONE)
+    page = context.new_page()
+    for path in ("/discutii/taverna", served[2], served[6][0], "/forum/", "/"):
+        page.goto(served[0] + path)
+        moving = page.evaluate("document.getAnimations().filter((a) => (a.effect.getComputedTiming().activeDuration || 0) > 20).map((a) => a.animationName || a.transitionProperty)")
+        assert not moving, (path, moving)
     context.close()

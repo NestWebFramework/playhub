@@ -24,7 +24,7 @@ from sqlalchemy import select
 from nest import translator
 from nest.host import module_state
 
-from . import marks, promised, seen
+from . import bell, marks, promised, seen
 from .folk import Folk
 from .games import Worlds, words
 from .levels import Levels, holds
@@ -57,6 +57,10 @@ class Shown:
     def unread(self) -> int:
         """How many private messages wait for the one signed in."""
         return pairs.unread(self._db, self._user.id) if self._user else 0
+
+    def bell(self) -> int:
+        """How many things are new at the bell for the one signed in."""
+        return bell.count(self._request, self._user) if self._user else 0
 
     def mute_hours(self) -> list[int]:
         """For how long the one who asks may keep somebody from writing everywhere, as the forum offers it."""

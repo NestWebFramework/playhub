@@ -1,0 +1,12 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-team/_bits.html" as b with context %}
+{% block title %}{{ _("Meetings") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><div class="team-top"><h1>{{ _("Meetings") }}</h1><a class="button" href="{{ at }}/new">{{ _("New meeting") }}</a></div>
+{% for m in rows %}<article class="who no-face{% if m.cancelled %} shut{% endif %} is-playhub"><div><b dir="auto">{{ m.title }}</b>
+  <p class="muted team-place"><time datetime="{{ m.iso }}">{{ m.when }}</time>{% if m.cancelled %} · {{ _("called off") }}{% elif m.state == "on" %} · {{ _("on now") }}{% endif %}</p>
+  {% if m.readers %}<p class="chips"><span class="tag">{{ m.readers.label }}</span></p>{% endif %}</div>
+  <div class="moves"><a class="button secondary" href="{{ m.href }}" aria-label="{{ _('See: {name}', name=m.title) }}">{{ _("See it") }}</a><a class="button secondary" href="{{ m.href }}/edit" aria-label="{{ _('Change: {name}', name=m.title) }}">{{ _("Change") }}</a></div></article>
+{% else %}<p class="lead">{{ _("No meeting is set.") }}</p>{% endfor %}
+<p class="muted">{{ _("Those who say they come are told by the bell when it begins. A meeting called off tells nobody by itself: say it in the room too.") }}</p></div>
+{% endblock %}

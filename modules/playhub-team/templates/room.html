@@ -20,5 +20,9 @@
     <label class="pick"><input type="radio" name="who" value="team"{% if said.get("who") == "team" %} checked{% endif %}><span>{{ _("Only the {game} team", game=game or app.title) }}</span></label>
     <small id="for-good">{{ _("It cannot be changed once the room is made.") }}</small></fieldset>{% endif %}
   <p class="acts"><button>{{ _("Save") if one else _("Make the room") }}</button> <a class="button secondary" href="{{ base }}/camere">{{ _("Give up") }}</a></p></form>
+{% if one %}<form class="team-stack team-narrow pinned-line is-{{ part or 'playhub' }}" id="fixat" method="post" action="{{ base }}/camere/{{ one.slug }}/fixat">{{ csrf_field }}<h2>{{ _("The pinned line") }}</h2>
+  {% if wrong %}<p class="notice danger" role="alert">{{ wrong }}</p>{% endif %}
+  {% include "hub/_pin_fields.html" %}
+  <p class="acts"><button>{{ _("Pin it") }}</button>{% if pin.there %} <button class="secondary" name="off" value="1" formnovalidate>{{ _("Take it off") }}</button>{% endif %}</p></form>{% endif %}
 {% if closes %}<details class="ask-first"><summary class="button danger">{{ _("Close the room") }}</summary><form method="post" action="{{ base }}/camere/{{ one.slug }}/inchide">{{ csrf_field }}<p>{{ ngettext("Nobody writes in it any more. It stays in the list for {n} more day, and until then you can open it again. Each message is deleted, as in any room, {n} day after it was written.", "Nobody writes in it any more. It stays in the list for {n} more days, and until then you can open it again. Each message is deleted, as in any room, {n} days after it was written.", days) }}</p><button class="danger">{{ _("Close the room") }}</button></form></details>{% endif %}</div>
 {% endblock %}

@@ -11,5 +11,10 @@
   <p class="muted"><span dir="auto">{{ playhub.short(r.where) }}</span>{% if r.zone and helpers.game(r.zone) not in playhub.short(r.where) %} · {{ helpers.game(r.zone) }}{% endif %} · {{ b.when(r.first) }} · {{ ngettext("One member", "{n} members", r.count) }}</p>
   {% if r.passed %}<p class="muted">{{ _("Passed up to you.") }}{% if r.passed.why %} <span dir="auto">{{ r.passed.why }}</span>{% endif %}</p>{% endif %}</div>
   <a class="button" href="{{ base }}/sesizari/{{ r.kind }}/{{ r.id }}">{{ _("Open") }}</a></article>
-{% else %}{% if not (private and private.count) %}<p class="lead">{{ _("Nothing waits for you.") }}</p>{% endif %}{% endfor %}</div>
+{% else %}{% if not (private and private.count) %}<p class="lead">{{ _("Nothing waits for you.") }}</p>{% endif %}{% endfor %}
+{% if first %}<section class="team-stack first-words" aria-labelledby="first-words"><div><h2 id="first-words">{{ _("First words without an answer") }}</h2>
+  <p class="muted">{{ _("They wrote here for the first time, and nobody has answered yet.") }}</p></div>
+{% for m in first %}<article class="who is-{{ m.zone or 'playhub' }}">{{ b.face(m.id, m.name) }}<div><b dir="auto">{{ m.name }}</b> <span class="muted"><span dir="auto">{{ m.where }}</span>{% if m.zone and helpers.game(m.zone) not in m.where %} · {{ helpers.game(m.zone) }}{% endif %} · {{ b.when(m.at) }}</span>
+  <p dir="auto">{{ m.text | truncate(200) }}</p></div>
+  <a class="button secondary" href="{{ m.href }}" aria-label="{{ _('Answer: {name}', name=m.name) }}">{{ _("Answer") }}</a></article>{% endfor %}</section>{% endif %}</div>
 {% endblock %}

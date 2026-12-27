@@ -6,13 +6,15 @@
 <h1 dir="auto">{{ r.reasons[0] | truncate(80) if r.reasons else _("A reported message") }}</h1>
 {% if error %}<p class="notice danger" role="alert">{{ error }}</p>{% endif %}
 <div class="team-two"><div class="team-stack">
-  {% for m in lines %}<article class="said-one{% if m.bad %} bad{% endif %}"><p>{% if icons.get(m.id) %}{{ b.face(m.id, m.name) }} {% endif %}<b dir="auto">{{ m.name }}</b> <span class="muted">{{ b.when(m.at) }}{% if m.bad %} · {{ _("the reported message") }}{% endif %}{% if m.hidden %} · {{ _("hidden") }}{% endif %}</span></p>
-    <p class="text" dir="auto">{{ m.text }}</p></article>{% endfor %}
+  {% for m in lines %}<article class="said-one{% if m.bad %} bad{% endif %}"><p>{% if icons.get(m.id) %}{{ b.face(m.id, m.name) }} {% endif %}<b dir="auto">{{ m.name }}</b> <span class="muted">{{ b.when(m.at) }}{% if m.bad %} · {{ _("the reported message") }}{% endif %}{% if m.hidden %} · {{ _("hidden") }}{% endif %}{% if m.bad and r.gone %} · {{ _("deleted by the one who wrote it") }}{% elif m.bad and r.wording %} · {{ _("corrected since") }}{% endif %}</span></p>
+    <p class="text" dir="auto">{{ m.text }}</p>
+    {% if m.bad %}{% for w in r.words %}<div class="as-was"><small>{{ _("As it was when somebody reported it:") }}</small><p class="text" dir="auto">{{ w }}</p></div>{% endfor %}
+    {% if r.first_words %}<div class="as-was"><small>{{ _("As it was first written:") }}</small><p class="text" dir="auto">{{ r.first_words }}</p></div>{% endif %}{% endif %}</article>{% endfor %}
   {% if r.kind == "forum" %}<p><a href="/forum/p/{{ r.id }}">{{ _("See it in its place") }}</a></p>{% endif %}
   {% if r.reasons or r.passed %}<div class="card">{% for w in r.reasons %}<p><b>{{ _("A member wrote:") }}</b> <span dir="auto">{{ w }}</span></p>{% endfor %}
     {% if r.passed %}<p><b>{{ _("Passed up to you.") }}</b> <span dir="auto">{{ r.passed.why }}</span></p>{% endif %}</div>{% endif %}
 </div>
-<form class="card team-stack" method="post">{{ csrf_field }}
+<form class="card team-stack" method="post">{{ csrf_field }}<input type="hidden" name="wording" value="{{ r.wording }}">
   {% set what = said.get("what") or "hide" %}
   <fieldset><legend>{{ _("What do we do?") }}</legend>
     <label class="pick"><input type="radio" name="what" value="nothing"{% if what == "nothing" %} checked{% endif %}><span>{{ _("Nothing, it is all right") }}</span></label>

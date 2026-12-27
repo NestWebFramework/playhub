@@ -22,13 +22,14 @@ HIDES = ("chat.hide", "forum.post_hide", "forum.topic_hide", "messages.hide", "p
 STOPS = ("chat.mute", "forum.member_mute")
 ROOMS = {
     "team.room_make": "Made a room", "team.room_change": "Changed a room", "team.room_move": "Moved a room",
-    "team.room_close": "Closed a room", "team.room_open": "Opened a room again",
+    "team.room_close": "Closed a room", "team.room_open": "Opened a room again", "team.room_pin": "Pinned a line in a room", "team.room_unpin": "Took a pinned line off",
 }  # fmt: skip
 KINDS = {  # what one may look for: (words, the acts)
     "roluri": ("Roles", or_(E.action.like("auth.%"), and_(E.action.like("team.%"), E.action.not_in(("team.pass_up", "team.news", *ROOMS))))),
     "ascunse": ("Hidden messages", E.action.in_(HIDES)),
     "propuneri": ("Proposals and problems", or_(E.action.like("proposals.%"), E.action.like("playhub-issues.%"), E.action == "forum.topic_status")),
     "camere": ("Rooms", E.action.in_(tuple(ROOMS))),
+    "intalniri": ("Meetings", E.action.like("meetings.%")),
     "opriri": ("Stops", E.action.in_((*STOPS, "chat.unmute", "forum.member_unmute"))),
 }
 ROLES = KINDS["roluri"][1]
@@ -80,9 +81,10 @@ DEEDS = {  # what those who judge do, said of them; the modules' own names for i
     "proposals.delete": "Deleted a document not published", "proposals.sort": "Changed a proposal's tags and links",
     "proposals.join": "Joined a proposal to another", "proposals.part": "Set a proposal on its own again",
     "proposals.poll": "Opened a poll under a proposal", "proposals.tags": "Changed the tags",
+    "meetings.make": "Made a meeting", "meetings.change": "Changed a meeting", "meetings.cancel": "Called a meeting off", "meetings.restore": "Said a meeting is held after all",
     "playhub-issues.hide": "Hid a problem", "playhub-issues.show": "Showed a problem again",
 }  # fmt: skip
-THINGS = ("proposals.", "playhub-issues.")  # what is told by its own title, not by whose it was
+THINGS = ("proposals.", "playhub-issues.", "meetings.")  # what is told by its own title, not by whose it was
 
 
 def seen_by(user: Any) -> list[Any]:

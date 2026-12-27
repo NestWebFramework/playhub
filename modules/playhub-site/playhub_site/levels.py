@@ -37,7 +37,9 @@ from nest_auth import active_user
 from nest_chat import service as chat
 from nest_forum import moderation
 from nest_forum import service as forum
+from nest_meetings.models import Meeting
 from nest_vouch import identities
+from sqlalchemy import select
 
 from nest.host import HostError
 
@@ -172,6 +174,9 @@ class Levels:
 
     def _written(self, at: str) -> bool:
         kind, _, slug = at.partition(":")
+        if kind == "meetings":
+            with self._db.session() as s:
+                return s.scalar(select(Meeting.id).where(Meeting.audience == slug).limit(1)) is not None
         if kind == "hub":
             return bool(chat.history(self._db, f"hub.{slug}", limit=1))
         b = forum.board(self._db, slug)
@@ -261,6 +266,15 @@ class Levels:
         if kind == "game":
             return {"ro": f"Jucători {title}", "en": f"{title} players"}
         return {"ro": f"Echipa {title}", "en": f"The {title} team"}
+
+    def audiences(self, _ask: Any = None) -> list[dict[str, Any]]:
+        """meetings.audiences: whom an evening may be made for, and in which zone one holds the right to make it: the members, and
+        each game's players (until it opens, the members too, as in its rooms)."""
+        out = [{"key": "members", "label": {"ro": "Toți membrii", "en": "All the members"}, "scope": COMMON}]
+        for slug, g in self.games.items():
+            label = self.label(f"game:{slug}") if g.get("playable") else {"ro": f"Zona {g['title']}, deocamdată toți membrii", "en": f"The {g['title']} zone, for now all the members"}
+            out.append({"key": slug, "label": label, "scope": scope_of(slug)})
+        return out
 
     def soon(self, place: str) -> Text | str:
         """What a room of a game not opened yet says beforehand."""

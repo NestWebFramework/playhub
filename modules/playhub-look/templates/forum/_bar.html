@@ -1,5 +1,5 @@
 {#- What the forum has besides its boards: what is new, one's notices, the search. Not in a game's zone, whose own menu
-    is there (playhub/zone.html). -#}
+    is there (playhub/zone.html). Over a topic, whose page also asks for it: who wrote in it, how many answers, whether one follows it. -#}
 {% if topic is not defined and bar is defined and bar and not playhub.zone(none, none, board|default(none), trail|default(none)) %}
 <div class="forum-bar">
   {% if request.url.path != base ~ "/" %}<a href="{{ base }}/">{{ _("All the boards") }}</a>{% endif %}
@@ -12,5 +12,21 @@
     <input type="search" name="q" value="{{ q if q is defined else '' }}" placeholder="{{ _('Search the forum') }}" aria-label="{{ _('Search the forum') }}" maxlength="200">
     <button type="submit" class="secondary">{{ _("Search") }}</button>
   </form>
+</div>
+{% elif topic is defined and topic and posts is defined and posts and total is defined and names is defined and not board.scope %}
+{% import "playhub/rows.html" as x with context %}{% from "auth/icon.html" import icon %}{% from "auth/place.html" import readers %}
+{#- those of this page, the last first, each once; none one blocked, none of what was hidden -#}
+{% set wrote = {} %}{% for p in posts | reverse if p.author_id and not p.hidden and p.author_id in names and p.author_id not in wrote and p.author_id not in blocked|default(()) %}{% set _x = wrote.update({p.author_id: p.created_at}) %}{% endfor %}
+<div class="topic-facts">
+  {% if icons|default({}) %}<p class="faces" aria-hidden="true">{% for i in posts | map(attribute="author_id") | unique if i in wrote and icons.get(i) %}{% if loop.index < 6 %}{{ icon(icons[i]) }}{% endif %}{% endfor %}</p>{% endif %}
+  <p>{{ ngettext("{n} answer", "{n} answers", [total - 1, 0] | max) if total > 1 else _("No answer yet") }}</p>
+  <p>{{ _("last") }} {{ x.day(topic.last_post_at) }}, {{ topic.last_post_at | local("%H:%M") }}</p>
+  {% if place|default(none) %}<p>{{ readers(place) }}</p>{% endif %}
+</div>
+<div class="topic-side">
+  {% if wrote %}<section class="whos"><h2>{{ _("Who wrote here") }}</h2><ul>{% for i, at in wrote.items() %}{% if loop.index < 9 %}
+    <li>{% if profiles_shown|default(false) %}<a href="{{ base }}/u/{{ i }}">{% else %}<span>{% endif %}{% if icons|default({}) and icons.get(i) %}{{ icon(icons[i]) }}{% endif %}<b dir="auto">{{ names[i].label }}</b><small>{{ x.day(at) }}</small>{{ "</a>"|safe if profiles_shown|default(false) else "</span>"|safe }}</li>{% endif %}{% endfor %}</ul></section>{% endif %}
+  {% if user is defined and user and following is defined %}<section class="follows"><h2>{{ _("You follow the topic") if following else _("Follow the topic") }}</h2><p>{{ _("A new answer shows at your bell.") }}</p>
+    <form method="post" action="{{ base }}/t/{{ topic.id }}/follow">{{ csrf_field }}<input type="hidden" name="on" value="{{ '0' if following else '1' }}"><button class="secondary">{{ _("No longer follow") if following else _("Follow") }}</button></form></section>{% endif %}
 </div>
 {% endif %}

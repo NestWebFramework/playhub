@@ -123,7 +123,7 @@ def hidden(b, number):
 
 
 def report(b, number, reason="Jignire"):
-    assert b.post(line(number, b), do="report", why=reason).status_code == 200
+    assert b.post(line(number, b), do="report", why=reason).status_code == 303
 
 
 def by_menu(b, do, number, hours="24", why="x"):
@@ -491,7 +491,7 @@ def test_each_finds_only_their_pages(team):
         menu = words(re.search(r'(?s)<nav class="admin-nav".*?</nav>', b.get("/admin/").text)[0])
         assert "Numai tu" not in menu and "Setări" not in menu and "Echipa" not in menu, (key, menu)
         assert ("Mesaje private" in menu) is ("Semne" in menu) is (key == "keeper") and ("Propuneri" in menu) is (key in PAGES["propuneri"]), (key, menu)
-        assert ("Sesizări" in menu) is (key != "editor") and ("Noutăți" in menu) is (key in PAGES["noutati"]), (key, menu)
+        assert ("Raportări" in menu) is (key != "editor") and ("Noutăți" in menu) is (key in PAGES["noutati"]), (key, menu)
 
 
 def _addresses(app):
@@ -695,11 +695,11 @@ def test_a_private_message_somebody_reported(app, team, new):
     ana.post("/mesaje/settings", who="anyone")
     shown(dan, ana, "vorba din privat"), shown(team["keeper"], ana, "vorba ingrijitorului")
     for key in ("game", "moderator", "other", "editor"):
-        assert "Mesaj privat" not in words(team[key].get("/admin/").text) and "privat semnalat" not in words(team[key].c.get(f"{PANEL}/").text)
+        assert "Mesaj privat" not in words(team[key].get("/admin/").text) and "privat raportat" not in words(team[key].c.get(f"{PANEL}/").text)
         for r in (team[key].c.get("/admin/messages/"), team[key].post("/admin/messages/1", do="hide")):
             assert r.status_code in (403, 404)
-    assert "Un mesaj privat semnalat" in words(team["keeper"].get(f"{PANEL}/").text)
-    assert "2 mesaje private semnalate" in words(team["owner"].get(f"{PANEL}/").text)
+    assert "Un mesaj privat raportat" in words(team["keeper"].get(f"{PANEL}/").text)
+    assert "2 mesaje private raportate" in words(team["owner"].get(f"{PANEL}/").text)
     page = team["keeper"].get("/admin/messages/").text
     assert "vorba din privat" in page and "vorba ingrijitorului" not in page and "O lună" not in page and "30 de zile" in words(page)
     numbers = [int(n) for n in re.findall(r'action="/admin/messages/(\d+)"', team["owner"].get("/admin/messages/").text)]
@@ -708,7 +708,7 @@ def test_a_private_message_somebody_reported(app, team, new):
     assert team["keeper"].post(f"/admin/messages/{hers}", do="hide", why="regula 1").status_code == 303
     assert "Un mesaj privat al tău a fost ascuns" in words(dan.get("/eu").text)
     said = _deeds(team["owner"], "?ce=ascunse")
-    assert "a ascuns un mesaj privat semnalat" in said and "din privat" not in said
+    assert "a ascuns un mesaj privat raportat" in said and "din privat" not in said
     assert "mesaj privat" not in _deeds(team["game"])
 
 
@@ -846,19 +846,21 @@ def test_the_table_says_what_was_approved_and_what_is_so(app, team):
             for tr in re.findall(r"(?s)<tr>(.*?)</tr>", page) if 'scope="row"' in tr}  # fmt: skip
     every, game = "peste tot", "la jocul lui"
     assert rows == {
-        "Răspunde la sesizări": [every, every, game, game, "nu"],
+        "Răspunde la raportări": [every, every, game, game, "nu"],
         "Ascunde mesaje": [every, every, game, game, "nu"],
         "Oprește din scris": [every, every, game, "cel mult 7 zile", "nu"],
         "Închide un cont PlayHub": ["da", "nu", "nu", "nu", "nu"],
         "Scrie noutăți și ghiduri": [every, every, game, "nu", game],
         "Pune sondaje": [every, every, game, "nu", game],
         "Face, schimbă și închide camere": [every, every, game, "nu", "nu"],
+        "Fixează un rând sus, într-o cameră": [every, every, game, "nu", "nu"],
+        "Stabilește și anulează întâlniri": [every, every, game, "nu", "nu"],
         "Propuneri: pasul următor": [every, every, game, "nu", "nu"],
         "Propuneri: documentele nepublicate": [every, every, game, "nu", "nu"],
         "Probleme: răspuns și pas": [every, every, game, "nu", "nu"],
         "Citește scrisorile din Scrie-ne": [every, every, game, "nu", "nu"],
         "Citește acolo și: Datele mele, Vreau să ajut": ["da", "nu", "nu", "nu", "nu"],
-        "Mesaj privat semnalat": ["da", "da", "nu", "nu", "nu"],
+        "Mesaj privat raportat": ["da", "da", "nu", "nu", "nu"],
         "Alte mesaje private": ["nu"] * 5,
         "Dă unui membru alt semn": ["da", "da", "nu", "nu", "nu"],
         "Vede istoricul": ["tot", "tot, fără roluri", game, "ce a făcut el", "ce a făcut el"],

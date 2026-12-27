@@ -44,6 +44,12 @@ class Report:
     first: datetime
     reasons: list[str] = field(default_factory=list)
     passed: Any = None  # people.Raised
+    # a message of the rooms corrected or deleted since (nest_chat.service.reports): the words that were reported, where they are others
+    # than now, the first wording, whether its writer deleted it, and which wording this is
+    words: list[str] = field(default_factory=list)
+    first_words: str = ""
+    gone: bool = False
+    wording: str = ""
 
     @property
     def whole(self) -> bool:
@@ -63,6 +69,10 @@ def _levels(nest: Any) -> Any:
 def rooms(nest: Any) -> dict[str, Any]:
     """The rooms by slug (the hub's), for their names."""
     return {r.slug: r for s in nest.module_state["hub"]["spaces"] for r in s.rooms}
+
+
+def _title(room: Any, locale: str) -> str:
+    return room.title.get(locale) or next(iter(room.title.values())) if isinstance(room.title, dict) else room.title
 
 
 def judges(user: Any) -> bool:
@@ -85,9 +95,10 @@ def waiting(request: Any, user: Any) -> list[Report]:
         room = str(r["message"]["room"])
         if room.startswith(HUB):
             slug = room.removeprefix(HUB)
-            title = named[slug].title if slug in named else slug
-            title = title.get(locale) or next(iter(title.values())) if isinstance(title, dict) else title
-            found.append(Report(ROOM, r["message"]["id"], f"hub:{slug}", title, "", "", r["user_id"], None, r["count"], r["first"], r["reasons"][::-1]))  # as they came
+            title = _title(named[slug], locale) if slug in named else slug
+            first = r["first_words"] if r["first_words"] not in (r["message"]["body"], *r["words"]) else ""
+            found.append(Report(ROOM, r["message"]["id"], f"hub:{slug}", title, "", "", r["user_id"], None, r["count"], r["first"], r["reasons"][::-1],  # as they came
+                                words=r["words"], first_words=first, gone=r["gone"], wording=r["wording"]))  # fmt: skip
     for r in moderation.open_reports(db):
         if r["board"].scope is None:
             found.append(Report(BOARD, r["post"].id, name_of(db, r["board"]), r["board"].title, "", "", r["post"].author_id,
@@ -161,6 +172,29 @@ def around(request: Any, r: Report) -> list[dict[str, Any]]:
         {"id": uid, "name": (called[uid].name if uid in called else name) or "?", "text": text, "at": at, "hidden": hidden, "bad": number == r.id}
         for number, uid, name, text, at, hidden in rows
     ]
+
+
+def first_words(request: Any, user: Any) -> list[dict[str, Any]]:
+    """The first messages of these seven days that nobody answered yet, in the open rooms this helper looks after, the oldest first:
+    a newcomer is not left to talk alone. Reckoned each time from the rooms, kept nowhere."""
+    nest, db = _nest(request)
+    memo, levels = place_memo(request), _levels(nest)
+    theirs = {}
+    for slug, room in rooms(nest).items():
+        may = place_access(nest, user, f"hub:{slug}", memo) if room.closed_at is None else None
+        if may is not None and may.judge and levels.members_write(f"hub:{slug}"):
+            theirs[room.key] = room
+    said = [(int(m["speaker"][1:]), m) for m in chat.first_unanswered(db, list(theirs), days=7, most=20) if m["speaker"][:1] == "u" and m["speaker"][1:].isdigit()]
+    called, base, out = known_as(nest, db, [uid for uid, _m in said]), nest.module_url("hub").rstrip("/"), []
+    for uid, m in said:
+        room = theirs[m["room"]]
+        if uid == user.id:
+            continue
+        out.append({
+            "id": uid, "name": (called[uid].name if uid in called else m["name"]) or "?", "text": m["body"], "at": datetime.fromisoformat(m["at"].removesuffix("Z")),
+            "where": _title(room, translator(request).locale), "zone": levels.zone(f"hub:{room.slug}"), "href": f"{base}/{room.slug}?around={m['id']}#m-{m['id']}",
+        })  # fmt: skip
+    return out
 
 
 def hours(request: Any, user: Any, scope: str) -> list[int]:

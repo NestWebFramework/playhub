@@ -10,8 +10,8 @@
   --bg: #f3f7f9; --surface: #fff; --text: #14202b; --muted: #52626e; --border: #dbe3e8; --edge: #7f909b;
   --accent: #14202b; --accent-text: #fff; --focus: #1f5fbf; --ok: #12804f; --danger: #a32121; --quiet: #e7edf1; --alert: #b3261e;
   --radius: 10px; --gap: clamp(14px, 2.4vw, 28px); --tap: 46px; --side: clamp(14px, 3vw, 40px);
-  --font: "Ubuntu derivative PlayHub", Ubuntu, "Segoe UI", system-ui, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-  --narrow: "Ubuntu Condensed derivative PlayHub", "Ubuntu Condensed", "Arial Narrow", sans-serif;
+  --font: "Ubuntu derivative PlayHub", Ubuntu, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif; /* (emoji before what a system draws in one colour) */
+  --narrow: "Ubuntu Condensed derivative PlayHub", "Ubuntu Condensed", "Arial Narrow", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   --bar: 60px; --band: 16px; --bottom: 0px;
   /* the band's patterns: a stitch, a track, blocks */
   --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cpath fill='%23fff' d='M14 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2H8V6h2V4h2V2h2zM15 6v4h2V6zM0 6h2v4H0zM30 6h2v4h-2z'/%3E%3C/svg%3E");
@@ -88,7 +88,7 @@ p, li, b, small { overflow-wrap: anywhere; }
 .zone-all li + li { border-top: 1px solid rgb(255 255 255 / .28); }
 .zone-all a[aria-current] { box-shadow: none; font-weight: 700; }
 .zone-all a[aria-current]::before { content: "✓"; margin-right: 8px; }
-.in-zone main :is(button, .button):not(.secondary, .danger, .link, .forum-act) { background: var(--c); border-color: var(--c); }
+.in-zone main :is(button:not([class]), button.on:not(.forum-sign, .forum-act), .track-n.mine, .hub-down, .button:not(.secondary, .danger, .link)) { background: var(--c); border-color: var(--c); }
 main { width: 100%; max-width: 1320px; margin-inline: auto; padding: clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-right)) clamp(20px, 3.4vw, 44px) max(var(--side), env(safe-area-inset-left)); }
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.5rem; width: 100%; max-width: 1320px; margin-inline: auto; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); }
 .site-footer p { margin: 0; }
@@ -326,24 +326,24 @@ label.check { gap: 10px; }
 [data-ink="#2b3d63"] { --p: #2b3d63; }
 [data-ink="#b3261e"] { --p: #b3261e; }
 [data-ink="#515c66"] { --p: #515c66; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#1f5fbf"]) { --p: #1f5fbf; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#12704a"]) { --p: #12704a; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#a8480a"]) { --p: #a8480a; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#8e2540"]) { --p: #8e2540; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#5b3f9b"]) { --p: #5b3f9b; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#0f6a78"]) { --p: #0f6a78; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#7a5210"]) { --p: #7a5210; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#a02f86"]) { --p: #a02f86; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#3e5a24"]) { --p: #3e5a24; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#2b3d63"]) { --p: #2b3d63; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#b3261e"]) { --p: #b3261e; }
-:is(.hub-line, .talk-line, .post):has(.member-icon [fill="#515c66"]) { --p: #515c66; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#1f5fbf"]) { --p: #1f5fbf; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#12704a"]) { --p: #12704a; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#a8480a"]) { --p: #a8480a; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#8e2540"]) { --p: #8e2540; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#5b3f9b"]) { --p: #5b3f9b; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#0f6a78"]) { --p: #0f6a78; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#7a5210"]) { --p: #7a5210; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#a02f86"]) { --p: #a02f86; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#3e5a24"]) { --p: #3e5a24; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#2b3d63"]) { --p: #2b3d63; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#b3261e"]) { --p: #b3261e; }
+:is(.hub-line, .talk-line, .talk, .post):has(.member-icon [fill="#515c66"]) { --p: #515c66; }
 @supports (color: color-mix(in srgb, red, blue)) {
-  [data-ink], .hub-line, .talk-line, .post { --p-tint: color-mix(in srgb, var(--p) 11%, var(--sheet, #fff)); --p-row: color-mix(in srgb, var(--p) 6%, #fff); }
+  [data-ink], .hub-line, .talk-line, .talk, .post { --p-tint: color-mix(in srgb, var(--p) 11%, var(--sheet, #fff)); --p-row: color-mix(in srgb, var(--p) 6%, #fff); }
 }
 
 /* a painted head: low, and dark enough for the words on it. pic-<name> says which; the pictures are of static/pictures/ */
-.pic-taverna { --pic: url("pictures/taverna-640.webp"); --at: 70% 42%; }
+.pic-taverna, .hub-lasts [data-room="taverna"] { --pic: url("pictures/taverna-640.webp"); --at: 70% 42%; }
 .pic-ajutor { --pic: url("pictures/ajutor-640.webp"); --at: 50% 46%; }
 .pic-forum { --pic: url("pictures/forum-640.webp"); --at: 50% 58%; }
 .pic-voievodate { --pic: url("pictures/voievodate-640.webp"); --at: 50% 58%; }

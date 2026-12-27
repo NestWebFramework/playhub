@@ -86,5 +86,6 @@
  "board@Ghiduri și povești · Republici": "Guides and stories · Republici",
  "board@Caut jucători · Voievodate": "Looking for players · Voievodate",
  "board@Caut jucători · Principate": "Looking for players · Principate",
- "board@Caut jucători · Republici": "Looking for players · Republici"
+ "board@Caut jucători · Republici": "Looking for players · Republici",
+ "hub::You no longer see what {name} writes here, and they are not told. You can take it back whenever you like, under Members you blocked.": "You no longer see what {name} writes here, and they can no longer write to you in private. They are not told. You can take it back whenever you like, under Members you blocked."
 }

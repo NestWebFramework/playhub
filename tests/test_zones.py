@@ -245,7 +245,7 @@ def test_the_forum_and_the_rooms_have_four_groups(two):
     team = two["team"]
     assert re.findall(r'<section class="group is-\w+" id="group-\w+"><h2>(\w+)</h2>', team.get("/forum/").text) == [
         "PlayHub", "Voievodate", "Principate", "Republici"]  # fmt: skip
-    assert re.findall(r"<h2>(PlayHub|Voievodate|Principate|Republici)</h2>", team.get("/discutii/").text) == [
+    assert re.findall(r"<h2[^>]*>(PlayHub|Voievodate|Principate|Republici)</h2>", team.get("/discutii/").text) == [
         "PlayHub", "Voievodate", "Principate", "Republici"]  # fmt: skip
 
 

@@ -50,3 +50,34 @@
     for (const d of document.querySelectorAll("details.choose[open]")) if (!d.contains(e.target)) d.open = false;
   });
 })();
+// A room: how many are here, and who, at its head on a phone; the card "nobody has written since yesterday" goes once somebody has;
+// on a computer a message's menu opens beside what was pressed, wholly in sight.
+(() => {
+  const aside = document.querySelector(".hub-here ul"), now = document.querySelector(".room-now span"), faces = document.querySelector(".room-faces");
+  if (aside && now) new MutationObserver(() => {
+    now.textContent = aside.children.length + (parseInt(document.querySelector(".hub-rest:not([hidden]) span")?.textContent, 10) || 0);
+    faces?.replaceChildren(...[...aside.querySelectorAll(".hub-face svg")].slice(0, 3).map((icon) => icon.cloneNode(true)));
+  }).observe(aside, { childList: true });
+  const quiet = document.querySelector(".room-quiet"), said = document.querySelector(".hub-lines");
+  if (quiet && said) new MutationObserver(() => { if (said.lastElementChild?.id !== `m-${quiet.dataset.after}`) quiet.remove(); }).observe(said, { childList: true });
+  const menu = document.querySelector(".hub-dialog");
+  if (!menu) return;
+  let by = null;
+  addEventListener("click", (e) => { const from = e.target.closest?.(".hub-line .hub-more, .hub-line a.hub-name, .hub-signers"); if (from && !menu.contains(from)) by = from.getBoundingClientRect(); }, true);
+  const place = () => {
+    if (!menu.open || !by || innerWidth < 700) { menu.removeAttribute("data-by"); return; }
+    menu.dataset.by = "";
+    const at = (px, size, whole) => `${Math.round(Math.max(8, Math.min(px, whole - size - 8)))}px`;
+    menu.style.setProperty("--by-x", at(by.right - menu.offsetWidth, menu.offsetWidth, innerWidth));
+    menu.style.setProperty("--by-y", at(by.bottom + 8, menu.offsetHeight, innerHeight));
+  };
+  new MutationObserver(place).observe(menu, { attributes: true, attributeFilter: ["open"] });
+  if (window.ResizeObserver) new ResizeObserver(place).observe(menu);
+})();
+
+// the forum: the row of signs closes by a press beside it, or by Esc
+(() => {
+  const open = () => document.querySelectorAll(".forum-sign-add[open]");
+  document.addEventListener("click", (e) => { for (const d of open()) if (!d.contains(e.target)) d.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const d of open()) { d.open = false; d.querySelector("summary").focus(); } });
+})();

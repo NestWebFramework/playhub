@@ -1,6 +1,7 @@
 #
 # playhub-team — PlayHub's team: who has which role and where, an invitation taken up by the one called, one page for the
-# reports of the rooms and of the forum, the people kept from writing, the team's news, the rooms made, renamed, moved and closed,
+# reports of the rooms and of the forum, the first words nobody answered, the people kept from writing, the team's news, the rooms
+# made, renamed, moved and closed, with the line pinned at the head of one, the evenings of their part,
 # what each has done. The rights
 # themselves are auth's (its matrix, by module.yml of the application), the panel is Nest's, and the panel's own step on
 # each device is auth's too (panel_step).
@@ -10,7 +11,7 @@ module:
   id: ro.playhub.team
   type: module
   title: The team
-  version: 0.1.3
+  version: 0.2.0
   description: "The team: roles, invitations, reports, the people kept from writing, news, and what each has done."
   license: Proprietary
   created: "2026-12-26"
@@ -24,12 +25,13 @@ requires:
 deps:
   auth: ">=0.14,<1"
   admin: ">=0.8.3,<1"
-  chat: ">=0.5,<1"
+  chat: ">=0.6,<1"
   contact: ">=0.5,<1"
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
-  forum: ">=0.13,<1"
-  hub: ">=0.3,<1"
+  forum: ">=0.15,<1"
+  hub: ">=0.4,<1"
+  meetings: ">=0.1,<1"
   messages: ">=0.10,<1"
   proposals: ">=0.1,<1"
   playhub-site: ">=0.1,<1"

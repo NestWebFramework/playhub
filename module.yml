@@ -10,7 +10,7 @@ module:
   id: ro.playhub.site
   type: application
   title: PlayHub
-  version: 0.1.3
+  version: 0.2.0
   description: "Locul de întâlnire al jucătorilor de Voievodate, Principate și Republici."
   license: MIT
   created: "2026-12-26"
@@ -35,6 +35,7 @@ application:
         - {title: Proposals, pages: [playhub-team/propuneri], permission: proposals.manage}
         - {title: News, pages: [playhub-team/noutati], permission: team.news, phone: 3}
         - {title: Rooms, pages: [playhub-team/camere], permission: team.rooms}
+        - {title: Meetings, pages: [playhub-team/intalniri], permission: meetings.manage}
         - {title: Letters, pages: [{path: contact/, title: Letters}], permission: contact.manage}
         - {title: Icons, pages: [{path: avatars/, title: Icons}], permission: avatars.change, for: [keeper, admin]}
         - {title: History, pages: [{path: playhub-team/istoric, title: History}, {path: auth/audit, title: The whole log, permission: audit.view}], permission: team.panel}
@@ -49,7 +50,7 @@ application:
   language_urls: prefix
   timezone: Europe/Bucharest
 
-styles: [site.css]  # the modules' own pages in the site's look, loaded last
+styles: [site.css, said.css]  # the modules' own pages in the site's look, and how what people say looks; loaded last
 
 locales:
   - {locale: ro, file: locales/ro.json}
@@ -59,10 +60,12 @@ locales:
 # asks for the same (tests/test_contract.py keeps them in step).
 deps:
   nest:
-    hub: ">=0.3.1,<1"
-    chat: ">=0.5,<1"
-    messages: ">=0.10.1,<1"
-    forum: ">=0.13,<1"
+    hub: ">=0.4,<1"
+    chat: ">=0.6,<1"
+    messages: ">=0.11,<1"
+    forum: ">=0.15,<1"
+    meetings: ">=0.1,<1"
+    smileys: ">=0.1,<1"
     vouch: ">=0.2,<1"
     auth: ">=0.15,<1"
     avatars: ">=0.1,<1"
@@ -109,10 +112,21 @@ modules:
     config:
       keep_days: 90
       sign_in: /intra/
+      grouped: true        # what one says in a few minutes under one name, a line over each day
+      smileys: true        # a typed :) shown as an emoji
+      mentions: true       # a name after its sign marked, and told by the bell
+      first_days: 7        # the first message somebody writes here says so to everybody for a week, so that they are greeted
+      last_words: true     # the list of rooms says each one's last words
+      quiet_days: 7        # a room nobody wrote in for so long is folded at the end of the list
   - name: chat            # what is said in the rooms; its pages are the hub's
     config:
       timezone: Europe/Bucharest
       mute_hours: "24,72,168,720"  # a moderator is offered those up to auth's stop_most_days
+      replies: true
+      signs: "like thanks laugh bravo wonder"
+      first_signs: "like thanks bravo"  # nobody laughs at the first words of one who has just come
+      edit_minutes: 15
+      delete_own: true
   - name: forum
     route: /forum
     config:
@@ -121,6 +135,10 @@ modules:
       staff_mark: true
       pictures: false     # text only
       avatars: false
+      answers: true
+      smileys: true
+      mentions: true
+      signs: "like thanks laugh bravo wonder"
   # private messages: one conversation for each two members. No place of games.yml: they are the two members' alone
   - name: messages
     route: /mesaje
@@ -129,6 +147,13 @@ modules:
       who_default: circle  # those who play one of one's games (playhub-site says who)
       per_hour: 200
       new_per_day: 20
+      replies: true
+      grouped: true
+      smileys: true
+  # the evenings: a day, an hour, a place on the site and who comes; for the members, or for one game's players (levels.py)
+  - name: meetings
+    route: /intalniri
+  - name: smileys         # the button with the usual faces beside each writing box
   # coming in with a game's account. A world is open once its key is in the environment
   # (NEST_PLAYHUB__VOUCH__KEYS="voievodate-alfa=...", the same as the world's own)
   - name: vouch
@@ -198,7 +223,7 @@ modules:
       site_url: https://playhub.ro
       description: "PlayHub: locul de întâlnire al jucătorilor de Voievodate, Principate și Republici, trei jocuri din istoria noastră. Discuții, forum, noutăți."
       keywords: "jocuri de text, joc istoric, joc în browser, Voievodate, Principate, Republici, comunitate, forum"
-      robots_closed: "/eu, /intra, /mesaje, /semn, /chei"
+      robots_closed: "/eu, /intra, /mesaje, /semn, /chei, /clopotel, /intalniri, /membri"
   # the passkeys (fingerprint, face, PIN) that open the team's panel; nothing else of the module is on
   - name: keys
     route: /chei
@@ -221,7 +246,7 @@ modules:
       implies: "keeper: moderator"
       # A moderator judges what was written and moves nothing along: a proposal's step and a topic's status are the keepers', and so are the
       # documents not published yet. The private messages somebody reported and the members' icons are no game's: PlayHub's keeper's.
-      grants: "keeper: auth.stop_longer hub.announce team.news team.history contact.manage proposals.manage proposals.drafts forum.status messages.judge avatars.change"
+      grants: "keeper: auth.stop_longer hub.announce team.news team.history contact.manage proposals.manage proposals.drafts forum.status messages.judge avatars.change meetings.manage"
       revokes: "moderator: forum.boards hub.announce proposals.drafts forum.status messages.judge avatars.change; editor: content.edit hub.team"
       admin_only_permissions: "auth.accounts auth.matrix audit.view panel.settings content.edit forum.boards contact.private team.roles"
       # a moderator hides nothing of somebody above, judges nothing about themselves, and stops nobody for more than a week,

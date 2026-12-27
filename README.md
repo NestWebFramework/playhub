@@ -1,6 +1,6 @@
 # PlayHub — playhub.ro
 
-**Version 0.1.3** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
+**Version 0.2.0** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
 The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
@@ -15,6 +15,8 @@ modules/playhub-site/      who reads each place (levels.py), home, the games' zo
 modules/playhub-issues/     what does not work in a game, told from the game: read from its worlds, shown to its players
 modules/playhub-team/      the team: the roles, calling somebody, the reports, people stopped, news, the rooms, the history (its pages in the panel)
 static/site.css            the rooms, the forum and the news in the site's look
+static/said.css            how what people say looks: a message, the row, the menu, the box; the list of rooms; a talk of two; the posts and the first page of the forum
+templates/meetings/        the meetings' pages as this site shows them (before the module's own)
 site/ro, site/en           the first texts (pages, news), put in place once, at the first start
 ```
 
@@ -40,6 +42,14 @@ players, by the same rule and the same function as every place) or the team. The
 stays in the list for 90 days, for those who read it before, and can be opened again in that time (each message is deleted 90 days after it was
 written, as in any room); then it is gone, and its address, which begins with its zone's (`voievodate-...`), is nobody else's. Never closed: *Anunțuri*, the team's rooms, and the last room in which a zone's members write. What was changed in the panel
 wins over `module.yml` from then on.
+
+**The bell** (`/clopotel/`) is one page for what every module has to tell a member: an answer, one's name, a topic followed, a meeting
+that begins, and quietly the reactions. Each module answers `bell.rows`, `bell.count` and `bell.seen` (Nest's `meetings` README has their
+shapes) with what this member may read at that moment; the page only puts them in order and keeps nothing. The open pages ask
+`/mesaje/unread` once a minute, for the private messages and the bell in one question.
+
+**The meetings** (`/intalniri/`, Nest's `meetings`) are made for all the members or for the players of one game, by whoever holds
+`meetings.manage` there: the owner, PlayHub's keeper, a game's keeper. The panel lists them (*Întâlniri*); the next one stands on the home page.
 
 **A game that opens:** `playable: true` in `games.yml`, its world `on` in `vouch_from`. Its missing boards are made at the next
 start, and its players' places become theirs alone. A new game also needs its space, with its `key`, and its two rooms (`hub:`), its boards'
@@ -144,7 +154,7 @@ writing). The team gives a member another one in the admin panel, under *Semne*.
 
 **Private messages** (`/mesaje/`, Nest's `messages` with `pairs`): one conversation for each two members, begun from a name in the rooms or
 the forum, or by the name from *Mesaje*. They are in no row of `places`: nobody but the two reads them, the team neither, except what one of the two shows it with
-a report (*Mesaje private* beside *Sesizări* in the panel, for PlayHub's keeper and the owner; no moderator and no game's team sees it). One chooses who may begin: the players of one's
+a report (*Mesaje private* beside *Raportări* in the panel, for PlayHub's keeper and the owner; no moderator and no game's team sees it). One chooses who may begin: the players of one's
 games (at first), anyone, nobody; a block holds in the rooms too. One kept from writing everywhere begins none. `playhub_site/talks.py`. They are
 not encrypted end to end, and the privacy page says so.
 

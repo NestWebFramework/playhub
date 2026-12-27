@@ -106,7 +106,7 @@ def test_the_form_before_is_the_team_s_and_only_of_a_reported_post(app):
         post = s.scalar(text("SELECT max(id) FROM forum_post"))
     assert b.post(f"/forum/p/{post}/edit", body="Forma bună.").status_code == 303 and forum.post(b.db, post).edited_at
     said = team.get(f"/forum/p/{post}/history").text
-    assert "Versiunile de dinainte se văd numai dacă mesajul a fost semnalat." in said and "FORMA" not in said and "<h1>Versiunile de dinainte</h1>" in said
+    assert "Versiunile de dinainte se văd numai dacă mesajul a fost raportat." in said and "FORMA" not in said and "<h1>Versiunile de dinainte</h1>" in said
     for who in (b, other):
         who.get(f"/forum/p/{post}/history", 403)
     moderation.report(b.db, post, other.me(), "urât")

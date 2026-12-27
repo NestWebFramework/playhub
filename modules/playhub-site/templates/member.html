@@ -27,7 +27,7 @@
     {% else %}<p class="muted">{{ _("Nobody has written here yet. The first word can be yours.") }}</p>{% endif %}
     {% if fire.asks %}<div class="wait"><p><b>{{ _("{name} waits for an answer.", name=fire.asks.name) }}</b></p><a class="button" href="{{ fire.asks.lines[-1].href }}">{{ _("Answer") }}</a></div>
     {% else %}<a class="button enter" href="{{ fire.href }}">{{ _("Come in too") }}</a>{% endif %}</div></section>{% endif %}
-{% if home.meeting %}<section class="sheet next"><div class="in"><p class="over">{{ signs.px("mug") }}{{ _("The next meeting") }}</p>{% with meeting = home.meeting, back = root %}{% include "meetings/_next.html" ignore missing %}{% endwith %}</div></section>{% endif %}
+{% if home.meeting %}<section class="sheet next" aria-label="{{ _('The next meeting') }}"><div class="in">{% with meeting = home.meeting, back = root %}{% include "meetings/_next.html" %}{% endwith %}</div></section>{% endif %}
 {% set poll = home.poll %}{% if poll %}<section class="sheet week" id="intrebare"><div class="in"><p class="over">{{ signs.px("ask") }}{{ _("The question of the week") }}</p>
   <h2 dir="auto">{{ poll.question }}</h2>
   {% if poll.may_vote %}<form method="post" action="/forum/t/{{ poll.topic_id }}/vote">{{ csrf_field }}<input type="hidden" name="back" value="{{ root }}#intrebare">{% endif %}

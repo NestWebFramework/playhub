@@ -63,5 +63,12 @@
  "playhub-team::Moved a room": "moved a room",
  "playhub-team::Closed a room": "closed a room",
  "playhub-team::Opened a room again": "opened a room again",
- "playhub-team::you: Makes, changes and closes the rooms": "You make, change and close the rooms"
+ "playhub-team::you: Makes, changes and closes the rooms": "You make, change and close the rooms",
+ "playhub-team::you: Makes and calls off meetings": "You make meetings and call them off",
+ "playhub-team::Pinned a line in a room": "pinned a line in a room",
+ "playhub-team::Took a pinned line off": "took the pinned line off a room",
+ "playhub-team::Made a meeting": "made a meeting",
+ "playhub-team::Changed a meeting": "changed a meeting",
+ "playhub-team::Called a meeting off": "called a meeting off",
+ "playhub-team::Said a meeting is held after all": "said a meeting is held after all"
 }
