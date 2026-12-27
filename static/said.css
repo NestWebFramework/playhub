@@ -70,6 +70,7 @@
 @media (scripting: enabled) {
   :is(.hub-mine, .hub-follows) .hub-who > .hub-more:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
   .hub-open .hub-who > .hub-more:not(:focus-visible) { opacity: 1; }
+  .hub-mine.hub-follows .hub-who { margin-top: 0; } .hub-mine.hub-follows .hub-body::after { content: none; } /* (nothing is seen in its head) */
 }
 @media (scripting: enabled) and (max-width: 699px) { .hub-who > .hub-more:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); } }
 @media (scripting: none) { .hub-mine .hub-body::after { width: calc(2.9rem + 40px); } .hub-mine:has(.hub-who > .hub-edited:not([hidden])) .hub-body::after { width: calc(7rem + 40px); } }
@@ -126,7 +127,7 @@
 .hub-dialog blockquote { box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 0 7px; max-height: 5.5rem; padding: 9px 12px 9px 14px; border: 0; border-radius: 6px; background: linear-gradient(var(--p, var(--edge)), var(--p, var(--edge))) 0 / 4px 100% no-repeat var(--p-tint, var(--quiet)); font-size: .92rem; line-height: 1.35; }
 .hub-dialog blockquote > b { color: var(--p, inherit); } .hub-dialog blockquote > .hub-body { flex: 1 1 8rem; } .hub-dialog blockquote > :is(.hub-time, .hub-edited, .hub-quote) { display: none; }
 .hub-dialog .hub-signs-all, .hub-dialog li:has(> [data-do="answer"]) { display: none; } /* (they are in the row) */
-.hub-doings, .hub-doings li { border: 0; }
+.hub-doings, .hub-doings li { border: 0; } .hub-doings { display: grid; } .hub-doings li:has(> [data-do="edit"]) { order: -2; } .hub-doings li:has(> .hub-signers) { order: -1; }
 .hub-doings .hub-apart { margin-top: 6px; padding-top: 6px; border: 0; border-top: 1px solid var(--line, var(--border)); }
 a.hub-doing, .hub-doing > summary, .hub-doings .hub-signers { position: relative; box-sizing: border-box; justify-content: flex-start; gap: 0 12px; width: 100%; min-height: 48px; padding: 4px 10px 4px 46px; border-radius: 10px; font-size: 1.03rem; font-weight: 500; line-height: 1.25; text-decoration: none; list-style: none; }
 .hub-doing > summary::-webkit-details-marker { display: none; }
@@ -154,6 +155,9 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
   .hub-dialog[data-by] blockquote { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* (the message is beside it) */
   a.hub-doing, .hub-doing > summary, .hub-doings .hub-signers { min-height: 44px; font-size: 1rem; }
 }
+/* a member's small card (playhub-site): their woven band goes from edge to edge, the handle lies on it */
+.hub-dialog.hub-person { background: #fff; padding: 0 0 max(8px, env(safe-area-inset-bottom)); } .hub-person .nook.pcard { max-width: none; border-radius: 0; background: none; } .hub-person .hub-back-to .hub-close { margin: 0 8px; }
+@media (max-width: 699px) { .hub-dialog.hub-person::before { position: absolute; z-index: 1; top: 8px; left: calc(50% - 22px); margin: 0; background: #fff; box-shadow: 0 0 0 1px rgb(20 32 43 / .25); } }
 /* above the box: whom one answers */
 .hub-answering { gap: 10px; min-height: 44px; margin: 0; padding: 4px 0 4px 12px; border-radius: 8px; background: linear-gradient(var(--p), var(--p)) 0 / 4px 100% no-repeat var(--p-tint); box-shadow: none; line-height: 1.3; }
 .hub-answering p { font-size: .9rem; } .hub-answering b { color: var(--p); }
@@ -163,7 +167,7 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 .hub-say { position: relative; gap: 7px 8px; padding: 7px 14px; border-top: 1px solid var(--line); background: var(--sheet); }
 .hub-error[hidden] + .hub-say { padding-top: 7px; }
 .hub-say textarea { box-sizing: border-box; min-height: 46px; padding: 10px 13px; border-color: var(--rim); border-radius: 12px; background: #fff; line-height: 1.42; }
-.hub-say textarea:focus { border-color: var(--a); }
+.hub-say textarea:focus { border-color: var(--a); } :is(.hub-say, .talk-say, .forum-reply) textarea:focus-visible { outline: 2px solid var(--a); outline-offset: 0; }
 /* the button with the faces stands in the box, at its end */
 .hub-say textarea:has(+ .smileys-button) { padding-right: 50px; } .hub-say .smileys-button:not(#smileys-panel) { position: relative; margin: 0 1px 1px -53px; border-radius: 11px; }
 .hub-say > button:not([class]) { min-height: 46px; padding: 0 18px; background: var(--a); border-color: var(--a); color: #fff; }
@@ -175,6 +179,9 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 .hub-here h2 { display: flex; align-items: center; color: var(--text); font-size: 1.15rem; } .hub-here h2::before { content: ""; width: 9px; height: 9px; margin: 0 9px 0 3px; border-radius: 50%; background: #35c07a; box-shadow: 0 0 0 3px rgb(53 192 122 / .28); }
 .hub-here li { min-height: 44px; margin: 0; } .hub-here a.hub-name { display: flex; align-items: center; min-height: 44px; } .hub-here .hub-name { font-weight: 400; } .hub-here li .hub-face:has(svg) { width: 30px; height: 30px; border-radius: 7px; }
 .hub-skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the names offered after an @ : a leaf over the box, as wide as it */
+.hub .hub-names { bottom: calc(100% + 6px); right: 14px; left: 14px; padding: 6px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 6px 24px rgb(30 16 4 / .34), 0 0 0 1px var(--line); }
+.hub-names li { min-height: 44px; padding: 4px 12px; border-radius: 10px; font-weight: 500; } .hub-names li:hover { background: var(--hush); } .hub-names li[aria-selected="true"] { background: var(--a-tint); box-shadow: inset 0 0 0 1.5px var(--a); font-weight: 500; }
 /* a room where nobody has written, or not since yesterday: it asks one in */
 .hub-beginning { width: 100%; }
 .hub-empty:has(~ .hub-beginning .room-first) { display: none; }
@@ -211,7 +218,7 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 .hub-lasts .hub-when { grid-column: 3 / 5; align-self: end; text-align: right; font-size: .84rem; } .hub-lasts .hub-unread .hub-when { color: var(--c); font-weight: 500; }
 .hub-lasts .hub-count { grid-column: 4; justify-self: end; margin: 0; min-width: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; line-height: 22px; text-align: center; font-size: .81rem; }
 .hub-lasts li a[aria-current] { background: var(--surface); box-shadow: inset 5px 0 var(--c); color: var(--text); } .hub-lasts li a[aria-current]::before { background: var(--sign) center / 22px 22px no-repeat var(--c); }
-.hub-lasts li a:hover { background: var(--quiet); }
+.hub-lasts li a:hover { background: var(--quiet); } .hub-quiet li a:not(:hover, :focus-visible)::before { opacity: .6; }
 /* Taverna, before the others: the fire itself */
 .hub-lasts li [data-room="taverna"], .hub-lasts li [data-room="taverna"]:is(:hover, [aria-current]) { --c: #8e2540; --muted: #fbe9d4; --text: #fff; margin: 2px 0 6px; padding: 10px 12px; background: linear-gradient(90deg, rgb(22 12 7 / .88), rgb(22 12 7 / .74) 60%, rgb(22 12 7 / .3)), #23150c var(--pic) 50% 42% / cover; color: #fff; }
 .hub-lasts [data-room="taverna"] { --sign: var(--i-mug); }
@@ -240,15 +247,17 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
   .hub-say, .hub-error[hidden] + .hub-say { padding: 12px 24px 14px; } .hub-say > * { max-width: 800px; }
   .hub-say { justify-content: center; } .hub-say textarea { flex: 1 1 0; }
   .hub-pinned { padding-inline: 24px; }
+  .hub .hub-names { right: auto; left: max(24px, 50% - 400px); width: 20rem; }
   .has-head .room-first::before { content: none; }
   .hub-top { display: flex; flex-direction: column; justify-content: center; min-height: 84px; } .hub-top h1 { font-size: 1.9rem; } .hub-top p { font-size: .97rem; }
-  .hub-lasts { padding: 14px 12px; } .hub-rooms-title { font-size: 1.5rem; }
-  .hub:has(.hub-lasts), .hub:has(.hub-lasts):not(:has(.hub-here)) { grid-template-columns: clamp(230px, 22vw, 300px) minmax(0, 1fr) clamp(170px, 15.3vw, 210px); }
-  .hub:has(.hub-lasts):not(:has(.hub-here)) { grid-template-columns: clamp(230px, 22vw, 300px) minmax(0, 1fr); }
+  .hub-lasts { padding: 14px 8px; } .hub-lasts li a { gap: 0 11px; padding-inline: 9px; } .hub-lasts .hub-when { font-size: .8rem; } .hub-rooms-title { font-size: 1.5rem; }
+  .hub:has(.hub-lasts), .hub:has(.hub-lasts):not(:has(.hub-here)) { grid-template-columns: clamp(230px, 24vw, 330px) minmax(0, 1fr) clamp(170px, 15.3vw, 210px); }
+  .hub:has(.hub-lasts):not(:has(.hub-here)) { grid-template-columns: clamp(230px, 24vw, 330px) minmax(0, 1fr); }
   .hub.hub-list-alone:has(.hub-lasts) { grid-template-columns: minmax(0, 40rem); }
 }
 @media (min-width: 700px) and (max-width: 1023px) { .hub:has(.hub-lasts):not(.hub-list-alone) { grid-template-columns: clamp(220px, 28vw, 270px) minmax(0, 1fr); } }
 @media (max-width: 699px) {
+  .hub-back { font-size: 0; } .hub-top:not(:has(.bell)) .hub-back { vertical-align: middle; }
   /* the room's head, one low band: its name, how many are here and their faces, the bell */
   .hub-room .hub-top:has(.bell) { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 6px; min-height: 62px; padding: 5px 6px 5px 50px; }
   .hub-top:has(.bell) h1 { font-size: 1.5rem; line-height: 1.1; }
@@ -305,9 +314,19 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 .talk-grouped .talk-more > summary { position: absolute; bottom: calc(50% - 1.45rem); left: 100%; } .talk-grouped .talk-mine .talk-more > summary { right: 100%; left: auto; }
 .talk-grouped .talk-latest:not(.talk-mine) { max-width: min(560px, 100% - 94px); } .talk-grouped .talk-latest .talk-more > summary { left: calc(100% + 45px); } .talk-grouped .talk-latest.talk-mine .talk-more > summary { left: auto; right: 100%; }
 .talk-grouped .talk-who > .talk-tools { flex: none; width: 0; margin: 0 0 0 -9px; }
+@media (scripting: enabled) and (hover: none) { .talk-grouped .talk-more > summary:not(:focus-visible) { opacity: 0; pointer-events: none; } } /* (a tap on the message opens it: playhub.js) */
 @media (hover: hover) {
   .talk-grouped .talk-more > summary { left: calc(100% + 45px); } .talk-grouped .talk-mine .talk-more > summary { right: calc(100% + 45px); }
   .talk-grouped .talk-line:not(:hover, :focus-within) .talk-more:not([open]) > summary { opacity: 0; }
+}
+@media (max-width: 699px) {
+  .talk-acts > summary { justify-content: center; width: 44px; padding: 0; font-size: 0; } .talk-acts > summary::before { content: "⋯"; font-size: 1.35rem; font-weight: 700; }
+}
+@media (max-width: 699px) and (min-height: 481px) { /* a phone: one low head, as a room has; the bell stands in it */
+  body:has(> main > .talk) { --bar: 0px; }
+  body:has(> main > .talk) > .site-header { position: sticky; z-index: 4; top: 0; } body:has(> main > .talk) .top { min-height: 0; padding: 0; } body:has(> main > .talk) .top > :is(.brand, .me) { display: none; }
+  body:has(> main > .talk) .bell { position: absolute; top: calc(100% + 7px); right: 6px; }
+  .by-fire .talk-head { top: calc(var(--band) + env(safe-area-inset-top)); } body:has(.bell) .talk-head { padding-right: 42px; } .talk-line { scroll-margin-top: 6rem; }
 }
 /* the list of them */
 .talks > h1, .talks .bar h1 { font-size: 1.9rem; }
@@ -320,6 +339,7 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 .hub-beginning .welcome { box-sizing: border-box; max-width: 800px; margin: 9px auto 0; padding: 12px 14px 14px; border-radius: 14px; background: var(--sheet); box-shadow: var(--lift); color: var(--ink); }
 .hub-beginning .welcome h2 { margin: 0; color: inherit; font: 700 1.35rem/1.25 var(--narrow); } .hub-beginning .welcome p { margin: 2px 0 0; color: var(--soft); line-height: 1.45; }
 .hub-beginning .welcome .says { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; } .hub-beginning .welcome .says .button { min-height: 46px; margin: 0; padding: 5px 14px; border: 1px solid var(--a); border-radius: 23px; background: #fff; color: var(--ink); font-weight: 400; overflow-wrap: anywhere; } .hub-beginning .welcome .says .button:first-child { background: var(--a-tint); font-weight: 500; }
+.hub-beginning .hub-begun, .hub-beginning .welcome .says .button.hub-begun { background: var(--a-tint); box-shadow: inset 0 0 0 1.5px var(--a); font-weight: 500; } .hub-beginning .welcome .says:has(.hub-begun) .button:not(.hub-begun) { background: #fff; font-weight: 400; }
 
 @media (max-height: 480px) { /* a phone held sideways: the height is for what is said */
   .hub-room .hub-top { min-height: 46px; padding-block: 2px; } .hub-room .hub-top h1 { font-size: 1.35rem; }
@@ -382,7 +402,7 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 /* the box: a card at the end; while one answers, over the foot of the window */
 .forum-answer-topic { display: none; } /* (the box is at the end of every page of it, and Answer at every post) */
 #reply.forum-reply { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: none; margin-top: 0; padding: 14px; border: 0; border-radius: var(--round); background: var(--sheet); }
-.forum-reply > * { flex: 1 0 100%; min-width: 0; margin: 0; } .forum-reply > button[type="submit"] { flex: 0 0 auto; margin-left: auto; } .forum-reply > .forum-place { flex: 1 1 200px; font-size: .9rem; } .forum-reply > .forum-place .place { font-size: 1em; }
+.forum-reply > * { flex: 1 0 100%; min-width: 0; margin: 0; } .forum-reply > button[type="submit"] { flex: 0 0 auto; margin-left: auto; } .forum-reply > .forum-place { flex: 1 1 200px; font-size: .9rem; } .forum-reply > .forum-place .place { font-size: 1em; } .forum-reply > .forum-place .place::after { content: "."; }
 .forum-reply .field { position: relative; margin: 0; } .forum-reply .field > label[for="reply-body"] { display: block; margin-bottom: 8px; font: 700 1.3rem/1.2 var(--narrow); }
 .forum-reply .field > textarea { display: block; width: 100%; min-height: 92px; height: 92px; padding: 9px 13px; border-radius: 12px; field-sizing: content; max-height: 60vh; } .forum-reply textarea:has(+ .smileys-button) { padding-right: 50px; }
 .forum-reply .field > .smileys-button:not(#smileys-panel) { position: absolute; right: 2px; bottom: 2px; border-radius: 11px; }
@@ -408,7 +428,7 @@ li.post.forum-p { padding: 0 var(--pad) 6px var(--in); } .forum-p .forum-signs:n
 .topic-facts, .topic-side { --ring: var(--ground); }
 main:has(> .topic-facts) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; max-width: 1160px; padding-top: 4px; }
 main:has(> .topic-facts) > * { grid-column: 1; min-width: 0; } main:has(> .topic-facts) > form:not(#reply) { justify-self: start; }
-main:has(> .topic-facts) > .forum-trail { order: -4; } main:has(> .topic-facts) > .forum-trail a { color: var(--muted); font-weight: 500; text-decoration: none; } main:has(> .topic-facts) > .forum-trail a:hover { text-decoration: underline; } main:has(> .topic-facts) > h1 { order: -3; margin: 0; font-size: 1.9rem; overflow-wrap: anywhere; } main:has(> .topic-facts) > h1 + p.muted { display: none; } /* (who reads it is among the facts) */
+main:has(> .topic-facts) > .forum-trail { order: -4; } .forum-trail .forum-in { padding-left: 0; border-left: 0; } main:has(> .topic-facts) > .forum-trail a { color: var(--muted); font-weight: 500; text-decoration: none; } main:has(> .topic-facts) > .forum-trail a:hover { text-decoration: underline; } main:has(> .topic-facts) > h1 { order: -3; margin: 0; font-size: 1.9rem; overflow-wrap: anywhere; } main:has(> .topic-facts) > h1 + p.muted { display: none; } /* (who reads it is among the facts) */
 .topic-facts { order: -2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 30px; margin: 8px 0 14px; color: var(--soft, var(--muted)); font-size: .92rem; } .topic-facts p { margin: 0; } .topic-facts .place { font-size: 1em; }
 .topic-facts .faces { display: flex; margin: 0; padding: 0 6px 0 0; } .topic-facts .faces .member-icon { width: 26px; height: 26px; border-radius: 6px; box-shadow: 0 0 0 2px var(--ring); } .topic-facts .faces .member-icon + .member-icon { margin-left: -2px; }
 main:has(> .topic-facts) > .forum-follow { display: none; } main:has(> .topic-facts) ol.posts { margin: 0; } main:has(> .topic-facts) > .pager { margin: 4px 0 12px; }

@@ -10,6 +10,7 @@ import re
 import socket
 import threading
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -35,21 +36,21 @@ SIZES = [
     (2560, 1440),
 ]
 VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
-           "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
+           "/intalniri/", "MEETING", "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
           "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", f"/discutii/{'camera' * 6}", f"/discutii/{'inchisa' * 5}", "/discutii/anunturi", "/discutii/blocked", "/forum/",
           "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
           "/jocuri/voievodate/propuneri/new", "IDEA", "PLAN", "PLANread", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
           "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
           "/intra/linked", "/intra/name", "/intra/join", "/intra/join/sure", "/mesaje/", "/en/mesaje/", "/mesaje/new", "/mesaje/settings", "TALK",
-          "TALK/report/REPORTED", "/nu-exista/"]  # fmt: skip
+          "TALK/report/REPORTED", "/clopotel/", "/intalniri/", "MEETING", "/membri/OTHER/", "/nu-exista/"]  # fmt: skip
 DOCUMENT = b"<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;background:#1a7f37'><h1>Podul</h1><p>Vorbe.</p>"
 PANEL = "/admin/playhub-team"
 OWNER = [f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
          f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi",
          "/admin/", "/admin/contact/", "/admin/contact/LETTER", "/admin/contact/?status=read",
          f"{PANEL}/camere", f"{PANEL}/camere/zona/voievodate/noua", f"{PANEL}/camere/zona/principate/noua", f"{PANEL}/camere/voievodate-ajutor",
-         f"{PANEL}/camere/{'camera' * 6}", f"{PANEL}/propuneri", "/admin/messages/", "/admin/auth/HELPER", "/admin/avatars/?who=NAMED"]  # fmt: skip
+         f"{PANEL}/camere/{'camera' * 6}", f"{PANEL}/camere/taverna", f"{PANEL}/propuneri", f"{PANEL}/intalniri", "/intalniri/new", "MEETING", "MEETING/edit", "/admin/messages/", "/admin/auth/HELPER", "/admin/avatars/?who=NAMED"]  # fmt: skip
 CALLED = ["/eu", "/eu/chemare", "/forum/notices"]
 HELPER = ["/eu", "/cont/panel", f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric"]
 LONG = "Vezi https://exemplu.ro/" + "o-adresa-foarte-lunga-" * 8 + " și " + "cuvântfărăsfârșit" * 8
@@ -103,12 +104,17 @@ def served(tmp_path_factory):
     plan = team.c.post("/jocuri/voievodate/propuneri/document", files={"file": ("podul.html", DOCUMENT, "text/html")}, data={
         "csrf_token": team.c.cookies["nest_csrf"], "title": "Podul " + "ținutăîmpreună" * 6, "then": "look", "reviews": "1", "who": "all"}).headers["location"]  # fmt: skip
     assert team.post(plan + "publish").status_code == 303
+    meeting = team.post("/intalniri/new", audience="members", title_ro="Seară " + "ținutăîmpreună" * 4, words_ro=LONG[:400], day=f"{datetime.now() + timedelta(days=3):%Y-%m-%d}", hour="20:00",
+                        minutes="60", place="/discutii/taverna").headers["location"]  # fmt: skip
+    one.post(f"{meeting}/come", on="1")
     one.uid, other = one.me(), Browser(app).player("b", "Unaltnumelungcătoatelumealui")
     other.uid = other.me()
     for body in ("Bună!", LONG, *("Un rând." for _ in range(9))):
         other.post(f"/mesaje/with/{one.uid}", body=body)
     one.post(f"/mesaje/with/{other.uid}", body=LONG)
     one.post("/mesaje/block", user=Browser(app).player("c", "Cineva").me())
+    other.post(f"{meeting}/come", on="1")
+    other.post("/discutii/taverna", body="@Unnumelungdetotcaresaincapaundeva " + LONG)  # (what the bell tells)
     talk = (f"/mesaje/with/{other.uid}", re.search(r'data-id="(\d+)"', one.get(f"/mesaje/with/{other.uid}").text)[1])
     other.post(f"/mesaje/with/{one.uid}", body="Încă nevăzut.")
     twin = Browser(app).player("d", "Celălaltnumelungcarenuseterminăaici")
@@ -124,7 +130,7 @@ def served(tmp_path_factory):
     while not server.started:
         time.sleep(0.05)
     app.state.nest._lookups.setdefault("bell.count", []).append(("tests", lambda ask: 120))  # so the bell stands on every page looked at
-    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk, app
+    yield f"http://127.0.0.1:{port}", {k: one.c.cookies[k] for k in ("nest_session", "nest_vouch")}, topic, at, idea, plan, talk, app, {"MEETING": meeting, "OTHER": str(other.uid)}
     server.should_exit = True
     server.force_exit = True
     thread.join(10)
@@ -182,7 +188,7 @@ def test_the_teams_pages_hold_on_every_width(served, of_the_team, chromium, who,
     context.add_cookies([{"name": "nest_session", "value": people[who].c.cookies["nest_session"], "url": served[0]}])
     page = context.new_page()
     paths = {"owner": OWNER, "called": CALLED, "helper": HELPER}[who]
-    for word, number in said.items():
+    for word, number in (said | served[8]).items():
         paths = [p.replace(word, number) for p in paths]
     wrong = _looked_at(page, served[0], paths, large)
     context.close()
@@ -208,11 +214,11 @@ def _looked_at(page, address, paths, large):
 @pytest.mark.parametrize("large", [False, True], ids=["text", "text-twice"])
 @pytest.mark.parametrize("who", ["visitor", "member"])
 def test_every_page_holds_on_every_width(served, chromium, who, large):
-    address, cookies, topic, at, idea, plan, (talk, reported), _app = served
+    address, cookies, topic, at, idea, plan, (talk, reported), _app, said = served
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     if who == "member":
         context.add_cookies([{"name": k, "value": v, "url": address} for k, v in cookies.items()])
-    paths = [{"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(p, p).replace("PLAN", plan).replace("TALK", talk).replace("REPORTED", reported)
+    paths = [{"TOPIC": topic, "PROBLEM": at, "IDEA": idea}.get(p, p).replace("PLAN", plan).replace("TALK", talk).replace("REPORTED", reported).replace("MEETING", said["MEETING"]).replace("OTHER", said["OTHER"])
              for p in (VISITOR if who == "visitor" else MEMBER)]  # fmt: skip
     wrong = _looked_at(context.new_page(), address, paths, large)
     context.close()
@@ -392,6 +398,22 @@ def test_the_forums_first_page(served, chromium):
     page = context.new_page()
     page.goto(served[0] + "/forum/")
     assert page.evaluate(names) == ["Istoria noastră", "Ghiduri și povești", "Propuneri"] and page.locator(".forum-now .tabs2").count() == 0
+    context.close()
+
+
+def test_the_discussions_open_at_the_first_room_where_there_is_room(served, chromium):
+    context = _signed_in(chromium, served, viewport={"width": 1366, "height": 800})
+    page = context.new_page()
+    page.goto(served[0] + "/")
+    link = page.locator("a[data-wide]").first
+    assert link.get_attribute("href") == "/discutii/taverna"
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.locator('a[data-wide][href="/discutii/"]').first.wait_for(state="attached")
+    context.close()
+    context = chromium.new_context(locale="ro-RO", service_workers="block")
+    page = context.new_page()
+    page.goto(served[0] + "/")
+    assert page.locator("a[data-wide]").count() == 0 and page.locator('nav a[href="/discutii/"]').count() >= 1  # a visitor: the list
     context.close()
 
 

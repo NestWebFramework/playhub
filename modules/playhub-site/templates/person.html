@@ -27,7 +27,7 @@
 </div>
 {% endblock %}
 {% block card %}<link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">
-<section class="nook person pcard" aria-label="{{ p.name }}">{{ shirt() }}<div class="in"><div class="named">{{ f.face(p) }}<h2 dir="auto">{{ p.name }}</h2></div>{{ facts() }}
+<section class="nook person pcard" aria-label="{{ p.name }}">{{ shirt() }}<div class="in"><div class="named">{{ f.face(p) }}<h2 dir="auto" tabindex="-1" autofocus>{{ p.name }}</h2></div>{{ facts() }}
   {% if p.words %}<h3>{{ _("Wrote of late") }}</h3>{{ wrote() }}{% endif %}
   <p class="do">{% if p.write %}{{ letter() }} {% endif %}<a class="button secondary" href="/membri/{{ p.id }}/">{{ _("See the page") }}</a></p>
   {{ blocking() }}</div></section>{% endblock %}

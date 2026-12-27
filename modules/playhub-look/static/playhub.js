@@ -68,11 +68,23 @@
     if (!menu.open || !by || innerWidth < 700) { menu.removeAttribute("data-by"); return; }
     menu.dataset.by = "";
     const at = (px, size, whole) => `${Math.round(Math.max(8, Math.min(px, whole - size - 8)))}px`;
-    menu.style.setProperty("--by-x", at(by.right - menu.offsetWidth, menu.offsetWidth, innerWidth));
+    menu.style.setProperty("--by-x", at(menu.matches(".hub-person") ? by.left : by.right - menu.offsetWidth, menu.offsetWidth, innerWidth));
     menu.style.setProperty("--by-y", at(by.bottom + 8, menu.offsetHeight, innerHeight));
   };
   new MutationObserver(place).observe(menu, { attributes: true, attributeFilter: ["open"] });
   if (window.ResizeObserver) new ResizeObserver(place).observe(menu);
+})();
+
+// private messages under a finger: a tap on a message opens and closes its menu, as in the rooms (its ⋯ is not shown there, said.css)
+(() => {
+  const lines = document.querySelector(".talk-lines");
+  if (!lines || !matchMedia("(hover: none)").matches) return;
+  lines.addEventListener("click", (e) => {
+    const menu = e.target.closest(".talk-line")?.querySelector(".talk-more");
+    if (!menu || e.target.closest("a, button, summary, details, input, label") || !getSelection().isCollapsed) return;
+    const open = !menu.open;
+    setTimeout(() => { menu.open = open; }); // (after the press that closes what was open)
+  });
 })();
 
 // the forum: the row of signs closes by a press beside it, or by Esc
@@ -80,4 +92,12 @@
   const open = () => document.querySelectorAll(".forum-sign-add[open]");
   document.addEventListener("click", (e) => { for (const d of open()) if (!d.contains(e.target)) d.open = false; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const d of open()) { d.open = false; d.querySelector("summary").focus(); } });
+})();
+// On a wide window the discussions open at the first room, with the list beside it; on a phone, at the list.
+(() => {
+  const link = document.querySelector("a[data-wide]"), wide = matchMedia("(min-width: 700px)");
+  if (!link) return;
+  const list = link.getAttribute("href"), lead = () => link.setAttribute("href", wide.matches ? link.dataset.wide : list);
+  lead();
+  wide.addEventListener("change", lead);
 })();

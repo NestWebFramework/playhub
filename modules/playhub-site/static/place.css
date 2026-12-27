@@ -78,7 +78,8 @@
 .nook .meet-leaf small { padding-bottom: 5px; font: 500 .75rem/1.2 var(--font); overflow-wrap: normal; }
 .nook .meet-when time { display: inline-block; }
 .nook .meet-when time::first-letter { text-transform: uppercase; }
-.nook .meet-coming { margin-top: 8px; }
+.nook .meet-coming { gap: 6px 12px; margin-top: 8px; }
+.nook .meet-names { display: flex; flex: 1 1 11rem; align-items: center; gap: 10px; font-size: .92rem; line-height: 1.35; } .nook .meet-faces { flex: none; } .nook .meet-faces .member-icon:nth-child(n+4) { display: none; }
 .nook .meet-faces .member-icon { display: inline-block; width: 26px; height: 26px; margin: 0; border-radius: 7px; box-shadow: 0 0 0 2px var(--surface); }
 .nook .meet-faces .member-icon + .member-icon { margin-left: -5px; }
 .nook :is(.meets, .next, .bigdo, .meets .head) :is(button, .button):not(.secondary), .nook.meets > .head .button { background: var(--fire); border-color: var(--fire); color: #fff; }
@@ -153,12 +154,13 @@
 /* the games, small */
 .nook .gamesrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
 .nook .gt { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--c); color: #fff; text-decoration: none; }
-.nook .gt :is(img, .pic) { display: none; width: 100%; height: 104px; aspect-ratio: auto; object-fit: cover; }
+.nook .gt :is(img, .pic) { display: block; width: 100%; height: 104px; aspect-ratio: auto; object-fit: cover; }
 .nook .gt .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 14px 12px; }
 .nook .gt h3 { font-size: 1.4rem; }
 .nook .gt h3 a { color: inherit; text-decoration: none; }
 .nook .gt h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole leaf leads there */
-.nook .gt p { grid-column: 1; }
+.nook .gt p { grid-column: 1; } .nook .gt .in:not(:has(.button)) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 360px) and (max-width: 699px) { .nook .gamesrow { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); } .nook .gt:first-child { grid-column: 1 / -1; } .nook .gt:not(:first-child) p { font-size: .92rem; } } /* (the one that is played, then the two in the works) */
 .nook .gt .button { position: relative; grid-area: 1 / 2 / span 2; background: #fff; border-color: #fff; color: var(--c); }
 .nook .gt:hover h3 a { text-decoration: underline; text-underline-offset: 4px; }
 .nook .gt .button:focus-visible { outline-color: var(--c); outline-offset: -6px; } /* (inside: the button is white) */
@@ -191,10 +193,10 @@
 .nook.pcard .shirt { height: 52px; }
 .nook.pcard > .in { padding: 0 18px 10px; }
 .nook.pcard .named > .member-icon { width: 78px; height: 78px; margin-top: -30px; border-radius: 16px; font-size: 1.9rem; }
-.nook.pcard h2 { font-size: 1.65rem; }
+.nook.pcard h2 { color: inherit; font-size: 1.65rem; } .nook.pcard h2:focus { outline: 0; }
 .nook.pcard h3 { color: var(--muted); font-size: 1.05rem; }
 .nook.pcard .do { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-.nook.pcard .do > * { flex: 1 1 130px; }
+.nook.pcard .do > * { flex: 1 1 auto; padding-inline: 14px; white-space: nowrap; }
 
 /* a newcomer's first words */
 .welcome { padding: 12px 16px; border-radius: 14px; background: #fffaf0; color: #2a1d13; }
@@ -211,7 +213,6 @@
   .nook .folk, .nook .folk.few { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 92px; }
   .nook .enter { width: auto; margin-top: 14px; }
   .nook .gamesrow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
-  .nook .gt :is(img, .pic) { display: block; }
 }
 @media (min-width: 700px) and (max-width: 899px) { .nook .gt .in { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; } .nook .gt .button { grid-area: auto; } } /* (three leaves are narrow: the button under the name) */
 @media (min-width: 1000px) {

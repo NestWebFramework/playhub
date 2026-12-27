@@ -38,7 +38,7 @@ ACCOUNTS = {
     "chat_mute": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_mute_in": {"user_id": (STAYS, GONE, OTHER), "by_user_id": (STAYS, NOBODY, OTHER)},
     "chat_report": {"user_id": (NOBODY, NOBODY, OTHER)},  # (one judged is deleted; the other waits to be judged)
-    "chat_sign": {"user_id": (STAYS, GONE, OTHER)},  # (under the words of others: no words of theirs, and taken back one by one)
+    "chat_sign": {"user_id": (GONE, GONE, OTHER)},
     "contact_message": {"user_id": (GONE, GONE, OTHER)},
     "content_entry": {"author_id": (STAYS, NOBODY, OTHER)},  # (the site's own pages and news)
     "content_media": {"uploaded_by": (STAYS, NOBODY, OTHER)},
