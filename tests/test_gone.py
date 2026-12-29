@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import Browser, make, problem, propose, seeded, topic_of
+from conftest import Browser, make, next_account, problem, propose, seeded, tables, topic_of
 from nest_chat import service as chat
 from nest_forum import moderation
 from nest_meetings import service as meetings
@@ -116,8 +116,7 @@ NUMBERS = {
 def app(tmp_path_factory):
     made = seeded(make(tmp_path_factory.mktemp("gone"), NEST_PLAYHUB__FORUM__POSTS_PER_MINUTE="500", NEST_PLAYHUB__PROPOSALS__IDEAS_PER_DAY="50"))
     with made.state.nest.bindings.get("nest.db").session() as s, s.begin():  # numbers nothing else has, to be looked for anywhere
-        s.execute(text("INSERT INTO sqlite_sequence (name, seq) SELECT 'auth_user', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'auth_user')"))
-        s.execute(text("UPDATE sqlite_sequence SET seq = 7340000 WHERE name = 'auth_user'"))
+        next_account(s, 7340000)
     return made
 
 
@@ -265,7 +264,7 @@ def everywhere(db, *words):
     """The tables where one of these is still written, in whatever column (the search's too, which keeps them in small letters)."""
     found, words = set(), [w.casefold() for w in words]
     with db.session() as s:
-        for (table,) in s.execute(text("SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence'")).all():
+        for table in tables(s):
             for row in s.execute(text(f'SELECT * FROM "{table}"')):
                 if any(w in str(v).casefold() for v in row if not isinstance(v, bytes) for w in words):
                     found.add(table)

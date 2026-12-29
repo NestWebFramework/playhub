@@ -1,6 +1,6 @@
 [project]
 name = "playhub"
-version = "0.2.1"
+version = "0.2.2"
 description = "PlayHub, the players' meeting place of Voievodate, Principate and Republici, an application on Nest."
 requires-python = ">=3.12"
 license = "MIT"
@@ -14,7 +14,7 @@ dependencies = [
     "nest-smileys>=0.1,<1",
     "nest-avatars>=0.1,<1",
     "nest-forum>=0.15,<1",
-    "nest-vouch>=0.2,<1",
+    "nest-vouch>=0.4,<1",
     "nest-auth>=0.15,<1",
     "nest-keys>=0.8,<1",
     "nest-admin>=0.8.3,<1",
@@ -32,6 +32,7 @@ dependencies = [
     "nest-theme-base>=0.2,<1",
     "nest-db>=0.2,<1",
     "nest-db-sqlite>=0.1,<1",
+    "nest-db-postgres>=0.1,<1",
     "nest-search>=0.1,<1",
     "nest-search-sqlite>=0.1,<1",
     "nest-storage>=0.1,<1",
@@ -61,6 +62,7 @@ nest-content = { path = "../nest/modules/content", editable = true }
 nest-core = { path = "../nest/packages/nest-core", editable = true }
 nest-db = { path = "../nest/interfaces/db", editable = true }
 nest-db-sqlite = { path = "../nest/providers/db-sqlite", editable = true }
+nest-db-postgres = { path = "../nest/providers/db-postgres", editable = true }
 nest-forum = { path = "../nest/modules/forum", editable = true }
 nest-htmx = { path = "../nest/modules/htmx", editable = true }
 nest-hub = { path = "../nest/modules/hub", editable = true }

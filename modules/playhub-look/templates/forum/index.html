@@ -17,7 +17,7 @@
 {% set play = playhub.games | selectattr("playable") | first %}
 {% set boards = {} %}{% for r in rows if not r.board.archived %}{% set _x = boards.update({r.board.slug: r.board}) %}{% endfor %}
 {% set signs = [] %}
-{% for slug, sign in [("istoria-noastra", "book")] + ([(play.slug ~ "-ghiduri", "way"), (play.slug ~ "-caut-jucatori", "folk")] if play else []) if slug in boards %}{% set b = boards[slug] %}{% set _x = signs.append((sign, base ~ "/" ~ b.slug ~ "/", playhub.short(board_says(b.title)), b.id in new_boards)) %}{% endfor %}
+{% for slug, sign in [("istoria-noastra", "book")] + ([(play.slug ~ "-intrebari", "ask"), (play.slug ~ "-ghiduri", "way"), (play.slug ~ "-caut-jucatori", "folk")] if play else []) if slug in boards %}{% set b = boards[slug] %}{% set _x = signs.append((sign, base ~ "/" ~ b.slug ~ "/", playhub.short(board_says(b.title)), b.id in new_boards)) %}{% endfor %}
 {% for m in playhub.pages(play.slug) if play %}{% set _x = signs.append(("hammer" if m.href.endswith("/probleme/") else "idea", m.href, m.label, false)) %}{% endfor %}
 {% if signs %}<ul class="forum-signs-row">{% for sign, href, name, fresh in signs %}<li><a class="forum-place-sign of-{{ sign }}" href="{{ href }}"><i>{{ px(sign) }}{% if fresh %}<span class="dot-new"></span>{% endif %}</i><b>{{ name }}</b>{% if fresh %}<span class="visually-hidden">{{ _("new") }}</span>{% endif %}</a></li>{% endfor %}</ul>{% endif %}
 {#- what is being talked about: a member sees whose the last word is, without those they blocked (playhub_site/folk.py); a visitor
@@ -49,7 +49,8 @@
 {% macro apart(slug) %}{% for m in playhub.pages(slug) %}<a class="leaf" href="{{ m.href }}"><span><b>{{ m.label }}</b></span></a>{% endfor %}{% endmacro %}
 {% for g in groups %}<section class="group is-{{ g.colour }}" id="group-{{ g.key }}"><h2>{{ g.title }}</h2>
 {% for r in g.rows if not r.board.archived %}{{ board(r) }}{% endfor %}
-{% if playhub.game(g.key) or g.key == "playhub" %}{{ apart(g.key) }}{% endif %}{% if playhub.game(g.key) %}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}</section>
+{% if playhub.game(g.key) or g.key == "playhub" %}{{ apart(g.key) }}{% endif %}{% if playhub.game(g.key) %}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}
+{% set old = playhub.game(g.key).old_forum if playhub.game(g.key) else none %}{% if old %}<a class="leaf old" href="{{ old }}" target="_blank" rel="noopener"><span><b>{{ _("The old forum in the game") }} <span aria-hidden="true">↗</span></b><small>{{ _("What was written there before stays, to be read.") }}</small></span></a>{% endif %}</section>
 {% endfor %}
 {#- a game with nothing on the forum itself yet -#}
 {% for g in playhub.games if g.slug not in groups|map(attribute="key")|list and playhub.pages(g.slug) %}<section class="group is-{{ g.slug }}" id="group-{{ g.slug }}"><h2>{{ g.title }}</h2>{{ apart(g.slug) }}</section>

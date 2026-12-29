@@ -1,7 +1,10 @@
 """The site in a workspace of its own, a browser on it, and a game's word for a player (the note its world
 would send back: vouch's own tests have both ends)."""
 
+import hashlib
+import os
 import re
+from contextlib import contextmanager
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
@@ -52,6 +55,11 @@ def games():
         yield
 
 
+def sub_of(number):
+    """A player's number as the game's notes say it: 43 characters, each player's own."""
+    return str(number) * 43 if len(str(number)) == 1 else (f"{number}_" * 43)[:43]
+
+
 class Browser:
     def __init__(self, app):
         self.app, self.nest = app, app.state.nest
@@ -75,11 +83,11 @@ class Browser:
         tells of them, now and when it is asked."""
         self.letter = number
         if role:
-            TOLD[world, str(number) * 43] = role
+            TOLD[world, sub_of(number)] = role
         self.nest.module_state["vouch"]["starts"].clear("vouch-start|testclient")  # (all of them come from one address)
         begun = self.get(f"/intra/start/{world}?next={next}", 303).headers["location"]
         state = parse_qs(urlsplit(begun).query)["state"][0]
-        note = notes.make(KEY, iss=world, aud="playhub", sub=str(number) * 43, state=state, role=role)
+        note = notes.make(KEY, iss=world, aud="playhub", sub=sub_of(number), state=state, role=role)
         r = self.get(f"/intra/back?t={note}", 303)
         if r.headers["location"] == "/intra/name":
             r = self.post("/intra/name", name=name)
@@ -123,10 +131,70 @@ class Browser:
             return s.scalar(text("SELECT id FROM auth_user WHERE name = :n"), {"n": name})
 
 
+def database(workspace):
+    """Where the tests' data is: a file in the workspace, or with ``PLAYHUB_TEST_POSTGRES`` (a server's address, no
+    database in it) a database of its own there, the same each time the site of that workspace is started."""
+    server = os.environ.get("PLAYHUB_TEST_POSTGRES", "").rstrip("/")
+    if not server:
+        return {}
+    import psycopg
+
+    name = os.environ.get("PLAYHUB_TEST_PREFIX", "t") + "_" + hashlib.sha256(str(workspace).encode()).hexdigest()[:24]
+    with psycopg.connect(f"{server}/postgres", autocommit=True) as c:
+        if not c.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            c.execute(f"CREATE DATABASE {name}")
+    return {"NEST_BIND__NEST_DB": "db-postgres", "NEST_PLAYHUB__DB_POSTGRES__URL": f"{server}/{name}"}
+
+
+def tables(s):
+    """The names of the tables of the tests' database, whichever it is."""
+    from sqlalchemy import inspect
+
+    return [t for t in inspect(s.connection()).get_table_names() if not t.startswith("sqlite_")]
+
+
+def earlier(s, table, column, whose, number, days=5):
+    """A moment of somebody's rows, as if it were so many days before."""
+    from sqlalchemy import text
+
+    moved = f"{column} - interval '{days} days'" if s.get_bind().dialect.name == "postgresql" else f"datetime({column}, '-{days} days') || '.000000'"
+    s.execute(text(f"UPDATE {table} SET {column} = {moved} WHERE {whose} = :i"), {"i": number})
+
+
+@contextmanager
+def unguarded(s):
+    """The audit log's triggers, which refuse a change, off meanwhile."""
+    from sqlalchemy import text
+
+    if s.get_bind().dialect.name == "postgresql":
+        s.execute(text("ALTER TABLE auth_audit DISABLE TRIGGER USER"))
+        yield
+        s.execute(text("ALTER TABLE auth_audit ENABLE TRIGGER USER"))
+        return
+    kept = dict(s.execute(text("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%audit%'")).all())
+    for name in kept:
+        s.execute(text(f"DROP TRIGGER {name}"))
+    yield
+    for sql in kept.values():
+        s.execute(text(sql))
+
+
+def next_account(s, number):
+    """The next account made gets a number after this one."""
+    from sqlalchemy import text
+
+    if s.get_bind().dialect.name == "postgresql":
+        s.execute(text("SELECT setval(pg_get_serial_sequence('auth_user', 'id'), :n)"), {"n": number})
+        return
+    s.execute(text("INSERT INTO sqlite_sequence (name, seq) SELECT 'auth_user', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'auth_user')"))
+    s.execute(text("UPDATE sqlite_sequence SET seq = :n WHERE name = 'auth_user'"), {"n": number})
+
+
 def make(workspace, **environ):
     return create_app(APPLICATION, environ={
         "NEST_APP_WORKSPACE": str(workspace), "NEST_ENV": "production", "NEST_MIGRATE": "auto", "NEST_SECRET_KEY": "p" * 60,
-        "NEST_PLAYHUB__PLAYHUB_SITE__ASK_WORLDS": "false", "NEST_PLAYHUB__VOUCH__KEYS": f"voievodate-alfa={KEY}", **environ})  # fmt: skip
+        "NEST_PLAYHUB__PLAYHUB_SITE__ASK_WORLDS": "false", "NEST_PLAYHUB__VOUCH__KEYS": f"voievodate-alfa={KEY}",
+        **database(workspace), **environ})  # fmt: skip
 
 
 def seeded(app):

@@ -10,7 +10,7 @@ module:
   id: ro.playhub.site
   type: application
   title: PlayHub
-  version: 0.2.1
+  version: 0.2.2
   description: "Locul de întâlnire al jucătorilor de Voievodate, Principate și Republici."
   license: MIT
   created: "2026-12-26"
@@ -66,7 +66,7 @@ deps:
     forum: ">=0.15,<1"
     meetings: ">=0.1,<1"
     smileys: ">=0.1,<1"
-    vouch: ">=0.2,<1"
+    vouch: ">=0.4,<1"
     auth: ">=0.15,<1"
     avatars: ">=0.1,<1"
     keys: ">=0.8,<1"
@@ -85,6 +85,7 @@ deps:
     base: ">=0.2,<1"
     db: ">=0.2,<1"
     db-sqlite: ">=0.1,<1"
+    db-postgres: ">=0.1,<1"
     search: ">=0.1,<1"
     search-sqlite: ">=0.1,<1"
     storage: ">=0.1,<1"
@@ -171,6 +172,9 @@ modules:
         voievodate-alfa | game:voievodate | keeper, moderator, editor
       #  principate | game:principate | keeper, moderator, editor
       #  republici | game:republici | keeper, moderator, editor
+      # how many answers wait for a player here is told to the game, once they said yes (they are asked once, after their first
+      # answer; a switch on their own page): a number beside PlayHub in its menu, nothing else
+      waits_to: voievodate-alfa
   - name: avatars         # each member's icon, a stitched motif, by itself; another by a button on one's own page
     route: /semn
   # Scrie-ne: one form, for a visitor, a member, and one kept from writing. No address is here nor on any page: they are
@@ -330,8 +334,11 @@ forum:
     - {key: republici, title: Republici, colour: republici}
 
 bind:
+  # a file beside it, or a PostgreSQL server, chosen in the environment (NEST_BIND__NEST_DB=db-postgres): the same site
+  # and the same image. The search keeps its own file either way: it is made again from what is written
   nest.db:
     providers: [db-sqlite]
+    alternatives: [db-postgres]
   nest.search:
     providers: [search-sqlite]
   nest.storage:

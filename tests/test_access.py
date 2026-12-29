@@ -266,7 +266,7 @@ POST /chei/acces/inregistrare/optiuni | POST /chei/acces/inregistrare | GET+POST
 POST /chei/acces/panou/optiuni | POST /chei/acces/panou | GET /manifest.webmanifest | GET /sw.js | GET /offline | GET /.well-known/assetlinks.json
 GET /_releases/{name:path} | GET /media/{key:path} | GET /feed/ | GET /feed | GET /search | GET /sitemap.xml | GET /robots.txt | GET+POST /intra/ask
 GET /intra/ | GET /intra | GET /intra/start/{slug} | GET /intra/back | GET+POST /intra/name | GET+POST /intra/have | GET+POST /intra/link
-GET /intra/linked | POST /intra/unlink | GET / | GET /jocuri/ | GET /jocuri/{slug}/ | GET /jocuri/{slug}/noutati/ | GET /noutati/ | GET /eu
+GET /intra/linked | POST /intra/unlink | POST /intra/waits | GET /intra/waiting | GET / | GET /jocuri/ | GET /jocuri/{slug}/ | GET /jocuri/{slug}/noutati/ | GET /noutati/ | GET /eu
 POST /eu/semne | POST /eu/scrise | POST /eu/cont | GET+POST /eu/chemare | POST /eu/echipa/iesire
 GET+POST /intra/join | GET+POST /intra/join/sure | GET /semn/ | POST /semn/another
 GET /mesaje/ | GET+POST /mesaje/new | GET+POST /mesaje/settings | POST /mesaje/block | GET /mesaje/unread | GET /clopotel/ | GET /clopotel/unread | GET /membri/{number:int}/forum
@@ -283,7 +283,7 @@ POST /mesaje/with/{other_id:int}/delete/{message_id:int} | POST /mesaje/{convers
 
 # By a token of the server's, or another site's signed question, whoever is signed in.
 BY_TOKEN = """
-GET /intra/role
+GET /intra/role | GET /intra/waits
 GET /_agent/v1/status | GET /_agent/v1/events | GET /_agent/v1/check | GET /_agent/v1/actions | POST /_agent/v1/actions/{name}
 GET /_agent/v1/backups | GET /_agent/v1/backups/{name} | GET /_agent/v1/
 """

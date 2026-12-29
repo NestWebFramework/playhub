@@ -8,7 +8,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
-from conftest import KEY, Browser, make, seeded
+from conftest import KEY, Browser, make, seeded, tables
 from fastapi.testclient import TestClient
 from nest_auth.sessions import create_user
 from nest_forum import service as forum
@@ -193,9 +193,9 @@ def test_taken_back_in_the_game_it_goes_with_all_that_was_said_under_it(two, ana
 
 def _everything(db):
     with db.session() as s:
-        tables = s.scalars(text("SELECT name FROM sqlite_master WHERE type = 'table'")).all()
+        names = tables(s)
         out = []
-        for t in tables:
+        for t in names:
             try:
                 out.append(str(s.execute(text(f'SELECT * FROM "{t}"')).all()))
             except Exception:  # noqa: BLE001 - an index's own table, not to be read

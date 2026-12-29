@@ -9,14 +9,14 @@ from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta
 
 import pytest
-from conftest import KEY, Browser, make, propose, seeded, topic_of
+from conftest import KEY, Browser, make, propose, seeded, tables, topic_of
 from nest_auth import icons_beside
 from nest_auth.sessions import create_user
 from nest_chat import service as chat
 from nest_chat.models import ChatMessage, ChatReport
 from nest_vouch import notes, service
 from paths import APPLICATION
-from sqlalchemy import select, text, update
+from sqlalchemy import inspect, select, text, update
 
 PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/principate/", "/jocuri/principate/noutati/",
          "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
@@ -294,8 +294,8 @@ def test_the_account_deleted_leaves_nothing(app):
     assert gone.status_code == 303 and gone.headers["location"] == "/"
     one.get("/eu", 303)
     with one.db.session() as s:
-        for (table,) in s.execute(text("SELECT name FROM sqlite_master WHERE type = 'table'")).all():
-            columns = [c[1] for c in s.execute(text(f'PRAGMA table_info("{table}")'))]
+        for table in tables(s):
+            columns = [c["name"] for c in inspect(s.connection()).get_columns(table)]
             rows = [json.dumps([str(v) for v in r], ensure_ascii=False) for r in s.execute(text(f'SELECT * FROM "{table}"'))]
             assert not any("Mierla" in r or "urma mierlei" in r or "h" * 43 in r for r in rows), table
             if "user_id" in columns and table != "auth_audit":  # (the log keeps numbers: they mean nothing now)

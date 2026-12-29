@@ -6,6 +6,7 @@
 {% block head %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{{ asset('playhub-site', 'place.css') }}">{% endblock %}
 {% block content %}
 <div class="nook belled"><h1>{{ _("For you") }}</h1>
+{% if rows %}{% with back = "/clopotel/" %}{% include "playhub-site/_waits.html" %}{% endwith %}{% endif %}
 <section class="sheet">
 {% if rows %}<ul>{% for r in rows %}
 <li><a class="note bell-{{ r.kind | replace('.', '-') }}{% if r.new %} fresh{% endif %}{% if r.quiet %} soft{% endif %}" href="{{ r.href }}">

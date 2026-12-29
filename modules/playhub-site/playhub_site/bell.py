@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from nest_auth import icons_of, place_memo
+from nest_auth import active_user, icons_of, place_memo
 
 from nest import translator
 
@@ -29,6 +29,12 @@ def count(request: Any, user: Any) -> int:
         said = request.app.state.nest.gather("bell.count", {"user": user, "memo": place_memo(request)})
         kept = request.state.playhub_bell = (user.id, sum(int(n or 0) for n in said))
     return kept[1]
+
+
+def waiting(host: Any, user_id: int) -> int:
+    """How many are new for an account, whoever asks: the game it came from, once they agreed (``vouch.waits``)."""
+    user = active_user(host.bound("nest.db"), user_id)
+    return sum(int(n or 0) for n in host.gather("bell.count", {"user": user, "memo": {}})) if user else 0
 
 
 def opened(request: Any, user: Any, levels: Any) -> list[dict[str, Any]]:

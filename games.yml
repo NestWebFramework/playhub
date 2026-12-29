@@ -8,6 +8,7 @@
 #   accounts the worlds whose accounts are its players' (the names in module.yml, vouch_from)
 #   issues   where each of those worlds has its issues module (Nest's): the problems its players let others see are read there
 #            (playhub-issues), signed with the key it shares with this site (vouch)
+#   old_forum  the forum it had in the game itself before this one: still read there
 #   portal   the game's own site: its releases are read there (module.yml, releases), one address for all its worlds
 games:
   - slug: voievodate
@@ -27,6 +28,7 @@ games:
     playable: true
     accounts: [voievodate-alfa]
     issues: {voievodate-alfa: /jalbe}
+    old_forum: "https://alfa.voievodate.ro/forum/"
     portal: "https://voievodate.ro"
   - slug: principate
     title: Principate
@@ -93,6 +95,8 @@ places:
   - {at: "hub:voievodate-ajutor", level: "game:voievodate", game: voievodate}
   - {at: "hub:voievodate-tara", level: "game:voievodate", game: voievodate}
   - {at: "hub:principate-in-lucru", level: "game:principate", game: principate}
+  # the questions, first among a game's boards in its menu and on the forum's page; anyone reads them: who has the same one finds the answer
+  - {at: "forum:{game}-intrebari", level: public, when: playable, menu: {ro: Întrebări, en: Questions}, title: "Întrebări · {title}", about: "Cum fac…? De ce…? Întreabă orice despre joc, oricât de mic."}
   # the ideas and the design documents (Nest's proposals; module.yml, proposals): this board holds what is said under them
   - {at: "forum:{game}-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place."}
   # the problems its players told of from the game itself (playhub-issues): this board only holds what is said under them

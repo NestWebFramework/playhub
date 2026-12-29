@@ -76,7 +76,7 @@ def test_nobody_is_there_for_a_visitor_and_the_same_is_said_of_one_who_never_was
         assert "987654" not in words(me.get(f"/membri/{n}/", 404).text)
     never = words(me.get("/membri/987654/", 404).text)
     with me.db.session() as s, s.begin():  # closed; without a name
-        s.execute(text("INSERT INTO auth_user (name, roles, active, created_at) VALUES ('Închis', '', 0, '2026-12-01'), ('', '', 1, '2026-12-01')"))
+        s.execute(text("INSERT INTO auth_user (name, roles, active, created_at) VALUES ('Închis', '', false, '2026-12-01'), ('', '', true, '2026-12-01')"))
         ids = s.execute(text("SELECT id FROM auth_user WHERE name IN ('Închis', '')")).scalars().all()
     assert len(ids) >= 2 and all(words(me.get(f"/membri/{i}/", 404).text) == never for i in ids)
     assert visitor.post(f"/membri/{me.me()}/blocheaza").status_code == 404

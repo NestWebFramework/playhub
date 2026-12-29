@@ -161,5 +161,13 @@
  "playhub-site::yesterday": "ieri",
  "playhub-site::{n} minute ago": ["acum un minut", "acum {n} minute", "acum {n} de minute"],
  "playhub-site::{n} hour ago": ["acum o oră", "acum {n} ore", "acum {n} de ore"],
- "Your reactions in the rooms stay until you take them back, or until you delete the account.": "Reacțiile tale din camere rămân până le iei înapoi sau până îți ștergi contul."
+ "Your reactions in the rooms stay until you take them back, or until you delete the account.": "Reacțiile tale din camere rămân până le iei înapoi sau până îți ștergi contul.",
+ "Shall we tell you in the game too when somebody answers you?": "Vrei să vezi și în joc când îți răspunde cineva?",
+ "Beside PlayHub, in the game's corner menu, you see how many answers wait for you. The game gets the number alone, not what was written. You can stop it at any time, from your own page.": "Lângă PlayHub, în meniul din colț al jocului, apare numărul răspunsurilor. Jocul primește doar numărul, nu și ce s-a scris. Poți opri oricând, din pagina ta.",
+ "Yes, show me": "Da, arată-mi",
+ "No": "Nu",
+ "{game} shows you how many answers wait for you here. It gets the number alone.": "{game} îți arată câte răspunsuri te așteaptă aici. Primește doar numărul.",
+ "{game} can show you how many answers wait for you here, beside PlayHub, in its corner menu. It gets the number alone.": "{game} îți poate arăta câte răspunsuri te așteaptă aici, lângă PlayHub, în meniul din colț. Primește doar numărul.",
+ "No longer show it in the game": "Nu mai arăta în joc",
+ "Show it in the game too": "Arată-mi și în joc"
 }

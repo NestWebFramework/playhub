@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import PANEL_PASSWORD as SECRET
-from conftest import SILENT, THREE, TOLD, Browser, make, problem, propose, seeded, topic_of
+from conftest import SILENT, THREE, TOLD, Browser, earlier, make, problem, propose, seeded, topic_of, unguarded
 from nest_auth import entrust, session_rights, staff, token_id
 from nest_auth.judging import barred
 from nest_auth.models import Grant
@@ -588,15 +588,9 @@ def test_a_moderators_week_is_not_made_longer(app, team, new):
     assert judge(m, "room", first, what="stop", hours="168", why="una").status_code == 303
     until = chat.muted_until(dan.db, dan.id, scope="game:voievodate")
     with dan.db.session() as s, s.begin():  # five days later
-        s.execute(text("UPDATE chat_mute_in SET until = datetime(until, '-5 days') || '.000000' WHERE user_id = :i"), {"i": dan.id})
-        s.execute(text("DROP TRIGGER IF EXISTS auth_audit_no_update"))
-        names = [n for n in s.scalars(text("SELECT name FROM sqlite_master WHERE type = 'trigger'"))]
-        kept = {n: s.scalar(text("SELECT sql FROM sqlite_master WHERE name = :n"), {"n": n}) for n in names if "audit" in n}
-        for n in kept:
-            s.execute(text(f"DROP TRIGGER {n}"))
-        s.execute(text("UPDATE auth_audit SET at = datetime(at, '-5 days') || '.000000' WHERE account = :i"), {"i": dan.id})
-        for sql in kept.values():
-            s.execute(text(sql))
+        earlier(s, "chat_mute_in", "until", "user_id", dan.id)
+        with unguarded(s):
+            earlier(s, "auth_audit", "at", "account", dan.id)
     r = judge(m, "room", second, what="stop", hours="168", why="doua")
     assert r.status_code == 403 and "cel mult 7 zile" in words(r.text), words(r.text)[:900]
     assert not hidden(dan, second)  # refused: nothing done

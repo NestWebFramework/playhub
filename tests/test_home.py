@@ -214,7 +214,7 @@ def test_no_more_questions_for_two_thousand_messages_in_thirty_rooms(three):
         with db.session() as s, s.begin():
             for i in range(n):
                 who, name = ((toader.me_, "Toader"), (voica.me_, "Voica"))[i % 2]
-                s.execute(text("INSERT INTO chat_message (room, speaker, name, user_id, body, created_at, hidden, version, first) VALUES (:r, :s, :n, :u, :b, :t, 0, 0, 0)"),
+                s.execute(text("INSERT INTO chat_message (room, speaker, name, user_id, body, created_at, hidden, version, first) VALUES (:r, :s, :n, :u, :b, :t, false, 0, false)"),
                           {"r": f"hub.{rooms[i % len(rooms)]}", "s": f"u{who}", "n": name, "u": who, "b": f"vorba {i}", "t": ago(minutes=n - i)})  # fmt: skip
 
     toader.me_, voica.me_ = toader.me(), voica.me()

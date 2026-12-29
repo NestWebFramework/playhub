@@ -9,5 +9,13 @@
  "What is written to us is only in this panel, mailed to nobody: {names}.": "What is written to us is only in this panel, mailed to nobody: {names}.",
  "Who answers for PlayHub": "Who answers for PlayHub",
  "Do you think we were wrong? Write to us": "Do you think we were wrong? Write to us",
- "What you sent us by the page Write to us with your name goes too.": "What you sent us by the page Write to us with your name goes too."
+ "What you sent us by the page Write to us with your name goes too.": "What you sent us by the page Write to us with your name goes too.",
+ "Shall we tell you in the game too when somebody answers you?": "Shall we tell you in the game too when somebody answers you?",
+ "Beside PlayHub, in the game's corner menu, you see how many answers wait for you. The game gets the number alone, not what was written. You can stop it at any time, from your own page.": "Beside PlayHub, in the game's corner menu, you see how many answers wait for you. The game gets the number alone, not what was written. You can stop it at any time, from your own page.",
+ "Yes, show me": "Yes, show me",
+ "No": "No",
+ "{game} shows you how many answers wait for you here. It gets the number alone.": "{game} shows you how many answers wait for you here. It gets the number alone.",
+ "{game} can show you how many answers wait for you here, beside PlayHub, in its corner menu. It gets the number alone.": "{game} can show you how many answers wait for you here, beside PlayHub, in its corner menu. It gets the number alone.",
+ "No longer show it in the game": "No longer show it in the game",
+ "Show it in the game too": "Show it in the game too"
 }

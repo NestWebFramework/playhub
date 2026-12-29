@@ -23,6 +23,9 @@
   {% set sites = {} %}{% for s in vouch.sites() %}{% set _x = sites.update({s.slug: s}) %}{% endfor %}
   <ul class="ways">{% for i in playhub.linked() %}{% set s = sites.get(i.iss) %}<li><span class="is-{{ playhub.colour(s.title if s else i.iss) }}"><b>{{ s.title if s else i.iss }}</b><span>{{ _(s.note) if s }}</span></span></li>{% endfor %}</ul>
   <p class="more"><a href="{{ vouch.linked }}">{{ _("Link or unlink a game") }}</a></p>
+  {% for s in vouch.waits() %}<form method="post" action="{{ vouch.waits_at }}" class="told-there"{% if loop.first %} id="si-in-joc"{% endif %}>{{ csrf_field }}<input type="hidden" name="site" value="{{ s.slug }}"><input type="hidden" name="next" value="/eu">
+    <p>{% if s.on %}{{ _("{game} shows you how many answers wait for you here. It gets the number alone.", game=s.title) }}{% else %}{{ _("{game} can show you how many answers wait for you here, beside PlayHub, in its corner menu. It gets the number alone.", game=s.title) }}{% endif %}</p>
+    <p class="acts"><button class="secondary" name="answer" value="{{ 'no' if s.on else 'yes' }}">{{ _("No longer show it in the game") if s.on else _("Show it in the game too") }}</button></p></form>{% endfor %}
   {% if vouch.join %}<p class="more"><a href="{{ vouch.join }}?next=/eu">{{ _("I have another account here") }}</a></p>{% endif %}
   {% set marks = playhub.own_marks() %}{% if marks %}<h2 id="semne">{{ _("Beside your name") }}</h2>
   <form method="post" action="/eu/semne">{{ csrf_field }}

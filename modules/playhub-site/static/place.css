@@ -236,3 +236,9 @@
   .nook .fire > .in { flex: 1; padding: 16px 22px 20px; }
   .nook .board > .in { padding-inline: 22px; }
 }
+
+/* the one question about the number shown in the game */
+.nook .asks { margin-bottom: 14px; box-shadow: inset 5px 0 var(--fire); }
+.nook .asks h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.nook .asks form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.nook .asks form button { margin: 0; }

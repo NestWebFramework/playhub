@@ -5,7 +5,7 @@
 | tool | Nest's `nest-site` and `nest-site@.service` (`nest/deploy/site/`), as for any site |
 | image | `<repository>:playhub-latest`, from `nest-images` |
 | settings | `/etc/nest/playhub.conf`, and its secrets in `/etc/nest/playhub.env` |
-| data | `/srv/nest/playhub`: accounts, talk, forum (SQLite), backups |
+| data | `/srv/nest/playhub`: pictures, backups, and at first the accounts, talk and forum (one SQLite file); then these in PostgreSQL (section 7) |
 | port | `127.0.0.1:8840` |
 | domain | `playhub.ro` |
 
@@ -44,6 +44,10 @@ not open; the rest of the site works.
 ```
 NEST_PLAYHUB__VOUCH__KEYS=voievodate-alfa=<the key>
 ```
+
+**The number of answers, in the game.** `waits_to` in `module.yml` names the worlds that may be told how many answers wait for a member here:
+the number alone, only for who said yes. The world asks for it (its `waits_from`, off until set); from then on PlayHub asks each member once,
+after the first answer they get, and the switch stays on their own page.
 
 The page *Confidențialitate* already says, in both languages, that of a game's team PlayHub also learns the role, for as long as they have it.
 
@@ -104,6 +108,25 @@ sudo nest-site nest playhub agent token /src/app --control
 
 It prints a token (`na_…`), for the keeper's *Watch a site* (the address `https://playhub.ro`), and a line with only its
 SHA-256, for `/etc/nest/playhub.env`; then `sudo nest-site restart playhub`.
+
+## 7. Onto PostgreSQL
+
+SQLite lets one write at a time, which is enough to begin with. With many people writing at once the accounts, the talk and the
+forum belong in PostgreSQL: a container of its own on the same server (`nest-postgres`, reached only from that machine), as the
+games have theirs. The image is the same one; only two lines of the site's `.env` change. Nest's script does the move:
+
+```sh
+sudo nest-to-postgres playhub --check     # what it would do; nothing is changed
+sudo nest-to-postgres playhub             # PlayHub is closed for a minute or so
+```
+
+It makes the server the first time, stops PlayHub, takes a backup, copies every row and counts them against the file, and starts
+PlayHub again. If a step fails, PlayHub is put back on its file by itself. The old file stays beside it
+(`/srv/nest/playhub/data/app.db.copied-to-postgres`): delete it once a few nights' backups are there. Backups, upgrades and
+restores go on as before, from the keeper too; a backup then carries the PostgreSQL database.
+
+To go back by hand: `sudo nest-site restore playhub <the backup taken by the move>` after taking the lines `NEST_BIND__NEST_DB` and
+`NEST_PLAYHUB__DB_POSTGRES__URL` out of `/etc/nest/playhub.env`. What was written since the move is then lost.
 
 ## Updating
 

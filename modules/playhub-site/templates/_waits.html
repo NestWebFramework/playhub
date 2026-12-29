@@ -1,0 +1,7 @@
+{#- Asked once, after somebody has answered them here: whether the game they came from may show how many answers wait. Yes or no, it is
+    not asked again; the switch is on one's own page. `back`: where the answer returns. -#}
+{% for s in ((vouch.waits() if vouch is defined and vouch.waits is defined else []) | selectattr("on", "none") | list)[:1] %}
+<section class="sheet asks" id="si-in-joc"><div class="in"><h2>{{ _("Shall we tell you in the game too when somebody answers you?") }}</h2>
+  <p>{{ _("Beside PlayHub, in the game's corner menu, you see how many answers wait for you. The game gets the number alone, not what was written. You can stop it at any time, from your own page.") }}</p>
+  <form method="post" action="{{ vouch.waits_at }}">{{ csrf_field }}<input type="hidden" name="site" value="{{ s.slug }}"><input type="hidden" name="next" value="{{ back }}">
+    <button name="answer" value="yes">{{ _("Yes, show me") }}</button> <button class="secondary" name="answer" value="no">{{ _("No") }}</button></form></div></section>{% endfor %}

@@ -32,6 +32,7 @@ ROOMS = {
 }
 BOARDS = {
     "istoria-noastra": "public",
+    "voievodate-intrebari": "public",
     "voievodate-ghiduri": "public",
     "firul-povestii": "members",
     "despre-playhub": "members",

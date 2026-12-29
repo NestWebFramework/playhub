@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from nest import ModuleHost, translator
 
-from . import games, marks, promised, seed, seen, talks
+from . import bell, games, marks, promised, seed, seen, talks
 from .levels import Levels
 from .roads import Roads
 from .shown import Shown, poll_card, responsible
@@ -105,6 +105,7 @@ def setup(host: ModuleHost) -> None:
     host.answer("vouch.stays", lambda user_id: bool(held(db, levels, int(user_id)) or judged_by(host, int(user_id))) or None)
     # ... nor takes another icon, to be seen as somebody else
     host.answer("avatars.stays", lambda user_id: bool(held(db, levels, int(user_id))) or None)
+    host.answer("vouch.waits", lambda user_id: bell.waiting(host, int(user_id)))
     host.template_filter("day", day_of)
 
     def missing(request: Any) -> dict[str, Any] | None:

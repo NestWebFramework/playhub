@@ -13,6 +13,7 @@
 <section class="hello"><div><h1>{% if user.name %}{{ hello }}, <span dir="auto">{{ user.name }}</span>{% else %}{{ hello }}{% endif %}</h1>
   {% set one = home.folk|length == 1 %}<p>{% if not home.folk %}{{ _("It is quiet here for now. Leave a word: whoever comes finds it.") }}{% elif one %}{{ {"today": _("Wrote today:"), "yesterday": _("Wrote yesterday:"), "before": _("Last to write:")}[home.days] }}{% else %}{{ {"both": _("They wrote today and yesterday:"), "today": _("They wrote today:"), "yesterday": _("They wrote yesterday:"), "before": _("The last who wrote:")}[home.days] }}{% endif %}</p></div>
   {% if home.folk %}<ul class="folk{% if home.folk|length < 4 %} few{% endif %}">{% for p in home.folk %}<li><a href="{{ p.href }}">{{ f.face(p) }}<b dir="auto">{{ p.name }}</b><small>{{ p.where or _("Forum") }}{% if home.days == "before" %} · {{ x.day(p.at) }}{% endif %}</small></a></li>{% endfor %}</ul>{% endif %}</section>
+{% if playhub.bell() %}{% with back = root %}{% include "playhub-site/_waits.html" %}{% endwith %}{% endif %}
 <div class="lay{% if not home.fire %} cold{% endif %}">
 {% set fire = home.fire %}{% if fire %}<section class="sheet fire">
   <a class="painted" href="{{ fire.href }}"><img src="{{ asset('playhub-look', 'pictures/taverna-640.webp') }}" srcset="{{ asset('playhub-look', 'pictures/taverna-640.webp') }} 640w, {{ asset('playhub-look', 'pictures/taverna-1216.webp') }} 1216w" sizes="(min-width: 1000px) 60vw, 100vw" alt="">
