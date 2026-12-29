@@ -57,6 +57,9 @@ def run(host: Any, root: Path, levels: Any) -> None:
         _old(host, levels)
     if "zones" not in done:
         noted("zones")
+    if "questions-first" not in done:
+        _questions_first(host, levels)
+        noted("questions-first")
 
 
 # --- the boards ---------------------------------------------------------------------------------
@@ -78,6 +81,15 @@ def _board(host: Any, levels: Any, position: int, slug: str, p: dict[str, Any]) 
         notice=p.get("notice"),
         support=p.get("support"),
     )
+
+
+def _questions_first(host: Any, levels: Any) -> None:
+    """The questions' board came after the guides' (0.2.2) and stood behind it where that was there already: before it, once."""
+    db = host.bound("nest.db")
+    for game in levels.games:
+        ask, way = forum.board(db, f"{game}-intrebari"), forum.board(db, f"{game}-ghiduri")
+        if ask is not None and way is not None and ask.position >= way.position:
+            forum.update_board(db, ask.id, title=ask.title, description=ask.description, position=way.position - 1)
 
 
 def _old(host: Any, levels: Any) -> None:

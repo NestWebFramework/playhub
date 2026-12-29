@@ -612,7 +612,7 @@ requires-dist = [
 
 [[package]]
 name = "nest-auth"
-version = "0.15.0"
+version = "0.15.1"
 source = { editable = "../nest/modules/auth" }
 dependencies = [
     { name = "nest-core" },
@@ -1263,7 +1263,7 @@ wheels = [
 
 [[package]]
 name = "playhub"
-version = "0.2.2"
+version = "0.2.3"
 source = { virtual = "." }
 dependencies = [
     { name = "nest-admin" },
