@@ -79,3 +79,13 @@ def test_the_owner_comes_in_from_a_game_with_the_same_account(world):
     there.get("/admin/", 303)
     assert there.post("/discutii/taverna", body="Din joc").status_code in (200, 303)
     assert there.post("/cont/panel", password=PASSWORD).status_code == 303 and there.get("/admin/")
+
+
+def test_the_forum_has_a_line_of_its_own_in_the_panels_menu(app):
+    """Its sections were behind "Camere și forum", where nobody looked for them."""
+    owner = Browser(app).team("alta@example.ro", "Paznica")
+    owner.post("/cont/panel", password=PASSWORD)
+    page = owner.get("/admin/").text
+    lines = [re.sub(r"<[^>]+>|\s+", " ", x).strip() for x in re.findall(r'<a [^>]*href="/admin/forum/"[^>]*>(.*?)</a>', page, re.S)]
+    assert lines and all(x == "Forum" for x in lines)
+    assert 'href="/admin/forum/boards/istoria-noastra"' in owner.get("/admin/forum/").text
