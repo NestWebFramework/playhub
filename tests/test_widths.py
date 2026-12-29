@@ -10,6 +10,7 @@ import re
 import socket
 import threading
 import time
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -383,13 +384,18 @@ def test_the_answers_box_stands_on_the_phones_menu(served, chromium):
 
 
 def test_the_forums_first_page(served, chromium):
-    """Its five places as signs, of which a visitor sees those they may open (the proposals: a document anyone may read is there); what is being discussed, by whom and when."""
+    """Its places as signs, of which a visitor sees those they may open (the proposals: a document anyone may read is there); what is being discussed, by whom and when."""
     context = _signed_in(chromium, served, viewport={"width": 1366, "height": 800})
     page = context.new_page()
     page.goto(served[0] + "/forum/")
     names = "[...document.querySelectorAll('.forum-place-sign b')].map((e) => e.textContent)"
-    assert page.evaluate(names) == ["Istoria noastră", "Ghiduri și povești", "Caut jucători", "Propuneri", "Probleme"]
-    assert len({round(b.bounding_box()["y"]) for b in page.locator(".forum-place-sign").all()}) == 1  # in one row
+    assert page.evaluate(names) == ["Istoria noastră", "Întrebări", "Ghiduri și povești", "Caut jucători", "Propuneri", "Probleme"]
+    rows = lambda: list(Counter(round(b.bounding_box()["y"]) for b in page.locator(".forum-place-sign").all()).values())  # noqa: E731
+    assert rows() == [3, 3]
+    assert "rgba(0, 0, 0, 0)" not in page.evaluate("[...document.querySelectorAll('.forum-place-sign i')].map((e) => getComputedStyle(e).backgroundColor)")  # each its colour
+    page.set_viewport_size({"width": 360, "height": 740})
+    assert rows() == [3, 3]  # on a phone too
+    page.set_viewport_size({"width": 1366, "height": 800})
     first = page.locator(".forum-now .topic")
     assert first.count() >= 2 and "Unnumelungdetotcaresaincapaundeva" not in first.all_inner_texts()[0].split("\n")[0]
     assert any("Ai început subiectul · azi, " in t for t in first.all_inner_texts()), first.all_inner_texts()
@@ -397,7 +403,7 @@ def test_the_forums_first_page(served, chromium):
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     page = context.new_page()
     page.goto(served[0] + "/forum/")
-    assert page.evaluate(names) == ["Istoria noastră", "Ghiduri și povești", "Propuneri"] and page.locator(".forum-now .tabs2").count() == 0
+    assert page.evaluate(names) == ["Istoria noastră", "Întrebări", "Ghiduri și povești", "Propuneri"] and page.locator(".forum-now .tabs2").count() == 0
     context.close()
 
 
