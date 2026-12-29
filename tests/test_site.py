@@ -20,10 +20,10 @@ from sqlalchemy import inspect, select, text, update
 
 PAGES = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/principate/", "/jocuri/principate/noutati/",
          "/jocuri/republici/", "/jocuri/republici/noutati/", "/noutati/", "/noutati/s-a-deschis-playhub/", "/regulile-casei/",
-         "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
+         "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/anunturi", "/forum/", "/jocuri/voievodate/forum/", "/jocuri/principate/forum/", "/forum/istoria-noastra/", "/forum/voievodate-ghiduri/",
          "/intra/", "/cont/login"]  # fmt: skip
 MEMBERS = ["/discutii/taverna", "/discutii/voievodate", "/discutii/principate", "/forum/firul-povestii/", "/jocuri/voievodate/propuneri/", "/jocuri/principate/propuneri/board",
-           "/jocuri/voievodate/probleme/", "/forum/voievodate-caut-jucatori/"]  # fmt: skip
+           "/jocuri/voievodate/probleme/", "/forum/voievodate-caut-jucatori/", "/forum/voievodate-intrebari/"]  # fmt: skip
 
 
 def words(html):
@@ -541,7 +541,7 @@ def test_the_guides_pages_are_cards(app):
 
 
 def test_the_boards_have_english_names_on_english_pages(site):
-    en, ro = words(site.get("/en/forum/").text), words(site.get("/forum/").text)
+    en, ro = (words(site.get(f"{x}/forum/").text + site.get(f"{x}/jocuri/voievodate/forum/").text) for x in ("/en", ""))
     assert "Our history" in en and "The true history behind the games." in en and "Guides and stories" in en and "Istoria noastră" not in en
     assert "Istoria noastră" in ro and "Our history" not in ro
     assert "Our history" in site.get("/en/forum/istoria-noastra/").text

@@ -8,7 +8,7 @@ module:
   id: ro.playhub.look
   type: theme
   title: PlayHub
-  version: 0.1.0
+  version: 0.2.0
   description: "PlayHub's look: bright, three colours, and a band whose pattern changes with the time."
   license: MIT
   created: "2026-12-26"
@@ -24,7 +24,7 @@ settings:
   menu:  # (a module's page asks whether the theme has a menu of its own)
     label: Menu
     description: "The menu, as \"Label = /path; Label = /path\", in English (the language packs translate it)."
-    default: "Home = /; Discussions = /discutii/; Forum = /forum/; Games = /jocuri/"
+    default: "Home = /; Discussions = /discutii/; Community = /forum/; Games = /jocuri/"
 
 styles: [playhub.css]
 

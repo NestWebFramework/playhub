@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from nest_proposals import service as proposals
 from starlette.concurrency import run_in_threadpool
 
 from nest import ModuleHost, translator
@@ -98,6 +99,14 @@ def setup(host: ModuleHost) -> None:
         """proposals.news: where the version that brought a proposal is told of (the news have pages)."""
         return host.state["shown"](ask["request"]).release(ask["shelf"], ask["version"])
 
+    def counted(ask: dict[str, Any]) -> int | None:
+        """playhub.counted: how many are on a page of a game's; of the proposals, those a reader may open."""
+        shelf = host.host_of("proposals").state["shelves"].get(ask["game"]) if ask["page"] == "propuneri" else None
+        return proposals.listing(db, shelf, everybody=not ask["whole"], per_page=1)[1] if shelf is not None else None
+
+    host.answer("playhub.counted", counted)
+    # the sections a game's forum always has, and those shown on pages of their own: not archived, not deleted (nest_forum)
+    host.answer("forum.kept", levels.kept)
     host.answer("proposals.news", told_of)
     host.answer("hub.card", card)
     # one kept from writing does not take a game off to come back by it as a new account

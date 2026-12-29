@@ -1,0 +1,29 @@
+{% extends "playhub-team/_page.html" %}
+{# (not "zone", "board" nor "game": those are the frame's own words, set before this block) #}
+{% set of = helpers.game(part) %}
+{% set called = begun if one else _("A new section in {game}", game=of or _("Community")) %}
+{% block title %}{{ called }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+<div class="team"><p class="muted"><a href="{{ base }}/forum">{{ _("Forum") }}</a> › {{ of or _("Community") }}</p><h1 dir="auto">{{ called }}</h1>
+{% if error %}<p class="notice danger" role="alert">{{ _(error) }}</p>{% endif %}
+{% if one and one.archived %}<p class="notice">{{ _("Put away: it is not in the forum's list any more, and nobody writes in it.") }}</p>{% endif %}
+<form class="team-stack team-narrow is-{{ part or 'playhub' }}" method="post">{{ csrf_field }}
+  {% if not (one and one.owner) %}<p><label for="title">{{ _("The name") }}</label><input id="title" name="title" maxlength="{{ most.title }}" autocomplete="off" value="{{ said.title or '' }}" required></p>{% endif %}
+  <p><label for="about">{{ _("In a few words") }}</label><input id="about" name="about" maxlength="{{ most.about }}" autocomplete="off" value="{{ said.about or '' }}" aria-describedby="under"><small id="under">{{ _("It is seen under the section's name.") }}</small></p>
+  <fieldset aria-describedby="wide"><legend>{{ _("Who sees it") }}</legend>
+    {% for c in choices %}<label class="pick{% if not c.may %} cannot{% endif %}"><input type="radio" name="who" value="{{ c.who }}"{% if c.who == said.who %} checked{% endif %}{% if not c.may %} disabled{% endif %}><span>
+      {%- if c.who == "public" %}{{ _("Anyone, without an account too") }}<small>{{ _("It is found on Google too.") }}</small>
+      {%- elif c.who == "members" %}{{ _("The members") }}<small>{{ _("Whoever came in on PlayHub, from any game.") }}</small>
+      {%- elif c.who == "players" %}{{ _("The {game} players", game=of) }}<small>{{ _("Those with a {game} account linked.", game=of) if opened else _("Until {game} opens, all the members.", game=of) }}</small>
+      {%- else %}{{ _("Only the {game} team", game=of or app.title) }}{% endif %}</span></label>{% endfor %}
+    <small id="wide">{{ _("You can make it narrower at any time. You open it wider only while nothing is written in it: who wrote knew who reads.") }}</small></fieldset>
+  {% if not (one and one.owner) %}<fieldset><legend>{{ _("Who begins topics") }}</legend>
+    <label class="pick"><input type="radio" name="starts" value="all"{% if said.starts != "team" %} checked{% endif %}><span>{{ _("Everybody who sees it, once they came in") }}</span></label>
+    <label class="pick"><input type="radio" name="starts" value="team"{% if said.starts == "team" %} checked{% endif %}><span>{{ _("Only the team") }}<small>{{ _("The others answer.") }}</small></span></label></fieldset>{% endif %}
+  <p class="acts"><button>{{ _("Save") if one else _("Make the section") }}</button> <a class="button secondary" href="{{ base }}/forum">{{ _("Give up") }}</a></p></form>
+{% if kept %}<p class="muted">{{ _("This section is in every game's forum, so it is neither deleted nor moved.") if part else _("This section has pages of its own, so it is not deleted.") }}</p>
+{% elif one %}<div class="team-stack team-narrow apart"><div class="acts"><form method="post" action="{{ raw }}/boards/{{ one.slug }}/archive">{{ csrf_field }}<input type="hidden" name="archived" value="{{ '0' if one.archived else '1' }}"><button class="secondary">{{ _("Take it out again") if one.archived else _("Put it away") }}</button></form>
+  <a class="button danger" href="{{ raw }}/boards/{{ one.slug }}/delete">{{ _("Delete the section") }}</a></div>
+  <p class="muted">{{ _("Put away, it leaves the forum's list and nobody writes in it; nothing in it is lost.") }}{% if topics %} {{ ngettext("Deleted, its {n} topic goes for good.", "Deleted, its {n} topics go for good.", topics) }}{% endif %}</p></div>{% endif %}
+{% if one %}<p><a href="{{ raw }}/boards/{{ one.slug }}">{{ _("Its topics and its other settings") }}</a></p>{% endif %}</div>
+{% endblock %}

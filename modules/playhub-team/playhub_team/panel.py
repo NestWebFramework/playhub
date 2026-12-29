@@ -9,11 +9,12 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from nest_auth import CurrentUser, act, entrust, icons_of, require_user, told
+from nest_auth import CurrentUser, act, entrust, icons_of, require, require_user, told
 from nest_auth.audit import ActRefused
 from nest_auth.sessions import AccountError, close_all_sessions
 from nest_content.service import ContentError
 from nest_db import Database
+from nest_forum import service as forum
 from nest_hub import RoomError, keeping
 from nest_meetings import web as meetings
 from nest_proposals import service as proposals
@@ -22,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from nest import admin_url, bound, render, toast, translator
 from nest.host import module_state
 
-from . import history, news, reports, roles, rooms
+from . import history, news, reports, roles, rooms, sections
 from .roles import in_order, role_of
 
 admin = APIRouter()
@@ -617,3 +618,100 @@ def room_reopen(request: Request, slug: str, user: CurrentUser = Depends(require
         return _refused(request, slug, e)
     toast(request, _words(request)("The room is open again."))
     return _to_room(request, slug)
+
+
+# --- the forum's sections ---------------------------------------------------------------------------------------
+
+
+shelver = require("forum.boards")  # whoever may make and change the forum's sections: the owner
+
+
+SECTION = ("title", "about", "who", "starts")
+REFUSED = {
+    "title": "A section needs a name.",
+    "wide": "Something is written in it already, so it cannot be opened to more people: who wrote there knew who reads it.",
+}
+
+
+def _to_section(request: Request, slug: str) -> RedirectResponse:
+    to = _to(request, "forum")
+    to.headers["location"] += f"#{slug}"
+    return to
+
+
+@admin.get("/forum")
+def sections_page(request: Request, user: CurrentUser = Depends(shelver)):
+    return _page(request, "sections", zones=sections.listed(request))
+
+
+def _section_form(request: Request, zone: str, b: Any = None, said: Any = None, status: int = 200, error: str = "") -> Any:
+    levels = module_state(request, "playhub-site")["levels"]
+    if b is not None:
+        choices = levels.choices(b.slug, zone)
+        said = sections.form(request, b, zone) | {k: v for k, v in (said or {}).items() if v or k in ("title", "about")}
+        said["who"] = said.get("who") or next((c["who"] for c in choices if c["on"]), "")
+        kept = levels.kept(b.slug)
+    else:
+        choices, kept = [{"who": w, "may": True} for w in sections.WHOSE[bool(zone)]], False
+        said = {"title": "", "about": "", "who": "members", "starts": "all"} | {k: v for k, v in (said or {}).items() if v}
+    begun = sections.form(request, b, zone)["title"] if b is not None else ""
+    return _page(request, "section", status, part=zone, one=b, begun=begun, said=said, choices=choices, kept=kept, error=REFUSED.get(error, ""),
+                 opened=bool(zone and levels.games[zone].get("playable")), most={"title": sections.TITLE, "about": sections.ABOUT},
+                 topics=forum.reach(request.app.state.nest.bindings.get("nest.db"), b.id)["topics"] if b is not None else 0,
+                 raw=admin_url(request, "forum").rstrip("/"))  # fmt: skip
+
+
+def _zone_named(request: Request, zone: str) -> str:
+    slug = "" if zone == "comun" else zone
+    if slug not in sections.zones(request):
+        raise HTTPException(404)
+    return slug
+
+
+@admin.get("/forum/zona/{zone}/noua")
+def section_new(request: Request, zone: str, user: CurrentUser = Depends(shelver)):
+    return _section_form(request, _zone_named(request, zone))
+
+
+@admin.post("/forum/zona/{zone}/noua")
+async def section_make(request: Request, zone: str, user: CurrentUser = Depends(shelver)):
+    return await run_in_threadpool(_make_section, request, user, zone, await _form(request))
+
+
+def _make_section(request: Request, user: Any, zone: str, form: Any) -> Any:
+    slug, said = _zone_named(request, zone), {k: _line(form, k, TYPED) for k in SECTION}
+    try:
+        made = sections.make(request, user, slug, said)
+    except sections.Refused as e:
+        return _section_form(request, slug, None, said, 400, str(e))
+    toast(request, _words(request)("The section is made."))
+    return _to_section(request, made)
+
+
+@admin.get("/forum/{slug}")
+def section_page(request: Request, slug: str, user: CurrentUser = Depends(shelver)):
+    b, zone = sections.one(request, slug)
+    return _section_form(request, zone, b)
+
+
+@admin.post("/forum/{slug}")
+async def section_change(request: Request, slug: str, user: CurrentUser = Depends(shelver)):
+    return await run_in_threadpool(_change_section, request, user, slug, await _form(request))
+
+
+def _change_section(request: Request, user: Any, slug: str, form: Any) -> Any:
+    (b, zone), said = sections.one(request, slug), {k: _line(form, k, TYPED) for k in SECTION}
+    try:
+        sections.change(request, user, b, zone, said)
+    except sections.Refused as e:
+        return _section_form(request, zone, b, said, 400, str(e))
+    toast(request, _words(request)("Saved."))
+    return _to_section(request, slug)
+
+
+@admin.post("/forum/{slug}/muta")
+async def section_move(request: Request, slug: str, user: CurrentUser = Depends(shelver)):
+    way = str((await _form(request)).get("way") or "")
+    b, zone = await run_in_threadpool(sections.one, request, slug)
+    await run_in_threadpool(sections.move, request, user, b, zone, way)
+    return _to_section(request, slug)

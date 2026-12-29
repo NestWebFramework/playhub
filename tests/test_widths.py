@@ -10,7 +10,6 @@ import re
 import socket
 import threading
 import time
-from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -36,10 +35,10 @@ SIZES = [
     (1920, 1080),
     (2560, 1440),
 ]
-VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/noutati/",
+VISITOR = ["/", "/discutii/", "/discutii/anunturi", "/forum/", "/forum/voievodate-ghiduri/", "/jocuri/voievodate/", "/jocuri/voievodate/forum/", "/jocuri/voievodate/noutati/",
            "/intalniri/", "MEETING", "/noutati/", "/intra/", "/cont/login", "/en/", "/discutii/taverna", "PLAN", "PLANread"]  # fmt: skip
 MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri/voievodate/noutati/", "/noutati/", "/regulile-casei/",
-          "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", f"/discutii/{'camera' * 6}", f"/discutii/{'inchisa' * 5}", "/discutii/anunturi", "/discutii/blocked", "/forum/",
+          "/confidentialitate/", "/scrie-ne/", "/discutii/", "/discutii/taverna", "/discutii/voievodate", f"/discutii/{'camera' * 6}", f"/discutii/{'inchisa' * 5}", "/discutii/anunturi", "/discutii/blocked", "/forum/", "/jocuri/voievodate/forum/", "/jocuri/principate/forum/",
           "/forum/voievodate-caut-jucatori/", "/jocuri/voievodate/probleme/", "PROBLEM", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/board",
           "/jocuri/voievodate/propuneri/new", "IDEA", "PLAN", "PLANread", "/forum/firul-povestii/", "TOPIC", "/forum/voievodate-caut-jucatori/new",
           "/forum/voievodate-caut-jucatori/new?poll=1", "/forum/recent", "/forum/search?q=gara", "/forum/notices", "/forum/settings", "/eu", "/semn/",
@@ -47,7 +46,7 @@ MEMBER = ["/", "/jocuri/", "/jocuri/voievodate/", "/jocuri/republici/", "/jocuri
           "TALK/report/REPORTED", "/clopotel/", "/intalniri/", "MEETING", "/membri/OTHER/", "/nu-exista/"]  # fmt: skip
 DOCUMENT = b"<!doctype html><meta name=viewport content='width=device-width'><body style='margin:0;background:#1a7f37'><h1>Podul</h1><p>Vorbe.</p>"
 PANEL = "/admin/playhub-team"
-OWNER = [f"{PANEL}/", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
+OWNER = [f"{PANEL}/", f"{PANEL}/forum", f"{PANEL}/forum/voievodate-intrebari", f"{PANEL}/forum/zona/comun/noua", f"{PANEL}/sesizari/room/REPORTED", f"{PANEL}/opriti", f"{PANEL}/istoric", f"{PANEL}/noutati", f"{PANEL}/noutati/nou",
          f"{PANEL}/echipa", f"{PANEL}/echipa/numeste", f"{PANEL}/echipa/numeste?nume=NAMED", f"{PANEL}/echipa/HELPER", f"{PANEL}/drepturi",
          "/admin/", "/admin/contact/", "/admin/contact/LETTER", "/admin/contact/?status=read",
          f"{PANEL}/camere", f"{PANEL}/camere/zona/voievodate/noua", f"{PANEL}/camere/zona/principate/noua", f"{PANEL}/camere/voievodate-ajutor",
@@ -383,28 +382,68 @@ def test_the_answers_box_stands_on_the_phones_menu(served, chromium):
     context.close()
 
 
-def test_the_forums_first_page(served, chromium):
-    """Its places as signs, of which a visitor sees those they may open (the proposals: a document anyone may read is there); what is being discussed, by whom and when."""
+def test_the_forums_pages(served, chromium):
+    """The common one, whose rows and ways to the games stand side by side where there is room; a game's, with its five sections, those one may not
+    open yet too; what is being discussed in each, by whom and when."""
     context = _signed_in(chromium, served, viewport={"width": 1366, "height": 800})
     page = context.new_page()
+    names = "[...document.querySelectorAll('.fo-list b')].map((e) => e.textContent)"
     page.goto(served[0] + "/forum/")
-    names = "[...document.querySelectorAll('.forum-place-sign b')].map((e) => e.textContent)"
-    assert page.evaluate(names) == ["Istoria noastră", "Întrebări", "Ghiduri și povești", "Caut jucători", "Propuneri", "Probleme"]
-    rows = lambda: list(Counter(round(b.bounding_box()["y"]) for b in page.locator(".forum-place-sign").all()).values())  # noqa: E731
-    assert rows() == [3, 3]
-    assert "rgba(0, 0, 0, 0)" not in page.evaluate("[...document.querySelectorAll('.forum-place-sign i')].map((e) => getComputedStyle(e).backgroundColor)")  # each its colour
+    assert set(page.evaluate(names)) == {"Istoria noastră", "Firul poveștii", "Propuneri pentru PlayHub", "Despre PlayHub"}
+    main, side = page.locator(".fo-main").bounding_box(), page.locator(".fo-side").bounding_box()
+    assert side["x"] >= main["x"] + main["width"] and page.locator(".fo-game").count() == 3
+    page.goto(served[0] + "/jocuri/voievodate/forum/")
+    assert page.evaluate(names) == ["Întrebări", "Ghiduri și povești", "Propuneri", "Probleme", "Caut jucători"]
+    assert "rgba(0, 0, 0, 0)" not in page.evaluate("[...document.querySelectorAll('.fo-row:not(.fo-off) .fo-sign')].map((e) => getComputedStyle(e).backgroundColor)")
+    first = page.locator(".fo-topic")
+    assert first.count() >= 1 and any("Ai început subiectul · azi, " in t for t in first.all_inner_texts()), first.all_inner_texts()
     page.set_viewport_size({"width": 360, "height": 740})
-    assert rows() == [3, 3]  # on a phone too
-    page.set_viewport_size({"width": 1366, "height": 800})
-    first = page.locator(".forum-now .topic")
-    assert first.count() >= 2 and "Unnumelungdetotcaresaincapaundeva" not in first.all_inner_texts()[0].split("\n")[0]
-    assert any("Ai început subiectul · azi, " in t for t in first.all_inner_texts()), first.all_inner_texts()
+    main, side = page.locator(".fo-main").bounding_box(), page.locator(".fo-side").bounding_box()
+    assert side["y"] >= main["y"] + main["height"]
     context.close()
     context = chromium.new_context(locale="ro-RO", service_workers="block")
     page = context.new_page()
-    page.goto(served[0] + "/forum/")
-    assert page.evaluate(names) == ["Istoria noastră", "Întrebări", "Ghiduri și povești", "Propuneri"] and page.locator(".forum-now .tabs2").count() == 0
+    page.goto(served[0] + "/jocuri/voievodate/forum/")
+    assert page.evaluate(names) == ["Întrebări", "Ghiduri și povești", "Propuneri", "Probleme", "Caut jucători"] and page.locator(".fo-off").count() >= 3
     context.close()
+
+
+def test_one_writes_answers_and_corrects_in_a_box_as_wide_as_the_place(served, chromium):
+    """Some lines high, its buttons and Send under it; on a phone one line until somebody writes. What is marked is seen bold."""
+    fresh = Browser(served[7]).player("w", "Condeiul")  # (the member of the other pages has written as much as one may for now)
+    context = chromium.new_context(locale="ro-RO", service_workers="block", viewport={"width": 1366, "height": 800})
+    context.add_cookies([{"name": k, "value": fresh.c.cookies[k], "url": served[0]} for k in ("nest_session", "nest_vouch") if k in fresh.c.cookies])
+    page = context.new_page()
+
+    def whole(box, form):
+        b, f = page.locator(box).bounding_box(), page.locator(form).bounding_box()
+        assert b["height"] >= 90 and b["width"] >= min(f["width"], 800) - 60, (box, b, f)
+        bar, send = page.locator(f"{form} .marks-bar").bounding_box(), page.locator(f"{form} button:not([type=button])").last.bounding_box()
+        assert min(bar["y"], send["y"]) >= b["y"] + b["height"] and bar["x"] + bar["width"] <= send["x"], (bar, send)
+
+    page.goto(served[0] + "/discutii/taverna")
+    page.wait_for_selector(".marks-bar")
+    whole(".hub-say textarea", ".hub-say")
+    page.locator(".hub-say textarea").click()
+    page.keyboard.type("ne vedem diseara")
+    page.keyboard.press("Control+Shift+ArrowLeft")
+    page.keyboard.press("Control+b")
+    page.locator(".hub-say > button:not([class])").click()
+    page.wait_for_selector(".hub-line:not(.hub-sending) .hub-body strong")
+    page.locator(".hub-line .hub-body").last.hover()
+    page.locator(".hub-act[data-do=edit]").click()
+    whole(".hub-say textarea", ".hub-say")
+    assert "*" in page.locator(".hub-say textarea").input_value()
+    phone = chromium.new_context(locale="ro-RO", service_workers="block", viewport={"width": 390, "height": 844})  # (nothing begun there)
+    phone.add_cookies(context.cookies())
+    context.close()
+    page = phone.new_page()
+    page.goto(served[0] + "/discutii/taverna")
+    page.wait_for_selector(".marks-bar", state="attached")
+    assert page.locator(".hub-say textarea").bounding_box()["height"] < 60
+    page.locator(".hub-say textarea").click()
+    whole(".hub-say textarea", ".hub-say")
+    phone.close()
 
 
 def test_the_discussions_open_at_the_first_room_where_there_is_room(served, chromium):

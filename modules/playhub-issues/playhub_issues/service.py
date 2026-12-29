@@ -311,7 +311,7 @@ def hide(host: Any, p: Problem, on: bool) -> None:
 
 def make_board(db: Any, game: dict[str, Any]) -> Any:
     """The board that holds what is said under a game's problems (one the forum had before is taken over)."""
-    return talk.board(db, slug(game["slug"]), f"Probleme · {game['title']}", owner=OWNER, group=game["slug"], description="Ce nu merge în joc.")
+    return talk.board(db, slug(game["slug"]), f"Probleme · {game['title']}", owner=OWNER, group=game["slug"], description="Ce nu merge în joc și ce s-a reparat.")
 
 
 def board(db: Any, game: str) -> Any:

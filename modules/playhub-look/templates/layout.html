@@ -9,7 +9,7 @@
 {#- the look of what is said here (playhub.css, "the places"): warm paper in Taverna and between two, a light ground in the
     game's colour in the other rooms, cloth in the forum; and the picture a room's head wears -#}
 {% set at_room = room.slug if rooms and room is defined and room else "" %}
-{% set place_look = "by-fire" if at_room == "taverna" or request.url.path.startswith("/mesaje/with/") else "by-day" if at_room else "by-cloth" if request.url.path.startswith("/forum") or "/propuneri/" in request.url.path or "/probleme/" in request.url.path else "" %}
+{% set place_look = "by-fire" if at_room == "taverna" or request.url.path.startswith("/mesaje/with/") else "by-day" if at_room else "by-cloth" if request.url.path.startswith("/forum") or request.url.path.endswith("/forum/") or "/propuneri/" in request.url.path or "/probleme/" in request.url.path else "" %}
 {% set place_pic = {"taverna": "taverna", "voievodate-ajutor": "ajutor"}.get(at_room) or (zone.slug if at_room and zone and zone.slug != "playhub") %}
 {% set tone = ours[0] if ours|length == 1 and ours[0] not in ("", "comun") else "playhub" %}
 <html lang="{% block lang %}{{ locale }}{% endblock %}">
@@ -42,7 +42,7 @@
     {% if zone %}{% include "playhub/zone.html" %}{% endif %}
   </header>
   <main id="main">
-    {% if shelf is defined and shelf and not zone and not in_admin %}<p class="muted"><a href="/forum/">{{ _("Forum") }}</a> · {{ app.title }}</p>{% endif %}
+    {% if shelf is defined and shelf and not zone and not in_admin %}<p class="muted"><a href="/forum/">{{ _("Community") }}</a></p>{% endif %}
     {% block content %}{% endblock %}
     {%- set who = playhub.answers(entry) if playhub is defined and entry is defined and entry and not in_admin else "" %}
     {% if who %}<p class="entry">{{ _("The one who answers for PlayHub:") }} <strong dir="auto">{{ _(who) }}</strong>. {{ _("You can write to us through the page") }} <a href="/scrie-ne/">{{ _("Write to us") }}</a>.</p>{% endif %}

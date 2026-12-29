@@ -344,7 +344,7 @@ a.hub-doing:hover, .hub-doing > summary:hover { background: var(--hush, var(--qu
 @media (max-height: 480px) { /* a phone held sideways: the height is for what is said */
   .hub-room .hub-top { min-height: 46px; padding-block: 2px; } .hub-room .hub-top h1 { font-size: 1.35rem; }
   .hub-room p.hub-pinned { min-height: 0; } .hub-room .hub-pinned, .hub-room .hub-pinned * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hub-room .hub-say { padding-block: 6px; }
+  .hub-room .hub-say, .hub-room .hub-error[hidden] + .hub-say { padding-block: 6px; }
 }
 
 /* --- 6. the forum: whole rows on the cloth, with a stitched edge in the colour of who wrote --- */
@@ -448,23 +448,47 @@ main:has(> .topic-facts) > .forum-follow { display: none; } main:has(> .topic-fa
 main:has(> .forum-head) { max-width: none; padding: 0 0 24px; } main:has(> .forum-head) > :not(.forum-head) { box-sizing: border-box; width: 100%; max-width: calc(1100px + 2 * var(--side)); margin-inline: auto; padding-inline: var(--side); }
 .forum-head { z-index: 6; } .forum-head > div { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: calc(1100px + 2 * var(--side)); min-height: 124px; margin: 0 auto; padding: 14px var(--side); } .forum-head h1 { font-size: 1.9rem; } .forum-head p { margin: 0; line-height: 1.4; }
 .forum-head > div > div { flex: 1 1 10rem; min-width: 0; } .forum-head .choose { flex: none; } .forum-head .choose > summary { background: #fff; border-color: #fff; color: #14202b; } .forum-head .choose p { color: var(--text); } .forum-head .choose > div { --muted: #52626e; color: #14202b; }
-.forum-signs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.1rem, (100% - 24px) / 5), 1fr)); gap: 6px; margin-top: 14px; margin-bottom: 14px; list-style: none; }
-.forum-signs-row:has(> :nth-child(6)) { grid-template-columns: repeat(auto-fill, minmax(max(4.1rem, (100% - 12px) / 3), 1fr)); }  /* six: two even rows of three */
-.forum-place-sign { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; height: 100%; box-sizing: border-box; min-height: 107px; padding: 10px 2px; border-radius: 14px; background: #fff; color: #14202b; font: 700 1rem/1.2 var(--narrow); text-align: center; text-decoration: none; overflow-wrap: anywhere; } .forum-place-sign:hover b { text-decoration: underline; }
-.forum-place-sign i { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--of); color: #fff; } .forum-place-sign .dot-new { position: absolute; top: -6px; right: -7px; width: 14px; height: 14px; border-radius: 50%; background: #b3261e; box-shadow: 0 0 0 2px #fff; }
-.of-book { --of: #7a5210; } .of-ask { --of: #8f2341; } .of-way { --of: #0f6a78; } .of-folk { --of: #5b3f9b; } .of-idea { --of: #3e5a24; } .of-hammer { --of: #515c66; }
-.forum-now > div { padding: 14px 16px 12px; border-radius: 14px; background: #fff; } .forum-now .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .forum-now h2 { margin: 0; font-size: 1.5rem; }
-.forum-now .seek { display: grid; place-items: center; width: 46px; height: 46px; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 10px; color: inherit; }
-.forum-now .tabs2 { display: flex; flex-wrap: wrap; gap: 0 2px; margin: 4px 0 4px; } .forum-now .tabs2 a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border-radius: 22px; color: var(--muted); font-weight: 500; text-decoration: none; } .forum-now .tabs2 a[aria-current] { background: var(--quiet, #e7edf1); color: inherit; } .forum-now .tabs2 a:hover { text-decoration: underline; }
-.forum-now ul { margin: 0; padding: 0; list-style: none; } .forum-now li + li { border-top: 1px solid var(--border); }
-.forum-now .topic { display: flex; align-items: center; gap: 12px; min-height: 59px; box-sizing: border-box; padding: 9px 0; color: inherit; line-height: 1.3; text-decoration: none; } .forum-now .topic > span:not(.answers) { flex: 1; min-width: 0; } .forum-now .topic b:not(.letter) { display: block; font-weight: 500; overflow-wrap: anywhere; } .forum-now .topic:hover b:not(.letter) { text-decoration: underline; }
-.forum-now .topic small { display: block; color: var(--muted); font-size: .9rem; } .forum-now .topic .on-board { display: block; } .forum-now .topic .on-board > i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.forum-now .member-icon { flex: none; width: 39px; height: 39px; border-radius: 9px; } .forum-now .member-icon.letter { display: grid; place-items: center; background: #5d707b; color: #fff; } .forum-now .topic > .hammer { flex: none; display: grid; place-items: center; width: 39px; height: 39px; border-radius: 9px; background: #515c66; color: #fff; } .forum-now .answers { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; font-size: .92rem; } .forum-now .answers .px { width: 16.5px; height: 16.5px; }
-.forum-now .older { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 4px 0 0; } .forum-now .older a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-underline-offset: 4px; } .forum-now .older a:first-child { color: inherit; font-weight: 500; }
-.forum-all { margin-top: 26px; }
-@media (min-width: 700px) {
-  main:has(> .forum-head) { --side: 24px; padding-bottom: 40px; } .forum-head > div { min-height: 128px; } .forum-head h1 { font-size: 2.75rem; }
-  .forum-signs-row { grid-template-columns: repeat(auto-fill, minmax(max(10.5rem, (100% - 56px) / 5), 1fr)); gap: 14px; } .forum-signs-row:has(> :nth-child(6)) { grid-template-columns: repeat(auto-fill, minmax(max(10.5rem, (100% - 28px) / 3), 1fr)); } .forum-place-sign { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 14px; font-size: 1.15rem; text-align: left; } .forum-place-sign i { flex: none; } .forum-now > div { padding: 14px 22px 12px; }
-  .forum-now .topic .on-board { display: inline; } .forum-now .topic .on-board > i { position: static; clip-path: none; font-style: normal; }
+@media (min-width: 700px) { main:has(> .forum-head) { --side: 24px; padding-bottom: 40px; } .forum-head > div { min-height: 128px; } .forum-head h1 { font-size: 2.75rem; } }
+.fo-acts { display: flex; gap: 8px; margin: 0; } .fo-seek { min-width: 46px; padding: 0; justify-content: center; } .forum-head .button { background: #fff; border-color: #fff; color: #14202b; }
+/* the sections of a forum, the common one's and each game's (playhub-site/_forum.html) */
+.fo { display: grid; gap: 22px; align-items: start; } main > .fo { margin-top: 18px; } .fo > * { min-width: 0; }
+.fo-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 12px; } .fo-top h1 { margin: 0; font-size: 1.9rem; }
+.fo-list { margin: 0; padding: 0; list-style: none; } .fo-list + .fo-list { margin-top: 14px; }
+.fo-row { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 13px 16px; background: #fff; } .fo-row:first-child { border-radius: 12px 12px 0 0; } .fo-row:last-child { border-radius: 0 0 12px 12px; } .fo-row:only-child { border-radius: 12px; } .fo-row + .fo-row { border-top: 1px solid var(--border); }
+.fo-sign { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; background: var(--c); color: #fff; }
+.fo-row b { font-weight: 500; font-size: 1.07em; } .fo-row small { display: block; color: var(--muted); font-size: .92em; } .fo-n { margin-left: 6px; color: var(--muted); font-size: .92em; } .fo-row .badge.new { background: var(--c); }
+.fo-in { color: inherit; text-decoration: none; } .fo-in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } .fo-row:has(.fo-in:hover) { background: color-mix(in srgb, var(--t) 55%, #fff); } .fo-in:hover b { text-decoration: underline; text-underline-offset: 3px; } .fo-in:focus-visible { outline: none; } .fo-in:focus-visible::after { outline: 3px solid var(--c); outline-offset: -3px; }
+.fo-last { grid-column: 2; min-width: 0; font-size: .95em; } .fo-last a { position: relative; z-index: 1; display: flow-root; min-height: 24px; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; } .fo-last a:hover { text-decoration: underline; }
+.fo-off { background: var(--fo-off, #eef3f6); } .fo-off .fo-sign { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--border); } .fo-off b { color: var(--muted); }
+.fo-side { display: grid; gap: 20px; } .fo-side h2 { margin: 0 0 10px; font-size: 1.4rem; } .fo-card { padding: 16px 18px 10px; border-radius: 12px; background: #fff; } .fo-card ul { margin: 0; padding: 0; list-style: none; } .fo-card li + li { border-top: 1px solid var(--border); }
+.fo-topic { display: block; min-height: 46px; padding: 9px 0; color: inherit; line-height: 1.35; text-decoration: none; } .fo-topic b { display: block; font-weight: 500; overflow-wrap: anywhere; } .fo-topic:hover b { text-decoration: underline; } .fo-topic small { color: var(--muted); font-size: .92em; }
+.fo-game { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 8px 14px; border-left: 8px solid var(--c); border-radius: 10px; background: var(--t); color: inherit; text-decoration: none; } .fo-game + .fo-game { margin-top: 8px; } .fo-game b { font-weight: 500; } .fo-game:hover b { text-decoration: underline; } .fo-game small { color: var(--muted); font-size: .92em; }
+.fo-note, .fo .lacks { margin: 14px 2px 0; color: var(--muted); font-size: .95em; } .fo-note a, .fo .lacks a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; color: var(--text); } .fo-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; } .fo-mine a { margin-block: 0; }
+@media (min-width: 700px) { .fo-row { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 250px); } .fo-last { grid-column: 3; padding-left: 14px; border-left: 1px solid var(--border); } .fo-top h1 { font-size: 2.3rem; } }
+@media (min-width: 1000px) { .fo { grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; } }
+
+/* --- the box where one writes, answers or corrects: across the whole width, some lines high; under it its buttons, and Send at the end.
+   In the rooms, in private messages and in the forum alike --- */
+:is(.hub-say, .talk-say) > textarea, .forum-reply .field > textarea { order: 1; flex: 1 0 100%; width: 100%; min-height: 94px; height: auto; max-height: min(46dvh, 360px); padding: 11px 13px; }
+:is(.hub-say, .talk-say) > textarea:has(+ .smileys-button), .forum-reply .field > textarea:has(+ .smileys-button) { padding-right: 13px; }
+@supports not (field-sizing: content) { :is(.hub-say, .talk-say) > textarea, .forum-reply .field > textarea { height: 118px; resize: vertical; } }
+.marks-bar { order: 2; flex: 0 1 auto; gap: 0; } .marks-bar .marks-button { min-height: 46px; border-radius: 11px; color: var(--ink); }
+:is(.hub-say, .talk-say) > .smileys-button:not(#smileys-panel), .forum-reply .field > .smileys-button:not(#smileys-panel) { position: static; order: 3; margin: 0; }
+:is(.hub-say, .talk-say) > button:not([class]), #reply.forum-reply > button[type="submit"] { order: 4; flex: 0 0 auto; margin-left: auto; }
+.hub-say > .hub-who-reads, #reply.forum-reply > .forum-place { order: 5; flex: 1 0 100%; }
+#reply.forum-reply > .field { display: contents; } .forum-reply .field > label[for="reply-body"] { flex: 1 0 100%; margin: 0; } #reply.forum-reply { gap: 8px 6px; align-items: center; }
+/* a post corrected in its place */
+.post > form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; width: 100%; padding: 12px 0 8px; } .post > form > textarea { order: 1; flex: 1 0 100%; width: 100%; box-sizing: border-box; min-height: 140px; max-height: 70dvh; padding: 11px 13px; border-radius: 12px; background: #fff; field-sizing: content; }
+.post > form > .smileys-button:not(#smileys-panel) { order: 3; margin: 0; } .post > form > label { order: 4; flex: 1 0 100%; } .post > form > button[type="submit"] { order: 5; margin-left: auto; }
+/* a room's message corrected in its menu; a new topic */
+.hub-doing > form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; } .hub-doing > form > * { flex: 1 0 100%; } .hub-doing > form > textarea { order: 1; min-height: 94px; padding: 11px 13px; border-radius: 12px; } .hub-doing > form > .marks-bar { order: 2; flex: 0 1 auto; }
+.hub-doing > form > .smileys-button:not(#smileys-panel) { order: 3; flex: none; margin: 0; } .hub-doing > form > :is(button:not([class]), p:has(button)) { order: 4; flex: 0 0 auto; margin: 0 0 0 auto; }
+@media (max-height: 500px) { :is(.hub-say, .talk-say) > textarea { min-height: 46px; max-height: 30dvh; } }
+@media (max-width: 699px), (max-height: 500px) { /* a phone, held either way: one line while nobody writes, so that the messages have the room */
+  :is(.hub-say, .talk-say):not(:focus-within, :has(> :is(.hub-answering, .talk-answering):not([hidden]), > textarea:not(:placeholder-shown))) > textarea { order: 0; flex: 1 1 0; width: auto; min-height: 46px; height: auto; padding: 10px 13px; }
+  :is(.hub-say, .talk-say):not(:focus-within, :has(> :is(.hub-answering, .talk-answering):not([hidden]), > textarea:not(:placeholder-shown))) > :is(.marks-bar, .smileys-button) { display: none; }
+  .marks-bar .marks-button { min-width: 42px; }
 }
-@media (max-width: 420px) { .forum-now .tabs2 { margin-inline: -6px; } .forum-now .tabs2 a { padding: 0 9px; font-size: .97rem; } }
+.post > form > * { margin: 0; }
+.field:has(> .marks-bar) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .field:has(> .marks-bar) > :is(label, textarea) { flex: 1 0 100%; width: 100%; } .field:has(> .marks-bar) > textarea { order: 1; } .field > .smileys-button:not(#smileys-panel) { order: 3; margin: 0; }
+@media (max-width: 699px) { .forum-head > div { flex-wrap: wrap; } .forum-head > div > div:first-child { flex: 1 1 100%; } }

@@ -3,12 +3,13 @@
     Where there is room for the rooms' list and a room beside it, the discussions open at the first room (playhub.js).
     The sign over (beside) a word stands after it here and is put first by the style. -#}
 {% from "playhub/signs.html" import px with context %}
-{% set signs = {"/": "home", "/discutii/": "talk", "/forum/": "forum", "/jocuri/": "games"} %}
+{% set signs = {"/": "home", "/discutii/": "talk", "/forum/": "folk", "/jocuri/": "games"} %}
 {% if in_admin %}<ul>
   <li><a href="{{ admin_root }}/" aria-current="page">{{ _("The team's panel") }}</a></li>
   <li><a href="/">{{ _("Back to PlayHub") }}</a></li>
 </ul>{% else %}<ul>
-{%- set at = "/forum/" if request.url.path.startswith("/jocuri/playhub/") else request.url.path %}{# PlayHub's own ideas: no game's, but listed in the forum -#}
+{#- PlayHub's own ideas are no game's: they are listed in the common forum; a game's sections are in its zone, not there -#}
+{%- set at = "/forum/" if request.url.path.startswith("/jocuri/playhub/") else "/jocuri/" if zone|default(none) and request.url.path.startswith("/forum/") else request.url.path %}
 {%- set folk = playhub.folk() if user is defined and user and playhub is defined else none %}{% set start = folk.start if folk else none %}
 {%- for item in theme_setting("menu").split(";") if "=" in item %}{% set label, _sep, path = item.partition("=") %}{% set path = path.strip() %}
   <li><a href="{{ path }}"{% if at == path or (path != "/" and at.startswith(path)) %} aria-current="page"{% endif %}{% if path == "/discutii/" and start %} data-wide="{{ path }}{{ start.slug }}"{% endif %}>{{ _(label.strip()) }}{% if path in signs %}{{ px(signs[path]) }}{% endif %}</a></li>

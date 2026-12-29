@@ -26,6 +26,7 @@ from nest.host import module_state
 
 from . import bell, marks, promised, seen
 from .folk import Folk
+from .forums import Forums
 from .games import Worlds, words
 from .levels import Levels, holds
 
@@ -117,14 +118,13 @@ class Shown:
         """The game an outermost board is of; "" for a common one."""
         return self._levels.zone(f"forum:{b.slug}")
 
-    def boards(self) -> list[Any]:
-        """The boards the reader may write in, by their zone: [(the game or none, [board])]."""
-        out = []
-        for g in [None, *self.games]:
-            rows = [b for b in self._open_boards().values() if self._of(b) == (g["slug"] if g else "")]
-            if rows := [b for b in rows if not b.locked and not b.owner and self.may(f"forum:{b.slug}").write]:
-                out.append((g, rows))
-        return out
+    @property
+    def forums(self) -> Forums:
+        """The forum's pages: each game's and the common one (forums.py)."""
+        memo, key = place_memo(self._request), ("playhub.forums", getattr(self._user, "id", None))
+        if key not in memo:
+            memo[key] = Forums(self, self._request, self._host, self._levels, self._db)
+        return memo[key]
 
     def short(self, title: str) -> str:
         """A board's name where its game is said already: without it at its end."""
@@ -149,6 +149,8 @@ class Shown:
         if g is None:
             return None
         here = self._request.url.path
+        inside = (list(trail or ()) or [board])[0].slug if board is not None else ""
+        whole = {"label": translator(self._request).scoped("playhub-site")[0]("Forum"), "href": f"/jocuri/{slug}/forum/", "here": here.endswith(f"/jocuri/{slug}/forum/")}
         menu = [{"label": "", "href": f"/jocuri/{slug}/noutati/", "here": here.endswith("/noutati/") or entry is not None}]
         for at, p in self._levels.places.items():
             if p["game"] != slug or not p.get("menu"):
@@ -164,10 +166,14 @@ class Shown:
             elif kind == "hub":
                 found, now = self.may(at).read, isinstance(room, dict) and room.get("slug") == name
             else:
-                found, now = name in self._open_boards(), board is not None and (list(trail or ()) or [board])[0].slug == name
+                found, now = name in self._open_boards(), inside == name
             if found:
                 href = f"/jocuri/{slug}/{p['page']}/" if p.get("page") else f"{self.base('hub')}/{name}" if kind == "hub" else f"{self.base('forum')}/{name}/"
-                menu.append({"label": words(p["menu"], self._locale), "href": href, "here": now})
+                label = words(p["menu"], self._locale) if kind == "hub" else self.forums.name(name)
+                menu.append({"label": label, "href": href, "here": now})
+            if p.get("covers") == "rooms":  # after its rooms, before its sections
+                menu.append(whole)
+        whole["here"] = whole["here"] or (bool(inside) and not any(m["here"] for m in menu))  # one the owner added
         return {**g, "menu": menu, "home": here.endswith(f"/jocuri/{slug}/")}
 
     def rooms(self, slug: str) -> list[Any]:

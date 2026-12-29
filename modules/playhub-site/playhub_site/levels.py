@@ -15,6 +15,9 @@ A room made in the panel (the module playhub-team, "Camere") is in no table: its
 for, which nobody changes (the hub's word, ``hub.place``): ``game:<game>`` or ``team:<game>``, in the common zone ``members``
 or ``team``.
 
+A section of the forum may be made for others in the panel ("Forum"; sections.py): it then has the level chosen there, one the owner
+added its zone too. Never a wider one over what is written, but for a change of mind: back to what it was while nobody wrote since.
+
 A place in neither is the team's; a level not known stops the start. A game nobody can play yet has no
 players: its players' places stand at ``members`` until it opens, and say so. A place's level is noted once it is
 used, and is never made looser over what is written there: the stricter one stays (``Levels.settle``).
@@ -30,6 +33,7 @@ import os
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -37,11 +41,14 @@ from nest_auth import active_user
 from nest_chat import service as chat
 from nest_forum import moderation
 from nest_forum import service as forum
+from nest_forum.models import Post, Topic
 from nest_meetings.models import Meeting
 from nest_vouch import identities
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from nest.host import HostError
+
+from .sections import WHO, Chosen, level_of, who_of
 
 log = logging.getLogger("playhub")
 COMMON = "zone:common"  # the scope of the common places: nobody holds a role in it alone, PlayHub's keepers hold theirs everywhere
@@ -105,6 +112,8 @@ class Levels:
             self.places[p["at"]] = p
         self._db, self._note, self._room, self._lock = db, note, room, threading.Lock()
         self._levels: dict[str, str] | None = None
+        self.chosen = Chosen(note.with_name("playhub-sections.json"))
+        self._by = self.chosen.stamp()  # what the levels were settled by
 
     # --- what is said of a place --------------------------------------------------------------
 
@@ -116,7 +125,12 @@ class Levels:
         return "" if space == HOME else space if space in self.games else None
 
     def row(self, place: str) -> dict[str, Any]:
-        """The table's row, or what stands for it of a room made in the panel; {}: nothing is said of it."""
+        """The table's row, or what stands for it of a room or a section made in the panel; {}: nothing is said of it."""
+        if place.startswith("forum:"):
+            said, one = self.places.get(place), self.chosen.of(place.partition(":")[2])
+            if said is None:
+                return {"at": place, "level": level_of(one["who"], one["game"]), "game": one["game"]} if "game" in one else {}
+            return {**said, "level": level_of(one["who"], said["game"])} if "who" in one else said
         room = self._hub(place)
         if room is None or not room["made"]:
             return self.places.get(place, {})
@@ -131,20 +145,20 @@ class Levels:
 
     def level(self, place: str) -> str:
         """The level in force: the one said, or the stricter one the place keeps from before."""
-        if self._levels is None:
+        by, levels = self.chosen.stamp(), self._levels
+        if levels is None or self._by != by:  # (another worker, or this one, changed who sees a section)
             with self._lock:
-                if self._levels is None:
-                    self._levels = self.settle()
-        if place not in self._levels and self.row(place):  # a room made since the start
+                if self._levels is None or self._by != by:
+                    self._levels, self._by = self.settle(), by
+                levels = self._levels
+        if place not in levels and self.row(place):  # a room made since the start
             with self._lock:
-                self._levels |= self.settle(place)
-        return self._levels.get(place, "team")
+                self._levels = levels = {**self._levels, **self.settle(place)}
+        return levels.get(place, "team")
 
     def _asked(self, place: str) -> str:
         """The level said today: the players' places of a game nobody plays yet are the members'."""
-        level = self.row(place).get("level", "team")
-        kind, _, slug = level.partition(":")
-        return "members" if kind == "game" and not self.games[slug].get("playable") else level
+        return self._open_now(self.row(place).get("level", "team"))
 
     def settle(self, *some: str) -> dict[str, str]:
         """Every place's level (or that of ``some``), noted; one with something written keeps the stricter one it had."""
@@ -159,11 +173,104 @@ class Levels:
                     log.error("%s stays at '%s': it cannot be opened to '%s' over what is already written there", at, old, new)
                     new = old
                 now[at] = new
-            if was | now != was:
-                made = self._note.with_name(f"{self._note.name}.{os.getpid()}.{threading.get_ident()}")
-                made.write_text(json.dumps(was | now, indent=1, sort_keys=True), encoding="utf-8")
-                made.replace(self._note)
+            self._write(now)
         return now
+
+    # --- who sees a section of the forum, as the owner chooses ----------------------------------------------------
+
+    def widest(self, slug: str) -> str:
+        """The widest level a section may be given: one shown on pages of its own (the proposals, the problems, which the players
+        let the players see) keeps to that of the table."""
+        said = self.places.get(f"forum:{slug}", {})
+        return said["level"] if said.get("page") else "public"
+
+    def choices(self, slug: str, game: str) -> list[dict[str, Any]]:
+        """Whom a section may be made for: {"who", "on", "may"} each; ``may``: whether it can be chosen now."""
+        place, row = f"forum:{slug}", self.row(f"forum:{slug}")
+        now, said = self.level(place), row.get("level", "team")
+        on = said if self._asked(place) == now else now
+        out = []
+        for who in WHO:
+            level = level_of(who, game)
+            if (who != "players" or game) and holds(self.widest(slug), level):
+                out.append({"who": who, "level": level, "on": level == on, "may": level == on or self.may_choose(slug, level)})
+        return out
+
+    def who(self, slug: str) -> dict[str, Any]:
+        """Who really sees a section: {"who", "game", "until"}: ``until``: its game's players, once it opens; the members till then."""
+        place = f"forum:{slug}"
+        level, said = self.level(place), self.row(place).get("level", "team")
+        kind, _, game = said.partition(":")
+        until = kind == "game" and self._asked(place) == level != said
+        return {"who": "players" if until else who_of(level), "game": self.zone(place), "until": until}
+
+    def _open_now(self, level: str) -> str:
+        kind, _, slug = level.partition(":")
+        return "members" if kind == "game" and not self.games[slug].get("playable") else level
+
+    def may_choose(self, slug: str, level: str) -> bool:
+        place = f"forum:{slug}"
+        new = self._open_now(level)
+        if not holds(self.widest(slug), level):
+            return False
+        if holds(self.level(place), new) or not self._written(place):
+            return True
+        before = self.chosen.of(slug).get("before")  # made narrower by mistake: back, while nobody wrote for those alone
+        return bool(before) and holds(before["level"], new) and not self._written_since(slug, datetime.fromisoformat(before["at"]))
+
+    def choose(self, slug: str, game: str, who: str | None = None, about: str | None = None) -> bool:
+        """What the owner says of a section; False: that is wider than what is written there allows. ``game``: the zone of one added."""
+        place = f"forum:{slug}"
+        level = level_of(who, game) if who is not None else None
+        if level is not None and not self.may_choose(slug, level):
+            return False
+        old = self.level(place)
+        with self._alone():
+            one = dict(self.chosen.of(slug))
+            if about is not None:
+                one["about"] = about
+            if place not in self.places:
+                one["game"] = game
+            if level is not None:
+                new = self._open_now(level)
+                if new != old and holds(old, new) and self._written(place):
+                    if "before" not in one or self._written_since(slug, datetime.fromisoformat(one["before"]["at"])):
+                        one["before"] = {"level": old, "at": datetime.now(UTC).replace(tzinfo=None).isoformat()}
+                elif one.get("before", {}).get("level") == new:
+                    del one["before"]
+                one["who"] = who
+                self._write({place: new})
+            self.chosen.keep(slug, one)
+        return True
+
+    def kept(self, slug: str) -> bool:
+        """Whether a section is one of a game's five, or has pages of its own: such a one stays."""
+        said = self.places.get(f"forum:{slug}", {})
+        return bool(said.get("game") or said.get("page"))
+
+    def forget(self, slug: str) -> None:
+        """A section that is no more: one that takes its address later is a new one."""
+        with self._alone():
+            if self.chosen.of(slug):
+                self.chosen.keep(slug, None)
+            self._write({f"forum:{slug}": None})
+
+    def _written_since(self, slug: str, at: datetime) -> bool:
+        b = forum.board(self._db, slug)
+        if b is None:
+            return False
+        there = select(Post.id).join(Topic, Topic.id == Post.topic_id).where(Topic.board_id.in_(forum.subtree(self._db, b.id)))
+        with self._db.session() as s:
+            return s.scalar(there.where(or_(Post.created_at >= at, Post.edited_at >= at)).limit(1)) is not None
+
+    def _write(self, some: dict[str, str | None]) -> None:
+        """The note, with these levels changed (None: taken out); under ``_alone``."""
+        was = json.loads(self._note.read_text(encoding="utf-8")) if self._note.is_file() else {}
+        now = {at: level for at, level in {**was, **some}.items() if level is not None}
+        if now != was:
+            made = self._note.with_name(f"{self._note.name}.{os.getpid()}.{threading.get_ident()}")
+            made.write_text(json.dumps(now, indent=1, sort_keys=True), encoding="utf-8")
+            made.replace(self._note)
 
     @contextmanager
     def _alone(self) -> Iterator[None]:

@@ -11,7 +11,7 @@ module:
   id: ro.playhub.team
   type: module
   title: The team
-  version: 0.2.0
+  version: 0.3.0
   description: "The team: roles, invitations, reports, the people kept from writing, news, and what each has done."
   license: Proprietary
   created: "2026-12-26"
@@ -29,7 +29,7 @@ deps:
   contact: ">=0.5,<1"
   content: ">=0.3.3,<1"
   db: ">=0.2,<1"
-  forum: ">=0.15,<1"
+  forum: ">=0.17,<1"
   hub: ">=0.4,<1"
   meetings: ">=0.1,<1"
   messages: ">=0.10,<1"

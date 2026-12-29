@@ -1,6 +1,6 @@
 # PlayHub — playhub.ro
 
-**Version 0.2.3** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
+**Version 0.2.4** (in `module.yml`; raise it there and here together) · port 8540 · built with [Nest](https://nest-framework.org)
 
 The meeting place of those who play Voievodate and wait for Principate and Republici: rooms to talk in, a forum, private messages,
 a page for each game, the news. Text only. Nobody registers here: a player comes in with the account they have in
@@ -34,6 +34,15 @@ A page is in a zone by what it shows, whatever its address. What belongs to all 
 game's players, a game's team, PlayHub's team. A place not written there is the team's alone. What one may not read is not
 found, as if it were not there. A level made stricter holds at once; one made looser waits while there is anything written
 under the old one (the log says so; the levels in force are in the workspace's `playhub-levels.json`).
+
+**The forum.** Each game has its own (`/jocuri/<game>/forum/`), with the same five sections in the same order in every game: questions,
+guides and stories, proposals, problems, players sought; of a game not open yet, those that wait for it are shown pale. What belongs to
+no game is the common one, *Comunitate* (`/forum/`), which leads to the games' and shows nothing of theirs. In the panel, *Forum*, the owner
+(`forum.boards`) changes a section's words, who sees it and who begins topics in it, and makes others, which stand after a game's five. The five are
+neither moved nor deleted. A section is made narrower at any time, and wider only while nothing is written in it, or back to what it was while nobody has
+written since: who wrote knew who reads. These choices stand over `places` and are in the workspace's `playhub-sections.json`.
+
+**Bold, slanted, struck.** `*words*`, `_words_`, `~words~`, with their buttons under every box; what is kept is the text as typed (Nest's `marks`).
 
 **The rooms.** Those the site begins with stand in `module.yml` (`hub: spaces`, each space with its game's slug as `key`), and who reads
 them in `places`. The others are made in the panel, *Camere*, where PlayHub's keeper and the owner look after all, and a game's keeper after that

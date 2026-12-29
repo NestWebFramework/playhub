@@ -51,14 +51,11 @@ def test_the_switch_on_one_s_own_page(two):
 
 
 def test_the_questions_stand_first_and_the_old_forum_is_shown(two):
-    page = two[0].get("/forum/").text
-    signs = re.search(r'<ul class="forum-signs-row">.*?</ul>', page, re.S)[0]
-    assert signs.index("voievodate-intrebari") < signs.index("voievodate-ghiduri")
-    group = re.search(r'id="group-voievodate">.*?</section>', page, re.S)[0]
-    assert group.index("voievodate-intrebari") < group.index("voievodate-ghiduri")
-    assert 'href="https://alfa.voievodate.ro/forum/"' in group and "Forumul vechi din joc" in group
+    page = two[0].get("/jocuri/voievodate/forum/").text
+    assert page.index('href="/forum/voievodate-intrebari/"') < page.index('href="/forum/voievodate-ghiduri/"')
+    assert 'href="https://alfa.voievodate.ro/forum/"' in page and "forumul vechi din joc" in page
     visitor = two[0].another()
-    assert "Cum fac foc?" in visitor.get("/forum/voievodate-intrebari/").text  # anyone may read them
+    assert "Cum fac foc?" not in visitor.get("/jocuri/voievodate/forum/").text and visitor.get("/forum/voievodate-intrebari/", 404)  # the members' alone
     assert ADDRESS
 
 

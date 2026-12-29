@@ -1,0 +1,20 @@
+{#- A game's own forum: the same five sections in every game, then those the owner added. Every link here stays in this game. -#}
+{% extends "layout.html" %}
+{% import "playhub-site/_forum.html" as o with context %}
+{% import "playhub/rows.html" as x with context %}
+{% set g = playhub.game(game) %}
+{% set called = _("Forum {game}", game=g.title) %}
+{% block title %}{{ called }} · {{ app.title }}{% endblock %}
+{% block head %}{% set seo_title = called %}{% set seo_description = _("Questions, guides and stories, proposals and problems of {game}.", game=g.title) %}{% set seo_path = "/jocuri/" ~ g.slug ~ "/forum/" %}{% include "content/seo.html" %}{% endblock %}
+{% block content %}
+{% set f = playhub.forums.page(game) %}
+<div class="fo is-{{ game }}">
+<div class="fo-main"><div class="fo-top"><h1>{{ called }}</h1><div class="fo-acts">{{ o.start(f.start, _("New topic") if g.playable else _("New proposal")) }}{{ o.seek() }}</div></div>
+  {{ o.list(f.sections, g.title) }}
+  {% if f.added %}<h2 class="visually-hidden">{{ _("Other sections") }}</h2>{{ o.list(f.added, g.title) }}{% endif %}
+  {% if not user %}{% if f.locked %}<p class="fo-note">{{ _("The rest is seen after you come in.") }} <a href="/intra/?next=/jocuri/{{ game }}/forum/">{{ _("Come in") }}</a></p>{% endif %}{% else %}{{ x.lacks(playhub.lacks(game)) }}{% endif %}
+  {% if g.old_forum is defined and g.old_forum %}<p class="fo-note">{{ _("What was written before:") }} <a href="{{ g.old_forum }}" target="_blank" rel="noopener">{{ _("the old forum in the game") }} <span aria-hidden="true">↗</span></a></p>{% endif %}
+  {% if g.playable %}<p class="fo-note">{{ _("Found something wrong in the game? Write to us from the game itself: we then see where it happened too.") }}</p>{% endif %}</div>
+<div class="fo-side">{{ o.talk(f.talk) }}</div>
+</div>
+{% endblock %}

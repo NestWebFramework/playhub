@@ -67,5 +67,6 @@ def setup(host: ModuleHost) -> None:
     def _problems(request: Any) -> dict[str, Any]:
         return {"problems": web.Shown(request)}
 
+    host.answer("playhub.counted", lambda ask: service.listing(db, ask["game"])[1] if ask["page"] == "probleme" else None)
     host.answer("playhub.erase", lambda user_id: service.erase(db, int(user_id)))
     host.mount(web.router)

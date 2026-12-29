@@ -32,7 +32,7 @@ ROOMS = {
 }
 BOARDS = {
     "istoria-noastra": "public",
-    "voievodate-intrebari": "public",
+    "voievodate-intrebari": "members",
     "voievodate-ghiduri": "public",
     "firul-povestii": "members",
     "despre-playhub": "members",
@@ -95,14 +95,15 @@ def test_a_room_is_there_only_for_those_who_read_it(two, who):
 @pytest.mark.parametrize("who", SEES)
 def test_a_board_is_there_only_for_those_who_read_it(two, who):
     b, sees = two[who], SEES[who]
-    roads = {p: b.get(p).text for p in ("/forum/", "/forum/recent", "/forum/search?q=cuvinte", "/", "/sitemap.xml")}
+    roads = {p: b.get(p).text for p in ("/forum/", "/jocuri/voievodate/forum/", "/forum/recent", "/forum/search?q=cuvinte", "/", "/sitemap.xml")}
     for slug, level in BOARDS.items():
         may, topic = level in sees, two["topics"][slug]
         b.get(f"/forum/{slug}/", 200 if may else 404)
         assert b.c.get(topic, follow_redirects=True).status_code == (200 if may else 404), slug
         for road, page in roads.items():
             assert may or (slug not in BOARD.findall(page) and f"Titlu {slug}" not in page), (slug, who, road)
-        assert (slug in BOARD.findall(roads["/forum/"])) is may
+        own, other = ("/jocuri/voievodate/forum/", "/forum/") if slug.startswith("voievodate-") else ("/forum/", "/jocuri/voievodate/forum/")
+        assert (slug in BOARD.findall(roads[own])) is may and slug not in BOARD.findall(roads[other]), (slug, who)
         assert (f"Titlu {slug}" in roads["/forum/recent"]) is may
         sent = b.post(f"/forum/{slug}/new", title=f"Titlu {slug}", body="cuvinte").status_code
         assert (sent == 303) is (may and who != "visitor"), (slug, sent)
@@ -113,7 +114,7 @@ def test_a_games_problems_are_there_only_for_its_players(two, who):
     b, may = two[who], "voievodate" in SEES[who]
     for road in ("/jocuri/voievodate/probleme/", two["problem"]):
         assert ("Titlu problema" in b.get(road, 200 if may else 404).text) is may
-    for road in ("/forum/", "/forum/recent", "/forum/search?q=cuvinte", "/", "/sitemap.xml", "/jocuri/voievodate/", "/forum/voievodate-probleme/"):
+    for road in ("/forum/", "/forum/recent", "/forum/search?q=cuvinte", "/", "/sitemap.xml", "/jocuri/voievodate/", "/jocuri/voievodate/forum/", "/forum/voievodate-probleme/"):
         page = b.c.get(road, follow_redirects=True).text
         assert may or ("Titlu problema" not in page and "/voievodate/probleme/" not in page.replace("next=/jocuri/voievodate/probleme/", "")), road
     assert ("Titlu problema" in b.get("/forum/search?q=problema").text) is may
@@ -139,10 +140,10 @@ def test_each_place_says_who_reads_it(two):
 
 
 def test_a_member_without_the_game_learns_that_it_has_places_and_no_more(two):
-    for page in ("/jocuri/voievodate/", "/discutii/", "/forum/"):
+    for page in ("/jocuri/voievodate/", "/discutii/", "/jocuri/voievodate/forum/"):
         said = two["principate"].get(page).text
         assert words(said).count("Voievodate are și locuri numai pentru jucătorii lui.") == 1, page
-        assert "Probleme" not in words(said) and "Titlu problema" not in said
+        assert ("Probleme" not in words(said) or page.endswith("/forum/")) and "/voievodate/probleme/" not in said and "Titlu problema" not in said
         assert "numai pentru jucătorii lui" not in two["voievodate"].get(page).text
         assert "numai pentru jucătorii lui" not in two["visitor"].get(page).text
 
@@ -198,11 +199,11 @@ def links(page):
 @pytest.mark.parametrize("game", ["voievodate", "principate", "republici"])
 def test_a_link_on_a_games_page_stays_in_the_game(two, who, game):
     others = {"voievodate", "principate", "republici"} - {game}
-    for page in (f"/jocuri/{game}/", f"/jocuri/{game}/noutati/"):
+    for page in (f"/jocuri/{game}/", f"/jocuri/{game}/noutati/", f"/jocuri/{game}/forum/"):
         html = two[who].get(page).text
         menu = re.search(r'<nav class="zone".*?</nav>', html, re.S)[0]
         for href in (*links(html), *re.findall(r'href="([^"]+)"', menu)):
-            allowed = href.startswith(("https://", "/intra/")) or game in href or href.startswith("/forum/t/") or href[0] in "?#"
+            allowed = href.startswith(("https://", "/intra/")) or game in href or href.startswith("/forum/t/") or href[0] in "?#" or href == "/forum/search"
             assert allowed and not any(o in href for o in others), (page, href)
     # and in its room, board and topic (a visitor has none of them)
     for page in () if who == "visitor" else (f"/discutii/{game}", f"/jocuri/{game}/propuneri/", two["ideas"][game]):
@@ -227,25 +228,50 @@ def test_where_only_members_have_written_a_visitor_is_not_told_that_nobody_has(t
 
 def test_a_games_menu_and_colour_are_on_every_page_of_its_zone(two):
     b, topic = two["voievodate"], two["problem"]
-    for page in ("/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/discutii/voievodate", "/forum/voievodate-caut-jucatori/",
+    for page in ("/jocuri/voievodate/", "/jocuri/voievodate/noutati/", "/jocuri/voievodate/forum/", "/discutii/voievodate", "/forum/voievodate-caut-jucatori/",
                  "/forum/voievodate-caut-jucatori/new", "/jocuri/voievodate/propuneri/", "/jocuri/voievodate/propuneri/new", two["ideas"]["voievodate"], topic):  # fmt: skip
         html = b.get(page).text
         assert re.search(r'<body class="[^"]*in-zone is-voievodate', html), page
         menu = re.search(r'<nav class="zone".*?</nav>', html, re.S)[0]
-        for name in ("Noutăți", "Discuții", "Propuneri", "Probleme", "Ghiduri și povești", "Caut jucători"):
+        for name in ("Noutăți", "Discuții", "Forum", "Întrebări", "Propuneri", "Probleme", "Ghiduri și povești", "Caut jucători"):
             assert menu.count(f">{name}</a>") == 2, (page, name)
         assert "Cancelaria" not in menu
     menu = re.search(r'<nav class="zone".*?</nav>', b.get("/jocuri/principate/").text, re.S)[0]
-    assert re.findall(r">([^<>]+)</a></li>", menu)[:3] == ["Noutăți", "Discuții", "Propuneri"] and "Probleme" not in menu
+    assert re.findall(r">([^<>]+)</a></li>", menu)[:4] == ["Noutăți", "Discuții", "Forum", "Propuneri"] and "Probleme" not in menu
     for page in ("/", "/discutii/taverna", "/forum/", "/forum/firul-povestii/", "/eu"):
         assert 'class="zone"' not in b.get(page).text, page
     assert 'class="zone"' not in b.get("/discutii/cancelaria-voievodate", 404).text
 
 
-def test_the_forum_and_the_rooms_have_four_groups(two):
+FIVE = ["Întrebări", "Ghiduri și povești", "Propuneri", "Probleme", "Caut jucători"]
+
+
+def test_each_game_s_forum_has_the_same_five_sections_in_the_same_order(two):
+    for who, b in ((w, two[w]) for w in SEES):
+        for game in ("voievodate", "principate", "republici"):
+            rows = re.findall(r'<li class="fo-row.*?</li>', b.get(f"/jocuri/{game}/forum/").text, re.S)
+            assert [re.search(r"<b[^>]*>(.*?)</b>", r)[1] for r in rows][:5] == FIVE, (who, game)
+            assert sum("Se deschide odată cu jocul" in r for r in rows) == (0 if game == "voievodate" else 4), (who, game)
+    assert two["team"].get("/jocuri/alt-joc/forum/", 404)
+
+
+def test_the_common_forum_has_no_game_s_section_and_leads_to_each_game_s(two):
+    page = two["team"].get("/forum/").text
+    main = page[page.index('id="main"') : page.index("</main>")]
+    assert not re.search(r"/forum/(voievodate|principate|republici)-", main) and not re.search(r"/jocuri/\w+/(propuneri|probleme)/", main.replace("/jocuri/playhub/propuneri/", ""))
+    assert re.findall(r'class="fo-game is-(\w+)" href="/jocuri/(\w+)/forum/"', main) == [(g, g) for g in ("voievodate", "principate", "republici")]
+    assert "Titlu voievodate-ghiduri" not in main and "Titlu istoria-noastra" in main  # what is talked about here, here alone
+
+
+def test_a_game_s_topic_leads_back_to_its_own_forum(two):
+    page = two["team"].get(two["topics"]["voievodate-ghiduri"]).text
+    assert 'aria-current="page"' in page and re.search(r'href="/jocuri/" aria-current="page"', page) and not re.search(r'href="/forum/" aria-current="page"', page)
+    assert "/jocuri/voievodate/forum/" in page
+    assert re.search(r'href="/forum/" aria-current="page"', two["team"].get(two["topics"]["istoria-noastra"]).text)
+
+
+def test_the_rooms_have_four_groups(two):
     team = two["team"]
-    assert re.findall(r'<section class="group is-\w+" id="group-\w+"><h2>(\w+)</h2>', team.get("/forum/").text) == [
-        "PlayHub", "Voievodate", "Principate", "Republici"]  # fmt: skip
     assert re.findall(r"<h2[^>]*>(PlayHub|Voievodate|Principate|Republici)</h2>", team.get("/discutii/").text) == [
         "PlayHub", "Voievodate", "Principate", "Republici"]  # fmt: skip
 

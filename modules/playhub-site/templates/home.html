@@ -16,7 +16,7 @@
   <section><h2>{{ _("Being talked about") }}</h2>
     {% for m in playhub.talk(4) %}{{ x.row(m.colour, m.href, m.title, m.text) }}
     {% else %}<p class="lead">{% if user %}{{ _("Nobody has written anything yet. You could be the first.") }}{% else %}{{ _("The rest is seen after you come in.") }}{% endif %}</p>
-    <p class="acts"><a class="button" href="/discutii/">{{ _("To the discussions") }}</a> <a class="button secondary" href="/forum/">{{ _("To the forum") }}</a></p>{% endfor %}
+    <p class="acts"><a class="button" href="/discutii/">{{ _("To the discussions") }}</a> <a class="button secondary" href="/forum/">{{ _("To the community") }}</a></p>{% endfor %}
     {% for m in playhub.pages("playhub") if m.href.endswith("/propuneri/") %}<p class="more"><a href="{{ m.href }}">{{ _("What would you like on PlayHub?") }} →</a></p>{% endfor %}</section>
 </div>
 {% endblock %}

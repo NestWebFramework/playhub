@@ -21,8 +21,6 @@
  "Come in with the game you had it from. We then ask you whether to link {site} to that name.": "Intră cu jocul din care îl ai. Te întrebăm apoi dacă legăm {site} de acel nume.",
  "With your account in {by} you are {name} here. If you link them, you come in under this name from {site} too.": "Cu contul tău din {by}, aici ești {name}. Dacă le legăm, intri cu acest nume și din {site}.",
  "The games do not learn of each other. You can unlink one from your page.": "Jocurile nu află unul de altul. Poți dezlega oricare dintre ele din pagina ta.",
- "On which board?": "În ce secțiune?",
- "Found something wrong in the game? Write to us from the game itself: we then see where it happened too.": "Ai găsit o greșeală în joc? Scrie o jalbă chiar din joc: așa vedem și unde s-a întâmplat.",
  "today": "azi",
  "yesterday": "ieri",
  "Jan": "ian.",
@@ -50,7 +48,6 @@
   "{n} subiecte",
   "{n} de subiecte"
  ],
- "The other boards are seen after you come in.": "Celelalte secțiuni se văd după ce intri.",
  "The other rooms are seen after you come in.": "Celelalte camere se văd după ce intri.",
  "Send to the discussions": "Trimite în discuții",
  "In the rooms and on the forum, and no new private conversations.": "În camere și pe forum, și fără conversații private noi.",
@@ -118,12 +115,10 @@
  "No longer follow": "Nu mai urmări",
  "Follow": "Urmărește",
  "playhub-look::{n} answer": ["{n} răspuns", "{n} răspunsuri", "{n} de răspunsuri"],
- "Rooms are for talk, the forum for what you want to stay.": "Camerele sunt pentru vorbă, forumul pentru ce vrei să rămână.",
- "Being discussed now": "Se discută acum",
- "All of them": "Toate",
  "New to you": "Noi pentru tine",
  "Where you wrote": "Unde ai scris",
- "All the forum's places": "Toate locurile din forum",
- "The old forum in the game": "Forumul vechi din joc",
- "What was written there before stays, to be read.": "Ce s-a scris acolo rămâne, de citit."
+ "Community": "Comunitate",
+ "The common place of the three games. Of one game in particular you talk in its own forum.": "Locul comun al celor trei jocuri. Despre un joc anume vorbești în forumul lui.",
+ "Each game's forum": "Forumul fiecărui joc",
+ "From all the forums:": "Din toate forumurile:"
 }

@@ -42,6 +42,8 @@ def load(path: Path, moved: dict[str, str]) -> tuple[list[dict[str, Any]], list[
             for key in ("play", "status"):
                 parts = urlsplit(base)
                 world[key] = urlunsplit((parts.scheme, parts.netloc, urlsplit(world[key]).path, "", ""))
+    for g in games:  # those of its places that open with the game: its forum says so beforehand
+        g["later"] = {} if g.get("playable") else {p["at"].partition("}-")[2]: p for p in said.get("places") or () if p.get("when") == "playable"}
     return games, spread(said.get("places"), games)
 
 

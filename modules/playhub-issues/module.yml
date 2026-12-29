@@ -13,7 +13,7 @@ module:
   id: ro.playhub.issues
   type: module
   title: PlayHub · problems
-  version: 0.1.0
+  version: 0.1.1
   description: What does not work in a game, told by its players from the game itself.
   license: Proprietary
   created: "2026-12-26"

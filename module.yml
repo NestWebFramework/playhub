@@ -10,7 +10,7 @@ module:
   id: ro.playhub.site
   type: application
   title: PlayHub
-  version: 0.2.3
+  version: 0.2.4
   description: "Locul de întâlnire al jucătorilor de Voievodate, Principate și Republici."
   license: MIT
   created: "2026-12-26"
@@ -35,7 +35,7 @@ application:
         - {title: Proposals, pages: [playhub-team/propuneri], permission: proposals.manage}
         - {title: News, pages: [playhub-team/noutati], permission: team.news, phone: 3}
         - {title: Rooms, pages: [playhub-team/camere], permission: team.rooms}
-        - {title: Forum, pages: [forum/], permission: panel.settings}  # its sections: their order, their words, who reads them
+        - {title: Forum, pages: [playhub-team/forum, {path: forum/, title: Forum, tab: false}], permission: forum.boards}  # its sections, by game: their words, who sees them, those added
         - {title: Meetings, pages: [playhub-team/intalniri], permission: meetings.manage}
         - {title: Letters, pages: [{path: contact/, title: Letters}], permission: contact.manage}
         - {title: Icons, pages: [{path: avatars/, title: Icons}], permission: avatars.change, for: [keeper, admin]}
@@ -61,12 +61,12 @@ locales:
 # asks for the same (tests/test_contract.py keeps them in step).
 deps:
   nest:
-    hub: ">=0.4,<1"
+    hub: ">=0.5,<1"
     chat: ">=0.6,<1"
-    messages: ">=0.11,<1"
-    forum: ">=0.15,<1"
+    messages: ">=0.12,<1"
+    forum: ">=0.17,<1"
     meetings: ">=0.1,<1"
-    smileys: ">=0.1,<1"
+    smileys: ">=0.2,<1"
     vouch: ">=0.4,<1"
     auth: ">=0.15,<1"
     avatars: ">=0.1,<1"
@@ -116,6 +116,7 @@ modules:
       sign_in: /intra/
       grouped: true        # what one says in a few minutes under one name, a line over each day
       smileys: true        # a typed :) shown as an emoji
+      marks: true          # *bold*, _slanted_, ~struck~, with their buttons over the box
       mentions: true       # a name after its sign marked, and told by the bell
       first_days: 7        # the first message somebody writes here says so to everybody for a week, so that they are greeted
       last_words: true     # the list of rooms says each one's last words
@@ -139,6 +140,7 @@ modules:
       avatars: false
       answers: true
       smileys: true
+      marks: true
       mentions: true
       signs: "like thanks laugh bravo wonder"
   # private messages: one conversation for each two members. No place of games.yml: they are the two members' alone
@@ -152,6 +154,7 @@ modules:
       replies: true
       grouped: true
       smileys: true
+      marks: true
   # the evenings: a day, an hour, a place on the site and who comes; for the members, or for one game's players (levels.py)
   - name: meetings
     route: /intalniri
@@ -326,13 +329,13 @@ hub:
         - {slug: republici, title: {ro: Discuții generale, en: General talk}, about: {ro: "Jocul în lucru: păreri și întrebări.", en: "The game in the works: thoughts and questions."}, colour: republici}
         - {slug: cancelaria-republici, title: {ro: Cancelaria Republici, en: The Republici chancery}, about: {ro: "Numai pentru echipa jocului.", en: "For the game's team alone."}, colour: republici, read: staff, write: staff, keep: true}
 
-# The boards' groups; the boards themselves are in games.yml (places).
+# The boards' groups, each a forum with a page of its own; the boards themselves are in games.yml (places).
 forum:
   groups:
-    - {key: playhub, title: PlayHub, colour: playhub}
-    - {key: voievodate, title: Voievodate, colour: voievodate}
-    - {key: principate, title: Principate, colour: principate}
-    - {key: republici, title: Republici, colour: republici}
+    - {key: playhub, title: {ro: Comunitate, en: Community}, colour: playhub, url: /forum/}
+    - {key: voievodate, title: {ro: Forum Voievodate, en: Voievodate forum}, colour: voievodate, url: /jocuri/voievodate/forum/}
+    - {key: principate, title: {ro: Forum Principate, en: Principate forum}, colour: principate, url: /jocuri/principate/forum/}
+    - {key: republici, title: {ro: Forum Republici, en: Republici forum}, colour: republici, url: /jocuri/republici/forum/}
 
 bind:
   # a file beside it, or a PostgreSQL server, chosen in the environment (NEST_BIND__NEST_DB=db-postgres): the same site

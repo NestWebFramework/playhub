@@ -60,8 +60,8 @@ def test_playhub_has_proposals_of_its_own(app):
     for road in (at, at + "new", idea):
         assert visitor.c.get(road).status_code in (303, 404) and "Un calendar" not in visitor.c.get(road, follow_redirects=True).text, road
     assert 'class="zone' not in other.get(at).text  # no game's band above it: the forum's, and the page says whose
-    assert '<a href="/forum/">Forum</a> · PlayHub' in other.get(at).text and re.search(r'href="/forum/" aria-current="page"', other.get(idea).text)
-    assert "Forum</a> · PlayHub" not in other.get("/jocuri/voievodate/propuneri/").text
+    assert '<p class="muted"><a href="/forum/">Comunitate</a></p>' in other.get(at).text and re.search(r'href="/forum/" aria-current="page"', other.get(idea).text)
+    assert '<p class="muted"><a href="/forum/">' not in other.get("/jocuri/voievodate/propuneri/").text
     assert keeper.post(idea + "step", step="seen").status_code == 404
     one.helps("keeper")
     assert one.post(idea + "step", step="seen").status_code == 303 and "Văzută" in words(other.get(idea).text)

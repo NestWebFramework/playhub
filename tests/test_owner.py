@@ -86,6 +86,8 @@ def test_the_forum_has_a_line_of_its_own_in_the_panels_menu(app):
     owner = Browser(app).team("alta@example.ro", "Paznica")
     owner.post("/cont/panel", password=PASSWORD)
     page = owner.get("/admin/").text
-    lines = [re.sub(r"<[^>]+>|\s+", " ", x).strip() for x in re.findall(r'<a [^>]*href="/admin/forum/"[^>]*>(.*?)</a>', page, re.S)]
+    lines = [re.sub(r"<[^>]+>|\s+", " ", x).strip() for x in re.findall(r'<a [^>]*href="/admin/playhub-team/forum"[^>]*>(.*?)</a>', page, re.S)]
     assert lines and all(x == "Forum" for x in lines)
-    assert 'href="/admin/forum/boards/istoria-noastra"' in owner.get("/admin/forum/").text
+    assert owner.get("/admin/forum/", 303).headers["location"] == "/admin/playhub-team/forum"  # the forum's own list, by the one by game
+    assert 'href="/admin/playhub-team/forum/istoria-noastra"' in owner.get("/admin/playhub-team/forum").text
+    assert 'href="/admin/forum/boards/istoria-noastra"' in owner.get("/admin/playhub-team/forum/istoria-noastra").text

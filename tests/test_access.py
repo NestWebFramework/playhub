@@ -236,6 +236,7 @@ GET /admin/content/{type_name}/{entry_id:int}/versions/{revision_id:int}
 POST /admin/content/{type_name}/{entry_id:int}/versions/{revision_id:int}/restore | GET /admin/content/{type_name}/trash
 POST /admin/content/{type_name}/{entry_id:int}/untrash | POST /admin/content/{type_name}/{entry_id:int}/purge
 POST /admin/content/{type_name}/trash/empty | POST /admin/content/{type_name}/{entry_id:int}/delete | GET /admin/forum/ | POST /admin/forum/boards
+GET /admin/playhub-team/forum | GET+POST /admin/playhub-team/forum/zona/{zone}/noua | GET+POST /admin/playhub-team/forum/{slug} | POST /admin/playhub-team/forum/{slug}/muta
 GET+POST /admin/forum/boards/{slug} | POST /admin/forum/boards/{slug}/moderators | POST /admin/forum/boards/{slug}/archive
 GET+POST /admin/forum/boards/{slug}/delete | POST /admin/forum/topics/{topic_id:int}/archive | GET+POST /admin/forum/topics/{topic_id:int}/delete
 GET /admin/releases/ | POST /admin/releases/read | GET /admin/translations/ | GET+POST /admin/translations/{subject}/{owner_id}
@@ -255,7 +256,7 @@ GET /assets/_bundle/{kind}.css | GET /healthz | GET /_nest/health | GET+POST /_n
 POST /cont/logout | GET /cont/account | POST /cont/account/name | POST /cont/account/password | POST /cont/account/sessions | GET+POST /cont/register
 POST /chei/dispozitive/iesire-toate.json | GET /cont/handoff | POST /cont/panel | POST /cont/panel/password | GET+POST /cont/panel/way | POST /cont/panel/passkey | POST /cont/panel/undone
 GET+POST /scrie-ne/ | GET /forum/recent | GET /forum/search
-GET /forum/p/{post_id:int} | POST /forum/read | POST /forum/{slug}/read | GET /forum/ | GET /forum/{slug}/ | GET+POST /forum/{slug}/new
+GET /forum/p/{post_id:int} | POST /forum/read | POST /forum/{slug}/read | GET /forum/ | GET /jocuri/{slug}/forum/ | GET /forum/{slug}/ | GET+POST /forum/{slug}/new
 POST /forum/t/{topic_id:int}/reply | POST /forum/p/{post_id:int}/report | POST /forum/t/{topic_id:int}/follow | POST /forum/{slug}/follow
 GET+POST /forum/notices | GET+POST /forum/settings | POST /forum/push | POST /forum/p/{post_id:int}/thanks | POST /forum/t/{topic_id:int}/support
 POST /forum/t/{topic_id:int}/vote | GET /forum/u/{user_id:int} | GET /forum/api/b/{slug} | POST /forum/api/t/{topic_id:int}/reply

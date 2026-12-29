@@ -72,6 +72,7 @@ games:
 #   write  team           only the team writes
 #   when   playable       only for the games one can play
 #   menu   the word for it in its game's menu
+#   name   the word for it on the forum's page, where that is another
 #   covers rooms          that word stands for all the game's rooms without one of their own: it leads to the first open one
 #                         the reader may read, and is lit in each
 #   page   where the menu leads, under the game's address, for a board shown on pages of its own (/jocuri/<game>/<page>/)
@@ -89,19 +90,20 @@ places:
   - {at: "forum:istoria-noastra", level: public, title: Istoria noastră, about: "Istoria adevărată din spatele jocurilor."}
   - {at: "forum:despre-playhub", level: members, title: Despre PlayHub, about: "Întrebări despre acest site și ce nu merge pe el.", support: true}
   # the ideas for PlayHub itself (module.yml, proposals: the shelf playhub)
-  - {at: "forum:playhub-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · PlayHub", about: "Ce ai vrea să fie pe PlayHub. Susține ce îți place."}
+  - {at: "forum:playhub-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, name: {ro: Propuneri pentru PlayHub, en: Proposals for PlayHub}, title: "Propuneri · PlayHub", about: "Ce ai vrea să fie pe PlayHub. Susține ce îți place."}
 
   - {at: "hub:{game}", level: "game:{game}", covers: rooms, menu: {ro: Discuții, en: Discussions}}
   - {at: "hub:voievodate-ajutor", level: "game:voievodate", game: voievodate}
   - {at: "hub:voievodate-tara", level: "game:voievodate", game: voievodate}
   - {at: "hub:principate-in-lucru", level: "game:principate", game: principate}
-  # the questions, first among a game's boards in its menu and on the forum's page; anyone reads them: who has the same one finds the answer
-  - {at: "forum:{game}-intrebari", level: public, when: playable, menu: {ro: Întrebări, en: Questions}, title: "Întrebări · {title}", about: "Cum fac…? De ce…? Întreabă orice despre joc, oricât de mic."}
+  # A game's forum (/jocuri/<game>/forum/): the same five sections in every game, in this order (playhub_site/sections.py). Who sees each
+  # is what is written here until the owner chooses otherwise in the panel (Forum).
+  - {at: "forum:{game}-intrebari", level: members, when: playable, menu: {ro: Întrebări, en: Questions}, title: "Întrebări · {title}", about: "Cum fac…? De ce…? Întreabă orice despre joc, oricât de mic."}
+  - {at: "forum:{game}-ghiduri", level: public, when: playable, menu: {ro: Ghiduri și povești, en: Guides and stories}, title: "Ghiduri și povești · {title}", about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
   # the ideas and the design documents (Nest's proposals; module.yml, proposals): this board holds what is said under them
   - {at: "forum:{game}-propuneri", level: members, page: propuneri, menu: {ro: Propuneri, en: Proposals}, title: "Propuneri · {title}", about: "Ce ai vrea să fie în joc. Susține ce îți place."}
   # the problems its players told of from the game itself (playhub-issues): this board only holds what is said under them
-  - {at: "forum:{game}-probleme", level: "game:{game}", when: playable, page: probleme, menu: {ro: Probleme, en: Problems}, title: "Probleme · {title}", about: "Ce nu merge în joc."}
-  - {at: "forum:{game}-ghiduri", level: public, when: playable, menu: {ro: Ghiduri și povești, en: Guides and stories}, title: "Ghiduri și povești · {title}", about: "Ce ai învățat și ce ți s-a întâmplat în joc."}
+  - {at: "forum:{game}-probleme", level: "game:{game}", when: playable, page: probleme, menu: {ro: Probleme, en: Problems}, title: "Probleme · {title}", about: "Ce nu merge în joc și ce s-a reparat."}
   - {at: "forum:{game}-caut-jucatori", level: "game:{game}", when: playable, menu: {ro: Caut jucători, en: Looking for players}, title: "Caut jucători · {title}", about: "Vecini, tovarăși de drum, oameni pentru un sat."}
   # the evenings (Nest's meetings, /intalniri/): for the members, and in each game for its own players
   - {at: "meetings:{game}", level: "game:{game}"}

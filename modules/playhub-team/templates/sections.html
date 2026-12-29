@@ -1,0 +1,18 @@
+{% extends "playhub-team/_page.html" %}
+{% import "playhub-site/_forum.html" as o with context %}
+{% block title %}{{ _("Forum") }} · {{ app.title }}{% endblock %}
+{% block admin_content %}
+{% macro whose(w) %}{% if w.who == "public" %}{{ _("Anyone, without an account too") }}{% elif w.who == "members" %}{{ _("The members") }}{% elif w.who == "players" %}{% if w.until %}{{ _("The members; once {game} opens, only its players", game=helpers.game(w.game)) }}{% else %}{{ _("The {game} players", game=helpers.game(w.game)) }}{% endif %}{% else %}{{ _("Only the {game} team", game=helpers.game(w.game) or app.title) }}{% endif %}{% endmacro %}
+<div class="team"><h1>{{ _("Forum") }}</h1>
+<p class="muted">{{ _("The five sections of a game are the same in all. You change their words and who sees them.") }}</p>
+{% for z in zones %}{% set at = base ~ "/forum/" %}{% set game = helpers.game(z.slug) %}{% set of = (game or _("Community")) ~ " · " %}
+{% macro row(s, moves) %}<article class="who no-face is-{{ z.slug or 'playhub' }}" id="{{ s.slug }}"><div><b dir="auto">{{ s.name }}</b>
+  <p class="chips"><span class="tag">{{ whose(s.who) }}</span> <span class="muted">{% if s.n %}{{ o.much(s.n, s.kind) }} · {% endif %}{% if s.ago is none %}{{ _("Nothing written yet") }}{% elif s.ago < 1 %}{{ _("Written today") }}{% elif s.ago == 1 %}{{ _("Written yesterday") }}{% else %}{{ ngettext("Written {n} day ago", "Written {n} days ago", s.ago) }}{% endif %}</span></p></div>
+  <div class="moves">{% if moves and (s.up or s.down) %}<form method="post" action="{{ at }}{{ s.slug }}/muta">{{ csrf_field }}<button class="secondary" name="way" value="up" aria-label="{{ _('Higher: {name}', name=of ~ s.name) }}"{% if not s.up %} disabled{% endif %}>↑</button><button class="secondary" name="way" value="down" aria-label="{{ _('Lower: {name}', name=of ~ s.name) }}"{% if not s.down %} disabled{% endif %}>↓</button></form>{% endif %}<a class="button secondary" href="{{ at }}{{ s.slug }}" aria-label="{{ _('Change: {name}', name=of ~ s.name) }}">{{ _("Change") }}</a></div></article>{% endmacro %}
+<section class="team-stack rooms is-{{ z.slug or 'playhub' }}"><div class="team-top"><h2>{{ game or _("Community") }}</h2><a class="button secondary" href="{{ at }}zona/{{ z.slug or 'comun' }}/noua" aria-label="{{ _('A new section in {game}', game=game or _('Community')) }}">{{ _("New section") }}</a></div>
+{% for s in z.rows %}{{ row(s, not z.slug) }}{% endfor %}
+{% if z.later %}<p class="muted">{{ _("The other four open with the game.") }}</p>{% endif %}
+{% if z.added %}<p class="muted">{{ _("Added by you") }}</p>{% for s in z.added %}{{ row(s, true) }}{% endfor %}{% endif %}
+{% for s in z.away %}<article class="who no-face shut" id="{{ s.slug }}"><div><b dir="auto">{{ s.name }}</b> <p class="muted">{{ _("Put away: it is not in the forum's list any more, and nobody writes in it.") }}</p></div>
+  <div class="moves"><a class="button secondary" href="{{ at }}{{ s.slug }}" aria-label="{{ _('Change: {name}', name=of ~ s.name) }}">{{ _("Change") }}</a></div></article>{% endfor %}</section>{% endfor %}</div>
+{% endblock %}

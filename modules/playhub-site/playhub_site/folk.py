@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 
 from nest import translator
 from nest.host import module_state
-from nest.text import clip, smileys
+from nest.text import clip, smileys, unmarked
 
 from . import seen
 from .talks import HERE
@@ -46,7 +46,7 @@ def _cut(text: str, most: int) -> str:
 
 def _line(body: str) -> str:
     """What was said, in one short line."""
-    return _cut(smileys(" ".join(body.split())), SHORT)
+    return _cut(unmarked(smileys(" ".join(body.split()))), SHORT)
 
 
 def _hour(at: datetime) -> str:
@@ -56,6 +56,17 @@ def _hour(at: datetime) -> str:
 def _utc(day: Any) -> datetime:
     """When a day began here, as the databases keep their times."""
     return datetime.combine(day, time(), HERE).astimezone(UTC).replace(tzinfo=None)
+
+
+def lasts(db: Any, topics: list[Any], blocked: Any = ()) -> list[tuple[Any, int | None, datetime]]:
+    """Each of these topics with who wrote its last post and when, the newest first; none begun or last answered by somebody blocked. The
+    last is the last one shown: a topic's own row may still name the writer of one that was hidden."""
+    with db.session() as s:
+        back = func.row_number().over(partition_by=Post.topic_id, order_by=(Post.created_at.desc(), Post.id.desc())).label("back")
+        shown = select(Post.topic_id, Post.author_id, Post.created_at, back).where(Post.topic_id.in_([t.id for t in topics]), Post.hidden.is_(False)).subquery()
+        last = {n: (by, at) for n, by, at, _back in s.execute(select(shown).where(shown.c.back == 1))}
+    rows = [(t, *last[t.id]) for t in topics if t.id in last and not {t.author_id, last[t.id][0]} & set(blocked)]
+    return sorted(rows, key=lambda x: x[2], reverse=True)
 
 
 class Folk:
@@ -183,8 +194,8 @@ class Folk:
         for m in said:
             at, who, quote_ = datetime.fromisoformat(m["at"].removesuffix("Z")), number(m["speaker"]), m["quote"]
             if quote_ and quote_["state"] == view.THERE:
-                quote_ = {**quote_, **known(number(quote_["speaker"]), quote_["name"]), "text": smileys(quote_["text"])}
-            line = {"href": self._at(room, m["id"]), "text": _cut(smileys(m["body"]), LINE), "quote": quote_, "signs": m["signs"]}
+                quote_ = {**quote_, **known(number(quote_["speaker"]), quote_["name"]), "text": unmarked(smileys(quote_["text"]))}
+            line = {"href": self._at(room, m["id"]), "text": _cut(unmarked(smileys(m["body"])), LINE), "quote": quote_, "signs": m["signs"]}
             if groups and groups[-1]["speaker"] == m["speaker"] and at - groups[-1]["last"] <= JOINED and not m["first"]:
                 groups[-1] |= {"last": at, "lines": [*groups[-1]["lines"], line]}
                 continue
@@ -198,17 +209,12 @@ class Folk:
         }  # fmt: skip
 
     def _topics(self, most: int = 3) -> list[dict[str, Any]]:
-        """The topics with the newest answers, none begun or last answered by somebody the reader blocked. The last is the last one
-        shown: a topic's own row may still name the writer of one that was hidden."""
+        """The topics with the newest answers, none begun or last answered by somebody the reader blocked."""
         found = forum.latest_topics(self._db, 20, without=self._shut)
-        with self._db.session() as s:
-            back = func.row_number().over(partition_by=Post.topic_id, order_by=(Post.created_at.desc(), Post.id.desc())).label("back")
-            shown = select(Post.topic_id, Post.author_id, Post.created_at, back).where(Post.topic_id.in_([t.id for t, _b in found]), Post.hidden.is_(False)).subquery()
-            last = {n: (by, at) for n, by, at, _back in s.execute(select(shown).where(shown.c.back == 1))}
-        rows = [(t, b, *last[t.id]) for t, b in found if t.id in last and not {t.author_id, last[t.id][0]} & self._blocked]
-        rows = sorted(rows, key=lambda x: x[3], reverse=True)[:most]
-        people = self._people(by for _t, _b, by, _at in rows)
-        return [self._topic(t, b) | {"by": people.get(by), "at": at} for t, b, by, at in rows]
+        boards = {t.id: b for t, b in found}
+        rows = lasts(self._db, [t for t, _b in found], self._blocked)[:most]
+        people = self._people(by for _t, by, _at in rows)
+        return [self._topic(t, boards[t.id]) | {"by": people.get(by), "at": at} for t, by, at in rows]
 
     def _topic(self, t: Any, b: Any) -> dict[str, Any]:
         return {"title": t.title, "href": f"{self._shown.base('forum')}/t/{t.id}/{t.slug}", "board": self._shown.short(b.title), "answers": max(0, t.posts - 1),
@@ -251,7 +257,7 @@ class Folk:
             posts = s.execute(posts.order_by(Post.id.desc()).limit(most)).all()
         out = [{"text": _line(m.body), "where": self._called(self._rooms[m.room]), "board": "", "href": self._at(self._rooms[m.room], m.id), "at": m.created_at}
                for m in said]  # fmt: skip
-        out += [{"text": smileys(quoting.first_words(p, SHORT)), "where": "", "board": self._shown.short(b.title), "href": f"{self._shown.base('forum')}/p/{p.id}",
+        out += [{"text": smileys(quoting.first_words(p, SHORT, marks=True)), "where": "", "board": self._shown.short(b.title), "href": f"{self._shown.base('forum')}/p/{p.id}",
                  "at": p.created_at} for p, b in posts]  # fmt: skip
         return sorted((x for x in out if x["text"]), key=lambda x: x["at"], reverse=True)[:most]
 

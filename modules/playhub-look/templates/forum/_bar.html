@@ -2,7 +2,7 @@
     is there (playhub/zone.html). Over a topic, whose page also asks for it: who wrote in it, how many answers, whether one follows it. -#}
 {% if topic is not defined and bar is defined and bar and not playhub.zone(none, none, board|default(none), trail|default(none)) %}
 <div class="forum-bar">
-  {% if request.url.path != base ~ "/" %}<a href="{{ base }}/">{{ _("All the boards") }}</a>{% endif %}
+  {% if request.url.path != base ~ "/" %}<a href="{{ base }}/">{{ _("Community") }}</a>{% endif %}
   <a href="{{ base }}/recent">{{ _("Latest topics") }}</a>
   {% if user %}<a href="{{ base }}/recent?show=new">{{ _("New posts") }}{% if new_count %} <span class="badge new">{{ new_count }}</span>{% endif %}</a>
   <a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a>

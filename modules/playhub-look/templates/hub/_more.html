@@ -1,4 +1,4 @@
 {#- Under the rooms' list: the games whose players' rooms one does not see; for a visitor, the way in. -#}
 {% import "playhub/rows.html" as x with context %}
 {% if user %}{{ x.lacks(playhub.lacks()) }}{% else %}<p class="lead lacks">{{ _("The other rooms are seen after you come in.") }} <a href="/intra/?next={{ base }}/">{{ _("Come in") }}</a></p>{% endif %}
-<p class="hub-note-forum">{{ _("The rooms are for talk, the forum for what should stay.") }} <a href="/forum/">{{ _("On to the forum") }}</a></p>
+<p class="hub-note-forum">{{ _("The rooms are for talk, the forum for what should stay.") }} <a href="{{ '/jocuri/' ~ zone.slug if zone|default(none) else '' }}/forum/">{{ _("On to the forum") }}</a></p>

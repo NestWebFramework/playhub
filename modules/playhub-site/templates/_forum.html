@@ -1,0 +1,18 @@
+{#- The forum's pages, each game's and the common one: its sections as rows, what is being talked about, where one begins. Import it
+    "with context". -#}
+{% import "playhub/rows.html" as x with context %}
+{% from "playhub/signs.html" import px with context %}
+{% macro at(when) %}{{ x.day(when) }}{% if (when | day).near %}, {{ when | local("%H:%M") }}{% endif %}{% endmacro %}
+{% macro much(n, kind) %}{% if kind == "propuneri" or kind == "proposals" %}{{ ngettext("{n} proposal", "{n} proposals", n) }}{% elif kind == "probleme" %}{{ ngettext("{n} problem", "{n} problems", n) }}{% else %}{{ ngettext("{n} topic", "{n} topics", n) }}{% endif %}{% endmacro %}
+{#- a section: the whole row leads to it, and the last topic to itself; one not seen yet stands in its place and says why -#}
+{% macro section(s, title="") %}<li class="fo-row{% if s.state != 'open' %} fo-off{% endif %}"><i class="fo-sign">{{ px(s.sign) }}</i>
+  <div>{% if s.href %}<a class="fo-in" href="{{ s.href }}"><b dir="auto">{{ s.name }}</b></a>{% else %}<b dir="auto">{{ s.name }}</b>{% endif %}{% if s.n %} <span class="fo-n">{{ much(s.n, s.kind) }}</span>{% endif %}{% if s.fresh %} <span class="badge new">{{ ngettext("{n} new", "{n} new", s.fresh) }}</span>{% endif %}
+    {% if s.about %}<small dir="auto">{{ s.about }}</small>{% endif %}</div>
+  <div class="fo-last">{% if s.state == "later" %}<small>{{ _("It opens with the game") }}</small>{% elif s.state == "players" %}<small>{{ _("For the {game} players", game=title) }}</small>{% elif s.state == "members" %}<small>{{ _("Seen after you come in") }}</small>
+    {% elif s.last %}<a href="{{ s.last.href }}" dir="auto">{{ s.last.title }}</a><small>{% if s.last.by %}<span dir="auto">{{ s.last.by.name }}</span>, {% endif %}{{ at(s.last.at) }}</small>{% elif not s.n %}<small>{{ _("Nothing here yet") }}</small>{% endif %}</div></li>{% endmacro %}
+{% macro list(rows, title="") %}<ul class="fo-list">{% for s in rows %}{{ section(s, title) }}{% endfor %}</ul>{% endmacro %}
+{#- where one begins a topic: one button where there is one place, else a choice -#}
+{% macro start(places, label) %}{% if places|length == 1 %}<a class="button" href="{{ places[0].href }}">{{ label }}</a>{% elif places %}<details class="choose"><summary class="button">{{ label }}</summary><div><p>{{ _("In which section?") }}</p>{% for p in places %}<a href="{{ p.href }}">{{ p.label }}</a>{% endfor %}</div></details>{% endif %}{% endmacro %}
+{% macro seek() %}<a class="button secondary fo-seek" href="/forum/search" title="{{ _('Search the forum') }}" aria-label="{{ _('Search the forum') }}">{{ px("seek") }}</a>{% endmacro %}
+{% macro talk(rows) %}<section class="fo-card"><h2>{{ _("Being discussed now") }}</h2>{% if rows %}<ul>{% for t in rows %}<li><a class="fo-topic" href="{{ t.href }}"><b dir="auto">{{ t.title }}</b><small>{% if t.by %}{% if t.answered %}{{ _("You answered") if t.by.mine else _("{name} answered", name=t.by.name) }}{% else %}{{ _("You began it") if t.by.mine else _("{name} began it", name=t.by.name) }}{% endif %} · {% endif %}{{ at(t.at) }} · {{ t.section }}</small></a></li>{% endfor %}</ul>
+  {% else %}<p class="muted">{{ _("Nobody has written anything yet. You could be the first.") if user else _("No topics yet.") }}</p>{% endif %}</section>{% endmacro %}

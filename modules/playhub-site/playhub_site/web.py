@@ -1,4 +1,4 @@
-"""The pages: / (a visitor's, a member's) · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /noutati/ · /membri/<number>/
+"""The pages: / (a visitor's, a member's) · /jocuri/ · /jocuri/<game>/ · /jocuri/<game>/noutati/ · /jocuri/<game>/forum/ · /noutati/ · /membri/<number>/
 (a person's, for members alone; the forum's own
 page of one leads there) · /clopotel/ (what is new for one) · /eu (one's own), with its marks, whether one is shown as being here, and its two deletions.
 
@@ -79,6 +79,11 @@ def _known(request: Request, slug: str) -> str:
 @router.get("/jocuri/{slug}/")
 def game(request: Request, slug: str):
     return render(request, "playhub-site/game.html", game=_known(request, slug))
+
+
+@router.get("/jocuri/{slug}/forum/")
+def game_forum(request: Request, slug: str):
+    return render(request, "playhub-site/forum.html", game=_known(request, slug))
 
 
 def _news(request: Request, page: int, slug: str | None = None) -> Any:

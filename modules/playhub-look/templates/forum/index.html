@@ -1,61 +1,21 @@
 {% extends "layout.html" %}
-{#- The forum's first page: its painted head, the places one looks for first as signs, what is being talked about, then all the
-    boards the reader may open, in their groups, each with its latest topic. -#}
-{% import "playhub/rows.html" as x with context %}
-{% import "playhub-site/_folk.html" as f with context %}
-{% from "playhub/signs.html" import px with context %}
-{% from "auth/place.html" import readers %}
-{% block title %}{{ _("Forum") }} · {{ app.title }}{% endblock %}
+{#- The common place of the games ("Comunitate"): the sections that are of no game, the way to each game's own forum, and what is being
+    talked about here. The games' sections and topics are on their own pages alone (playhub-site/forum.html). -#}
+{% import "playhub-site/_forum.html" as o with context %}
+{% block title %}{{ _("Community") }} · {{ app.title }}{% endblock %}
 {% block content %}
-{% set to = playhub.boards() %}
-<div class="forum-head paint pic-forum"><div><div><h1>{{ _("Forum") }}</h1>
-    <p>{{ _("Rooms are for talk, the forum for what you want to stay.") }}</p></div>
-  {% if to %}<details class="choose"><summary class="button">{{ _("New topic") }}</summary>
-    <div><p>{{ _("On which board?") }}</p>{% for g, boards in to %}<p class="is-{{ g.slug if g else 'playhub' }}"><b>{{ g.title if g else app.title }}</b></p>{% for b in boards %}<a href="{{ base }}/{{ b.slug }}/new">{{ playhub.short(board_says(b.title)) }}</a>{% endfor %}{% endfor %}</div></details>{% endif %}
-</div></div>
-{#- the signs: the history, and the four places of the first game one can play; only those the reader may open -#}
-{% set play = playhub.games | selectattr("playable") | first %}
-{% set boards = {} %}{% for r in rows if not r.board.archived %}{% set _x = boards.update({r.board.slug: r.board}) %}{% endfor %}
-{% set signs = [] %}
-{% for slug, sign in [("istoria-noastra", "book")] + ([(play.slug ~ "-intrebari", "ask"), (play.slug ~ "-ghiduri", "way"), (play.slug ~ "-caut-jucatori", "folk")] if play else []) if slug in boards %}{% set b = boards[slug] %}{% set _x = signs.append((sign, base ~ "/" ~ b.slug ~ "/", playhub.short(board_says(b.title)), b.id in new_boards)) %}{% endfor %}
-{% for m in playhub.pages(play.slug) if play %}{% set _x = signs.append(("hammer" if m.href.endswith("/probleme/") else "idea", m.href, m.label, false)) %}{% endfor %}
-{% if signs %}<ul class="forum-signs-row">{% for sign, href, name, fresh in signs %}<li><a class="forum-place-sign of-{{ sign }}" href="{{ href }}"><i>{{ px(sign) }}{% if fresh %}<span class="dot-new"></span>{% endif %}</i><b>{{ name }}</b>{% if fresh %}<span class="visually-hidden">{{ _("new") }}</span>{% endif %}</a></li>{% endfor %}</ul>{% endif %}
-{#- what is being talked about: a member sees whose the last word is, without those they blocked (playhub_site/folk.py); a visitor
-    the last topic of each board, as the forum gives it -#}
-{#- (nobody's: a problem told from the game) -#}
-{% set folk = playhub.folk() if user else none %}
-<section class="forum-now"><div>
-  <div class="head"><h2>{{ _("Being discussed now") }}</h2><a class="seek" href="{{ base }}/search" title="{{ _('Search the forum') }}" aria-label="{{ _('Search the forum') }}">{{ px("seek") }}</a></div>
-  {% if user %}<div class="tabs2" role="navigation" aria-label="{{ _('Being discussed now') }}"><a href="{{ base }}/" aria-current="page">{{ _("All of them") }}</a>
-    <a href="{{ base }}/recent?show=new">{{ _("New to you") }}{% if new_count %} <span class="badge new">{{ new_count }}</span>{% endif %}</a>
-    <a href="{{ base }}/recent?show=mine">{{ _("Where you wrote") }}</a></div>{% endif %}
-  {% macro tail(at, board) %}{% set d = at | day %}{{ x.day(at) }}{% if d.near %}, {{ at | local("%H:%M") }}{% endif %}<span class="on-board"><i> · </i>{{ board }}</span>{% endmacro %}
-  {% if folk %}{% set found = folk._topics(8) %}
-  {% if found %}<ul>{% for t in found %}{% if t.by %}{% call f.topic(t, t.by) %}{% if t.answers %}{{ _("You answered") if t.by.mine else _("{name} answered", name=t.by.name) }}{% else %}{{ _("You began it") if t.by.mine else _("{name} began it", name=t.by.name) }}{% endif %} · {{ tail(t.at, t.board) }}{% endcall %}
-    {% else %}<li><a class="topic" href="{{ t.href }}"><i class="hammer">{{ px("hammer") }}</i><span><b dir="auto">{{ t.title }}</b><small>{{ tail(t.at, t.board) }}</small></span></a></li>{% endif %}{% endfor %}</ul>
-  {% else %}<p class="lead">{{ _("Nobody has written anything yet. You could be the first.") }}</p>{% endif %}
-  {% else %}{% set lasts = rows | selectattr("last") | rejectattr("board.archived") | sort(attribute="last.last_post_at", reverse=true) | list %}
-  {% if not lasts %}<p class="lead">{{ _("No topics yet.") }}</p>{% else %}<ul>{% for r in lasts %}{% if loop.index < 9 %}{% set t = r.last %}{% set who = names[t.last_author_id].label if t.last_author_id in names else "" %}
-    {% call f.topic({"title": t.title, "href": base ~ "/t/" ~ t.id ~ "/" ~ t.slug, "answers": [t.posts - 1, 0] | max, "colour": "playhub"}, {"name": who or "?", "icon": none}) %}{% if who %}{{ _("{name} answered", name=who) if t.posts > 1 else _("{name} began it", name=who) }} · {% endif %}{{ tail(t.last_post_at, playhub.short(board_says(r.board.title))) }}{% endcall %}{% endif %}
-    {% endfor %}</ul>{% endif %}{% endif %}
-  <p class="older">{% if user or lasts %}<a href="{{ base }}/recent">{{ _("Older") }}</a>{% endif %}
-    {% if user %}<a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a> <a href="{{ base }}/settings">{{ _("Settings") }}</a>{% endif %}
-    {% if reports is defined and reports is not none %}<a href="{{ base }}/reports">{{ _("Reports") }}{% if reports %} <span class="badge">{{ reports }}</span>{% endif %}</a>{% endif %}</p>
-</div></section>
-<div class="forum-all"><h2>{{ _("All the forum's places") }}</h2>
-{% macro board(r) %}<a class="leaf" href="{{ base }}/{{ r.board.slug }}/"><span><b>{{ playhub.short(board_says(r.board.title)) }}</b>{% if r.board.id in new_boards %} <span class="badge new">{{ _("new") }}</span>{% endif %}
-  <small dir="auto">{{ board_says(r.board.description) }}</small></span><span class="end"><i>{{ readers(places.get(r.board.id)) }}</i>{% if r.topics %}<i>{{ ngettext("{n} topic", "{n} topics", r.topics) }}</i>{% endif %}</span></a>{% endmacro %}
-{% for r in loose if not r.board.archived %}{{ board(r) }}{% endfor %}
-{% macro apart(slug) %}{% for m in playhub.pages(slug) %}<a class="leaf" href="{{ m.href }}"><span><b>{{ m.label }}</b></span></a>{% endfor %}{% endmacro %}
-{% for g in groups %}<section class="group is-{{ g.colour }}" id="group-{{ g.key }}"><h2>{{ g.title }}</h2>
-{% for r in g.rows if not r.board.archived %}{{ board(r) }}{% endfor %}
-{% if playhub.game(g.key) or g.key == "playhub" %}{{ apart(g.key) }}{% endif %}{% if playhub.game(g.key) %}{{ x.lacks(playhub.lacks(g.key)) }}{% endif %}
-{% set old = playhub.game(g.key).old_forum if playhub.game(g.key) else none %}{% if old %}<a class="leaf old" href="{{ old }}" target="_blank" rel="noopener"><span><b>{{ _("The old forum in the game") }} <span aria-hidden="true">↗</span></b><small>{{ _("What was written there before stays, to be read.") }}</small></span></a>{% endif %}</section>
-{% endfor %}
-{#- a game with nothing on the forum itself yet -#}
-{% for g in playhub.games if g.slug not in groups|map(attribute="key")|list and playhub.pages(g.slug) %}<section class="group is-{{ g.slug }}" id="group-{{ g.slug }}"><h2>{{ g.title }}</h2>{{ apart(g.slug) }}</section>
-{% endfor %}
-{% if not user %}<p class="lead tell">{{ _("The other boards are seen after you come in.") }} <a href="/intra/?next={{ base }}/">{{ _("Come in") }}</a></p>{% endif %}
-<p class="lead tell">{{ _("Found something wrong in the game? Write to us from the game itself: we then see where it happened too.") }}</p>
+{% set f = playhub.forums.page("") %}
+<div class="forum-head paint pic-forum"><div><div><h1>{{ _("Community") }}</h1>
+    <p>{{ _("The common place of the three games. Of one game in particular you talk in its own forum.") }}</p></div>
+  <div class="fo-acts">{{ o.start(f.start, _("New topic")) }}{{ o.seek() }}</div></div></div>
+<div class="fo is-playhub">
+<div class="fo-main">{{ o.list(f.sections) }}
+  {% if not user and f.locked %}<p class="fo-note">{{ _("The rest is seen after you come in.") }} <a href="/intra/?next={{ base }}/">{{ _("Come in") }}</a></p>{% endif %}
+  {% if user %}<p class="fo-note fo-mine"><span>{{ _("From all the forums:") }}</span> <a href="{{ base }}/recent?show=new">{{ _("New to you") }}{% if new_count %} <span class="badge new">{{ new_count }}</span>{% endif %}</a> <a href="{{ base }}/recent?show=mine">{{ _("Where you wrote") }}</a>
+    <a href="{{ base }}/notices">{{ _("Notices") }}{% if notices is defined and notices %} <span class="badge new">{{ notices }}</span>{% endif %}</a> <a href="{{ base }}/settings">{{ _("Settings") }}</a>
+    {% if reports is defined and reports is not none %}<a href="{{ base }}/reports">{{ _("Reports") }}{% if reports %} <span class="badge">{{ reports }}</span>{% endif %}</a>{% endif %}</p>{% endif %}</div>
+<div class="fo-side"><section><h2>{{ _("Each game's forum") }}</h2>{% for g in playhub.games %}{% set n, kind = playhub.forums.told(g.slug) %}
+    <a class="fo-game is-{{ g.slug }}" href="/jocuri/{{ g.slug }}/forum/"><b>{{ g.title }}</b><small>{% if n %}{{ o.much(n, kind) }}{% endif %} <span aria-hidden="true">›</span></small></a>{% endfor %}</section>
+  {{ o.talk(f.talk) }}</div>
 </div>
 {% endblock %}

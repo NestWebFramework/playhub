@@ -418,7 +418,7 @@ def test_the_games_word_for_its_rooms_is_lit_in_each_and_leads_to_the_first(fres
     assert menu(player.get("/discutii/voievodate").text)[0]["Discuții"] == "/discutii/voievodate-tara"
     # that a game has places for its players stands on no one room either
     other = Browser(app).player("b", "Barza", world="principate")
-    for page in ("/jocuri/voievodate/", "/discutii/", "/forum/"):
+    for page in ("/jocuri/voievodate/", "/discutii/", "/jocuri/voievodate/forum/"):
         assert "Voievodate are și locuri numai pentru jucătorii lui." in words(other.get(page).text), page
         assert "numai pentru jucătorii lui" not in player.get(page).text, page
     assert "Discuții" not in menu(other.get("/jocuri/voievodate/").text)[0]

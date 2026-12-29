@@ -24,11 +24,16 @@ ROOMS = {
     "team.room_make": "Made a room", "team.room_change": "Changed a room", "team.room_move": "Moved a room",
     "team.room_close": "Closed a room", "team.room_open": "Opened a room again", "team.room_pin": "Pinned a line in a room", "team.room_unpin": "Took a pinned line off",
 }  # fmt: skip
+SECTIONS = {
+    "forum.board_add": "Made a section", "forum.board_save": "Changed a section", "forum.board_archive": "Put a section away", "forum.board_unarchive": "Took a section out again",
+    "forum.board_delete": "Deleted a section",
+}  # fmt: skip
 KINDS = {  # what one may look for: (words, the acts)
     "roluri": ("Roles", or_(E.action.like("auth.%"), and_(E.action.like("team.%"), E.action.not_in(("team.pass_up", "team.news", *ROOMS))))),
     "ascunse": ("Hidden messages", E.action.in_(HIDES)),
     "propuneri": ("Proposals and problems", or_(E.action.like("proposals.%"), E.action.like("playhub-issues.%"), E.action == "forum.topic_status")),
     "camere": ("Rooms", E.action.in_(tuple(ROOMS))),
+    "forum": ("Forum", E.action.in_(tuple(SECTIONS))),
     "intalniri": ("Meetings", E.action.like("meetings.%")),
     "opriri": ("Stops", E.action.in_((*STOPS, "chat.unmute", "forum.member_unmute"))),
 }
@@ -69,6 +74,7 @@ ACTS: dict[str, Any] = {
 
 
 DEEDS = {  # what those who judge do, said of them; the modules' own names for it are for a log
+    **SECTIONS,
     "chat.hide": "Hid a message", "chat.keep": "Left a message as it was", "chat.mute": "Kept from writing", "chat.unmute": "Let write again",
     "forum.post_hide": "Hid a message", "forum.post_keep": "Left a message as it was", "forum.post_show": "Showed a message again",
     "forum.topic_hide": "Hid a topic", "forum.topic_show": "Showed a topic again", "forum.member_mute": "Kept from writing",
